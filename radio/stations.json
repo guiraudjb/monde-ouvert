@@ -1,0 +1,320 @@
+[
+ {
+  "nom": "Tour de Girondes",
+  "local": true,
+  "titres": [
+   {
+    "titre": "Canelé gangster",
+    "fichier": "33_canele_gangster.mp3",
+    "duree": 104.6,
+    "dep": "33"
+   },
+   {
+    "titre": "Entrecôte sur sarments",
+    "fichier": "33_entrecote_sur_sarments.mp3",
+    "duree": 94.1,
+    "dep": "33"
+   },
+   {
+    "titre": "Du sable dans les huîtres",
+    "fichier": "33_du_sable_dans_les_huitres.mp3",
+    "duree": 98.1,
+    "dep": "33"
+   },
+   {
+    "titre": "Le cartel de la truffe",
+    "fichier": "24_le_cartel_de_la_truffe.mp3",
+    "duree": 114.9,
+    "dep": "24"
+   },
+   {
+    "titre": "Confit jusqu'au cou",
+    "fichier": "24_confit_jusqu_au_cou.mp3",
+    "duree": 97.7,
+    "dep": "24"
+   },
+   {
+    "titre": "Le pruneau, ça passe",
+    "fichier": "47_le_pruneau_ca_passe.mp3",
+    "duree": 91.0,
+    "dep": "47"
+   },
+   {
+    "titre": "Tomate de Marmande",
+    "fichier": "47_tomate_de_marmande.mp3",
+    "duree": 92.3,
+    "dep": "47"
+   },
+   {
+    "titre": "Magret mafia",
+    "fichier": "40_magret_mafia.mp3",
+    "duree": 122.6,
+    "dep": "40"
+   },
+   {
+    "titre": "Le pastis landais, ça se mange",
+    "fichier": "40_le_pastis_landais_ca_se_mange.mp3",
+    "duree": 106.5,
+    "dep": "40"
+   },
+   {
+    "titre": "Piment sous le béret",
+    "fichier": "64b_piment_sous_le_beret.mp3",
+    "duree": 86.7,
+    "dep": "64b"
+   },
+   {
+    "titre": "Gâteau basque, crème ou cerise",
+    "fichier": "64b_gateau_basque_creme_ou_cerise.mp3",
+    "duree": 91.1,
+    "dep": "64b"
+   },
+   {
+    "titre": "Garbure toute l'année",
+    "fichier": "64_garbure_toute_l_annee.mp3",
+    "duree": 103.8,
+    "dep": "64"
+   },
+   {
+    "titre": "Les coucougnettes du roi",
+    "fichier": "64_les_coucougnettes_du_roi.mp3",
+    "duree": 99.6,
+    "dep": "64"
+   },
+   {
+    "titre": "Cagouille au ralenti",
+    "fichier": "16_cagouille_au_ralenti.mp3",
+    "duree": 167.5,
+    "dep": "16"
+   },
+   {
+    "titre": "La part des anges",
+    "fichier": "16_la_part_des_anges.mp3",
+    "duree": 124.9,
+    "dep": "16"
+   },
+   {
+    "titre": "Huître verte",
+    "fichier": "17_huitre_verte.mp3",
+    "duree": 134.1,
+    "dep": "17"
+   },
+   {
+    "titre": "Âne en pyjama",
+    "fichier": "17_ane_en_pyjama.mp3",
+    "duree": 128.4,
+    "dep": "17"
+   },
+   {
+    "titre": "Tourteau cramé",
+    "fichier": "79_tourteau_crame.mp3",
+    "duree": 108.4,
+    "dep": "79"
+   },
+   {
+    "titre": "Mogette power",
+    "fichier": "79_mogette_power.mp3",
+    "duree": 87.6,
+    "dep": "79"
+   },
+   {
+    "titre": "Broyé au poing",
+    "fichier": "86_broye_au_poing.mp3",
+    "duree": 117.3,
+    "dep": "86"
+   },
+   {
+    "titre": "Le farci n'est pas une farce",
+    "fichier": "86_le_farci_n_est_pas_une_farce.mp3",
+    "duree": 150.3,
+    "dep": "86"
+   },
+   {
+    "titre": "Clafoutis avec les noyaux",
+    "fichier": "87_clafoutis_avec_les_noyaux.mp3",
+    "duree": 169.2,
+    "dep": "87"
+   },
+   {
+    "titre": "Ma limousine a quatre pattes",
+    "fichier": "87_ma_limousine_a_quatre_pattes.mp3",
+    "duree": 90.3,
+    "dep": "87"
+   },
+   {
+    "titre": "Moutarde violette",
+    "fichier": "19_moutarde_violette.mp3",
+    "duree": 119.8,
+    "dep": "19"
+   },
+   {
+    "titre": "Accordéon de Tulle",
+    "fichier": "19_accordeon_de_tulle.mp3",
+    "duree": 155.5,
+    "dep": "19"
+   },
+   {
+    "titre": "Personne dans la Creuse",
+    "fichier": "23_personne_dans_la_creuse.mp3",
+    "duree": 112.7,
+    "dep": "23"
+   },
+   {
+    "titre": "Pâté aux patates",
+    "fichier": "23_pate_aux_patates.mp3",
+    "duree": 123.9,
+    "dep": "23"
+   }
+  ]
+ },
+ {
+  "nom": "Musette Gangsta FM",
+  "titres": [
+   {
+    "titre": "Ouvre le soufflet",
+    "fichier": "ouvre_le_soufflet_2.mp3",
+    "duree": 117.1
+   },
+   {
+    "titre": "Canelé gangster",
+    "fichier": "33_canele_gangster.mp3",
+    "duree": 104.6
+   },
+   {
+    "titre": "Entrecôte sur sarments",
+    "fichier": "33_entrecote_sur_sarments.mp3",
+    "duree": 94.1
+   },
+   {
+    "titre": "Du sable dans les huîtres",
+    "fichier": "33_du_sable_dans_les_huitres.mp3",
+    "duree": 98.1
+   },
+   {
+    "titre": "Le cartel de la truffe",
+    "fichier": "24_le_cartel_de_la_truffe.mp3",
+    "duree": 114.9
+   },
+   {
+    "titre": "Confit jusqu'au cou",
+    "fichier": "24_confit_jusqu_au_cou.mp3",
+    "duree": 97.7
+   },
+   {
+    "titre": "Le pruneau, ça passe",
+    "fichier": "47_le_pruneau_ca_passe.mp3",
+    "duree": 91.0
+   },
+   {
+    "titre": "Tomate de Marmande",
+    "fichier": "47_tomate_de_marmande.mp3",
+    "duree": 92.3
+   },
+   {
+    "titre": "Magret mafia",
+    "fichier": "40_magret_mafia.mp3",
+    "duree": 122.6
+   },
+   {
+    "titre": "Le pastis landais, ça se mange",
+    "fichier": "40_le_pastis_landais_ca_se_mange.mp3",
+    "duree": 106.5
+   },
+   {
+    "titre": "Piment sous le béret",
+    "fichier": "64b_piment_sous_le_beret.mp3",
+    "duree": 86.7
+   },
+   {
+    "titre": "Gâteau basque, crème ou cerise",
+    "fichier": "64b_gateau_basque_creme_ou_cerise.mp3",
+    "duree": 91.1
+   },
+   {
+    "titre": "Garbure toute l'année",
+    "fichier": "64_garbure_toute_l_annee.mp3",
+    "duree": 103.8
+   },
+   {
+    "titre": "Les coucougnettes du roi",
+    "fichier": "64_les_coucougnettes_du_roi.mp3",
+    "duree": 99.6
+   },
+   {
+    "titre": "Cagouille au ralenti",
+    "fichier": "16_cagouille_au_ralenti.mp3",
+    "duree": 167.5
+   },
+   {
+    "titre": "La part des anges",
+    "fichier": "16_la_part_des_anges.mp3",
+    "duree": 124.9
+   },
+   {
+    "titre": "Huître verte",
+    "fichier": "17_huitre_verte.mp3",
+    "duree": 134.1
+   },
+   {
+    "titre": "Âne en pyjama",
+    "fichier": "17_ane_en_pyjama.mp3",
+    "duree": 128.4
+   },
+   {
+    "titre": "Tourteau cramé",
+    "fichier": "79_tourteau_crame.mp3",
+    "duree": 108.4
+   },
+   {
+    "titre": "Mogette power",
+    "fichier": "79_mogette_power.mp3",
+    "duree": 87.6
+   },
+   {
+    "titre": "Broyé au poing",
+    "fichier": "86_broye_au_poing.mp3",
+    "duree": 117.3
+   },
+   {
+    "titre": "Le farci n'est pas une farce",
+    "fichier": "86_le_farci_n_est_pas_une_farce.mp3",
+    "duree": 150.3
+   },
+   {
+    "titre": "Clafoutis avec les noyaux",
+    "fichier": "87_clafoutis_avec_les_noyaux.mp3",
+    "duree": 169.2
+   },
+   {
+    "titre": "Ma limousine a quatre pattes",
+    "fichier": "87_ma_limousine_a_quatre_pattes.mp3",
+    "duree": 90.3
+   },
+   {
+    "titre": "Moutarde violette",
+    "fichier": "19_moutarde_violette.mp3",
+    "duree": 119.8
+   },
+   {
+    "titre": "Accordéon de Tulle",
+    "fichier": "19_accordeon_de_tulle.mp3",
+    "duree": 155.5
+   },
+   {
+    "titre": "Personne dans la Creuse",
+    "fichier": "23_personne_dans_la_creuse.mp3",
+    "duree": 112.7
+   },
+   {
+    "titre": "Pâté aux patates",
+    "fichier": "23_pate_aux_patates.mp3",
+    "duree": 123.9
+   },
+   {
+    "titre": "Ouvre le soufflet (version longue)",
+    "fichier": "ouvre_le_soufflet.mp3",
+    "duree": 125.7
+   }
+  ]
+ }
+]

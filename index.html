@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monde ouvert, Nouvelle-Aquitaine</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2229; font-family: system-ui, sans-serif; color: #f2f2ee; }
+  canvas { display: block; }
+  .panneau { position: fixed; background: rgba(18, 24, 30, 0.72); border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(4px); }
+  #haut { top: 12px; left: 12px; }
+  #haut b { font-size: 18px; letter-spacing: .02em; }
+  #rue { font-size: 15px; margin-top: 4px; color: #ffe6a8; }
+  #recherche { font-size: 14px; color: #ff8a70; }
+  #arme { font-size: 14px; color: #d8e4ea; }
+  #degats { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 140px 40px #b01010; }
+  .barre { display: inline-block; vertical-align: middle; width: 170px; height: 10px; background: #0009; border-radius: 5px; overflow: hidden; }
+  .barre i { display: block; height: 100%; width: 100%; background: #5fbf6a; transition: width .15s; }
+  #barres { font-size: 12px; margin-top: 6px; line-height: 1.6; }
+  #barres span { display: inline-block; width: 58px; }
+  #vie-g { background: #c9d2dc !important; }
+  #vie-e { background: #6fa8d8 !important; }
+  #viseur.lunette { width: 88vh; height: 88vh; margin: -44vh; border-radius: 50%; background: linear-gradient(#111, #111) 50% 50% / 1px 100% no-repeat, linear-gradient(#111, #111) 50% 50% / 100% 1px no-repeat; border: 2px solid #000; box-shadow: 0 0 0 100vmax #000; box-sizing: border-box; }
+  #viseur.arme { width: 18px; height: 18px; margin: -10px; background: radial-gradient(circle, #ff6a4a 0 2px, transparent 2.5px); border: 1px solid #fffa; }
+  #ips { font-size: 12px; opacity: .7; margin-top: 2px; }
+  #carnet { top: 12px; right: 12px; width: 290px; max-height: 52vh; overflow: auto; font-size: 13px; }
+  #carnet h3 { margin: 0 0 6px; font-size: 14px; }
+  #liste { list-style: none; margin: 0; padding: 0; }
+  #liste li { padding: 1px 0; color: #ffd75a; }
+  #liste li.ok { color: #9fb6c4; }
+  #liste li span { float: right; opacity: .75; }
+  #liste li.epci { color: #fff; font-weight: 600; margin-top: 6px; }
+  #mini { position: fixed; right: 12px; bottom: 34px; width: 180px; height: 180px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 2px 10px #0008; }
+  #toast { left: 50%; top: 22%; transform: translateX(-50%); font-size: 22px; opacity: 0; transition: opacity .4s; pointer-events: none; }
+  #toast.vu { opacity: 1; }
+  #dialogue { left: 50%; bottom: 92px; transform: translateX(-50%); width: min(620px, 70vw); font-size: 18px; line-height: 1.4; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #dialogue.vu { opacity: 1; }
+  #dialogue-qui { display: block; font-size: 13px; color: #ffd75a; margin-bottom: 3px; }
+  #invite { left: 50%; bottom: 44px; transform: translateX(-50%); font-size: 14px; padding: 6px 12px; opacity: 0; pointer-events: none; white-space: nowrap; }
+  #invite.vu { opacity: 1; }
+  #viseur { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff8; pointer-events: none; }
+  #aide, #carte, #chargement { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10, 14, 18, .62); }
+  #aide.vu, #carte.vu { display: flex; }
+  #carte { z-index: 20; }
+  #chargement { display: flex; font-size: 20px; }
+  #aide .boite { max-width: 560px; background: rgba(20, 28, 36, .92); padding: 22px 28px; border-radius: 14px; cursor: pointer; line-height: 1.5; }
+  #aide h1 { margin: 0 0 6px; font-size: 26px; }
+  kbd { background: #34414d; border-radius: 4px; padding: 1px 6px; font-size: 13px; }
+  #grande { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  #source { position: fixed; left: 12px; bottom: 8px; font-size: 11px; opacity: .75; }
+</style>
+</head>
+<body>
+<div id="chargement"><span id="chargement-texte">Chargement…</span></div>
+<div class="panneau" id="haut"><b id="commune">…</b> · <span id="heure"></span><div id="rue"></div><div id="recherche"></div><div id="arme"></div><div id="barres"><span>Vie</span><b class="barre"><i id="vie-j"></i></b><div id="ligne-gilet" style="display:none"><span>Gilet</span><b class="barre"><i id="vie-g"></i></b></div><div id="ligne-engin"><span>Véhicule</span><b class="barre"><i id="vie-e"></i></b></div><div id="trousses"></div></div><div id="ips"></div></div>
+<div class="panneau" id="carnet"><h3>Carnet de découverte<br><span id="compteur"></span><br><span id="specialites"></span></h3><ul id="liste"></ul></div>
+<canvas id="mini" width="180" height="180"></canvas>
+<div class="panneau" id="toast"></div>
+<div class="panneau" id="dialogue"><span id="dialogue-qui"></span><span id="dialogue-texte"></span></div>
+<div class="panneau" id="invite"></div>
+<div id="viseur"></div><div id="degats"></div>
+<div id="carte"><canvas id="grande" width="900" height="900"></canvas></div>
+<div id="aide"><div class="boite">
+  <h1>Monde ouvert, Nouvelle-Aquitaine</h1>
+  <p>Les <span id="nb-communes"></span> communes du territoire, reconstruites à partir des données ouvertes : sol, arbres, toits et clochers du LiDAR HD,
+  bâtiments, routes, places, cimetières et calvaires de la BD TOPO, photo aérienne (IGN), monuments historiques (base Mérimée).
+  Départ : plage de Lacanau-Océan.
+  Rendez-vous à la mairie de chaque commune et approchez-vous des lieux pour remplir le carnet.</p>
+  <p><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher · souris : regarder · <kbd>Maj</kbd> : courir · <kbd>Espace</kbd> : sauter<br>
+  <kbd>V</kbd> : voiture de rallye (kit car type 306 Maxi, moto de cross hors piste, Espace = saut), boîte séquentielle 6 rapports (<kbd>Z</kbd> gaz, <kbd>S</kbd> frein, <kbd>Q</kbd>/<kbd>D</kbd> volant,
+  <kbd>E</kbd>/<kbd>C</kbd> monter/descendre un rapport, <kbd>B</kbd> boîte auto/manuelle, <kbd>Espace</kbd> frein à main, <kbd>X</kbd> vue, souris : regarder autour ; à l'eau elle devient bateau de course)<br> · <kbd>R</kbd> : avion de chasse (<kbd>Z</kbd>/<kbd>S</kbd> piquer/cabrer, <kbd>Q</kbd>/<kbd>D</kbd> roulis, <kbd>A</kbd>/<kbd>E</kbd> lacet, <kbd>Maj</kbd>/<kbd>Espace</kbd> ou molette : gaz, <kbd>G</kbd> train, <kbd>X</kbd> vue)<br> · <kbd>H</kbd> : hélicoptère (<kbd>Z</kbd>/<kbd>S</kbd> avancer/reculer, <kbd>Q</kbd>/<kbd>D</kbd> pencher, <kbd>A</kbd>/<kbd>E</kbd> pivoter, <kbd>Maj</kbd> monter, <kbd>Espace</kbd> descendre, <kbd>X</kbd> vue)<br> · <kbd>F</kbd> : voler (<kbd>Espace</kbd> monter, <kbd>C</kbd> descendre)<br>
+  <kbd>T</kbd> : parler aux habitants et goûter les spécialités du coin (étal près de la mairie) · <kbd>Entrée</kbd> : prendre ou quitter un véhicule croisé (voitures, tracteurs, vélos, bateaux, ULM, montgolfières)<br>
+  <kbd>U</kbd> ou molette au volant : station de radio · Armes, <kbd>1</kbd> à <kbd>9</kbd>, <kbd>0</kbd>, touche suivante, ou molette : poings (arme rangée), batte, pistolet, fusil à pompe, mitraillette, fusil d'assaut, fusil de précision, mitrailleuse rotative, grenades, Molotov, bazooka · clic gauche : tirer · clic droit : viser<br>
+  Océan : on nage, on parle aux gens de la plage (<kbd>T</kbd>), on prend surf, jet-ski, zodiac ou voilier (<kbd>Entrée</kbd>) · Moto hors piste : <kbd>Espace</kbd> maintenu puis relâché pour les sauts géants<br>
+  Croix vertes : pharmacies, à pied, pour se soigner et emporter des trousses (<kbd>G</kbd>) · gilets pare-balles devant les gendarmeries et commissariats, ou laissés par les agents à terre · les deux sont sur la carte<br>
+  Avion et hélicoptère : <kbd>1</kbd> canon, <kbd>2</kbd> roquettes, <kbd>3</kbd> missiles guidés · les forces de l'ordre tirent sur un individu armé ; plus la violence dure, plus elles sont nombreuses, jusqu'à l'armée<br>
+  <kbd>M</kbd> : carte du territoire (molette : zoom, glisser : se déplacer, double-clic : s'y rendre) · <kbd>N</kbd> : commune la plus proche à découvrir<br>
+  <kbd>O</kbd>/<kbd>P</kbd> : heure du jour · <kbd>K</kbd> : qualité de l'image (économe, équilibrée, haute) · <kbd>Maj</kbd>+<kbd>R</kbd> : remettre le carnet à zéro · <kbd>Échap</kbd> : pause</p>
+  <p><b>Cliquer pour jouer</b></p>
+</div></div>
+<div id="source">Données : IGN — LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO, registre parcellaire (Licence Ouverte Etalab 2.0) ; photos de rue : Panoramax (etalab 2.0) ; monuments historiques : base Mérimée, ministère de la Culture ; ruelles et commerces : © contributeurs OpenStreetMap (ODbL), Insee ; communes : geo.api.gouv.fr ; compétence police-gendarmerie : ministère de l'Intérieur ; pharmacies : FINESS, ministère de la Santé · prototype</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

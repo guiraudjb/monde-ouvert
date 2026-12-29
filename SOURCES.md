@@ -1,0 +1,139 @@
+# Sources du monde
+
+D'où vient chaque élément du jeu : jeux de données d'origine, fichiers reçus, programmes qui les transforment, fichiers lus par le jeu.
+Relevé le 29/12/2026 dans les programmes et les fichiers eux-mêmes. Coordonnées en Lambert 93 (EPSG:2154) ; repère du jeu = Lambert 93 − (489000, 6398000).
+
+## 1. Vue d'ensemble
+
+| Ce qu'on voit | Source | Producteur | Licence |
+|---|---|---|---|
+| Sol, toits, arbres (zones détaillées) | LiDAR HD : MNT, MNS, MNH | IGN | Licence Ouverte 2.0 |
+| Relief partout ailleurs, trous du LiDAR | RGE ALTI | IGN | Licence Ouverte 2.0 |
+| Photo du sol, couleur des toits | BD ORTHO | IGN | Licence Ouverte 2.0 |
+| Bâtiments, routes, ponts, rivières, lieux, casernes, hôpitaux | BD TOPO v3 | IGN | Licence Ouverte 2.0 |
+| Cultures des champs | Registre parcellaire graphique, 2020 à 2025 | ASP, diffusé par l'IGN | Licence Ouverte 2.0 |
+| Communes, intercommunalités, population, mairies | API Découpage administratif | geo.api.gouv.fr | Licence Ouverte 2.0 |
+| Monuments historiques | Base Mérimée | ministère de la Culture | Licence Ouverte 2.0 |
+| Police ou gendarmerie selon la commune | Compétence territoriale police-gendarmerie | ministère de l'Intérieur | Licence Ouverte 2.0 |
+| Pharmacies | FINESS, extraction géolocalisée | ministère de la Santé | Licence Ouverte 2.0 |
+| Commerces : noms, enseignes, positions (57 632) | OpenStreetMap, par GéoDataMine | © contributeurs OpenStreetMap | **ODbL** |
+| Commerces manquants, sans nom (17 177) | Base permanente des équipements 2026 | Insee, export Geoptis | Licence Ouverte 2.0 |
+| Stations-service (1 477) | Prix des carburants, comparé à OpenStreetMap | ministère de l'Économie | Licence Ouverte 2.0 |
+| Style des façades (essai sur un village) | Panoramax, 601 photos | contributeurs Panoramax | Licence Ouverte 2.0 (`etalab-2.0`) |
+| Ruelles (essai sur un village) | OpenStreetMap | © contributeurs OpenStreetMap | **ODbL** |
+| Moteur 3D | three.js r170 | auteurs de three.js | MIT |
+
+L'ODbL est la seule licence à partage à l'identique : la liste des commerces (`commerces.json`) et les ruelles d'essai doivent rester sous ODbL si on les diffuse.
+
+## 2. Données demandées aux services en ligne
+
+Téléchargées par les programmes, département par département.
+
+### Géoplateforme de l'IGN, images : `https://data.geopf.fr/wms-r/wms`
+| Couche | Demande | Programme | Devient |
+|---|---|---|---|
+| `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93` | grille de 4 m par km² | `dalles.py` | `terrain_mnt.bin` (sol mesuré), `terrain.bin` (sol aplani sous les routes) |
+| même couche | 1 m | `campagne.py` | fossés, dans `campagne.json` |
+| `IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93` | 1 m, sur les bâtiments | `dalles.py` | `toits.bin`, puis `maisons.json` |
+| `IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93` | 2 m | `dalles.py` | `arbres_lidar.bin`, puis `arbres.bin` (sans les arbres posés sur une voie) |
+| `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES` (RGE ALTI) | 20 m par carré de 20 km ; secours à 4 m | `socle.py`, `dalles.py` | `socle/<i>_<j>/relief.bin`, trous de `terrain.bin` |
+| `HR.ORTHOIMAGERY.ORTHOPHOTOS` (BD ORTHO) | 2048 px par km² (0,49 m) ; 1250 px par 5 km (4 m) | `dalles.py`, `socle.py` | `ortho.jpg`, `ortho_bas.jpg`, `socle/…/p_<a>_<b>.jpg`, cartes |
+
+### Géoplateforme de l'IGN, objets : `https://data.geopf.fr/wfs/ows`
+Reçus en blocs de 5 km (`donnees/territoire/bdtopo/<couche>_<x>_<y>.json`, `donnees/territoire/rpg/<année>_<x>_<y>.json`).
+
+| Couche | Ce qui en est lu | Programme |
+|---|---|---|
+| `BDTOPO_V3:batiment` | emprise, nature, usage, hauteur, altitudes du toit, étages, matériaux des murs et du toit | `dalles.py`, `maisons.py` |
+| `BDTOPO_V3:troncon_de_route` | tracé, nature, importance, largeur, sens, numéro, nom, position au sol, zone urbaine, accès | `routes.py`, `ponts.py`, `signalisation.py` |
+| `BDTOPO_V3:troncon_hydrographique` | cours d'eau : largeur, persistance, nom | `eau.py` |
+| `BDTOPO_V3:surface_hydrographique` | rivières larges, lacs, mares | `eau.py` |
+| `BDTOPO_V3:zone_d_activite_ou_d_interet` | mairies, écoles, places, casernes, gendarmeries, hôpitaux… | `dalles.py`, `remarquables.py`, `secteurs.py` |
+| `BDTOPO_V3:zone_d_habitation` | lieux-dits | `dalles.py` |
+| `BDTOPO_V3:construction_ponctuelle` | croix, calvaires, clochers, mégalithes | `remarquables.py`, `maisons.py` |
+| `BDTOPO_V3:construction_lineaire` | ouvrages linéaires, dont les ponts | `dalles.py`, `verifier_eau.py` |
+| `BDTOPO_V3:cimetiere` | cimetières | `remarquables.py` |
+| `RPG.2020` à `RPG.2023` `:parcelles_graphiques` | contour, code de culture, groupe | `campagne.py` |
+| `IGNF_RPG_PARCELLES-AGRICOLES-CATEGORISEES_2024:parcelles_agricole_categorisees_2024` | idem | `campagne.py` |
+| `LANDUSE.AGRICULTURE2025:parcelles_graphiques` | idem | `campagne.py` |
+
+Une seule année de RPG est gardée : celle qui correspond le mieux à la photo aérienne (2024 sur le premier territoire).
+
+### Autres services
+| Service | Contenu | Programme | Fichier |
+|---|---|---|---|
+| `https://geo.api.gouv.fr` | communes, contours, mairies, population, EPCI, départements | `socle.py`, `territoire.py`, `secteurs.py` | `donnees/territoire/france/<dép>.json`, `communes.json` |
+| `https://api.panoramax.xyz/api` | photos de rue à 360° d'une commune | `panoramax.py` | `donnees/brut/panoramax/` |
+
+## 3. Fichiers téléchargés à la main
+
+Aucun programme ne les télécharge : **à remettre en place soi-même** pour tout reconstruire. Dossier `donnees/brut/`.
+
+| Fichier | Origine | Programme |
+|---|---|---|
+| `merimee/merimee.csv` (100 Mo) | <https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv> | `atelier.py` → `mh_france.json`, puis `remarquables.py` |
+| `sante/finess_etablissements.csv` (48 Mo) | <https://static.data.gouv.fr/resources/finess-extraction-du-fichier-des-etablissements/20260512-091152/etalab-cs1100507-stock-20260512-0339.csv> | `pharmacies.py` (catégorie 620) |
+| `securite/competence_pn_gn.csv` (3 Mo) | <https://static.data.gouv.fr/resources/competence-territoriale-gendarmerie-et-police-nationales/c53cd4d4-4623-4772-9b8c-bc72a9cdf4c2/20261228-040028/export-competence-territoriale-pn-gn.csv> | `secteurs.py` → `ordre.json` |
+| `osm/bourg_osm.json` (82 Ko, 111 objets) | <https://overpass-api.de/api/interpreter> | `osm_manques.py`, puis `bourg.py` |
+| `commerces/banco.zip` (46 Mo) | <https://geodatamine.fr/dump/shop_craft_office_csv.zip> | `commerces.py` |
+| `commerces/restaurant.zip`, `bank.zip`, `fuel.zip` (11 Mo) | <https://geodatamine.fr/dump/restaurant_csv.zip> (de même `bank_csv`, `fuel_csv`) | `commerces.py` |
+| `commerces/carburants.json` (compressé à la réception : `gzip -d`) | <https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/exports/json> | `commerces.py` |
+| `commerces/bpe.zip` (149 Mo) | <https://static.data.gouv.fr/resources/bpe-base-permanente-des-equipements/20261120-100402/base-permanente-des-equipements-geoptis.zip> | `commerces_bpe.py` → `bpe_region.csv`, puis `commerces.py` |
+| `ban/adresses-47.csv.gz` (7 Mo) | <https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-47.csv.gz> | aucun : consulté une fois, absent du jeu |
+
+L'édition la plus récente de chaque fichier convient toujours.
+
+`merimee/mh_<dép>.json` et `merimee/a_venir/` sont des extraits de Mérimée par département.
+
+## 4. Du fichier source au fichier du jeu
+
+Fichiers d'une dalle de 1 km², `web/data/territoire/dalles/<x>_<y>/` :
+
+| Fichier | Contenu | Sources | Programme |
+|---|---|---|---|
+| `terrain.bin` | sol à 4 m | MNT LiDAR, RGE ALTI, BD TOPO routes | `dalles.py`, `routes.py`, `ponts.py` |
+| `ortho.jpg`, `ortho_bas.jpg` | photo du sol | BD ORTHO | `dalles.py` |
+| `dalle.json` | emprises des bâtiments, voies | BD TOPO | `dalles.py` |
+| `maisons.json` | volumes, toits, matériaux | BD TOPO, MNS LiDAR, BD ORTHO, (Panoramax) | `maisons.py`, `styles_facades.py` |
+| `arbres.bin` | position et hauteur | MNH LiDAR | `dalles.py`, `routes.py` |
+| `routes.json` | chaussées en relief | BD TOPO, MNT LiDAR | `routes.py` |
+| `campagne.json` | cultures, bottes, fossés | RPG, BD ORTHO, MNT LiDAR | `campagne.py` |
+| `remarquables.json` | places, croix, cimetières, monuments | BD TOPO, Mérimée | `remarquables.py` |
+| `signalisation.json` | panneaux, glissières | BD TOPO, MNT LiDAR, règles du code de la route | `signalisation.py` |
+| `bourg.json` | trottoirs, ruelles (essai sur un village) | BD TOPO, OpenStreetMap | `bourg.py` |
+
+Fichiers communs, `web/data/territoire/` :
+
+| Fichier | Contenu | Sources | Programme |
+|---|---|---|---|
+| `monde.json` | 4 293 communes, 12 départements, liste des dalles | geo.api.gouv.fr | `secteurs.py` |
+| `secteurs/<i>_<j>.json`, `…_eau.json` | lieux, contours, eau et ponts par carré de 20 km | BD TOPO, Mérimée, geo.api.gouv.fr | `secteurs.py` (d'après `eau.py`, `ponts.py`) |
+| `socle/<i>_<j>/` | relief à 20 m, photo à 4 m | RGE ALTI, BD ORTHO | `socle.py` |
+| `mer.json` | emprise de l'océan | contours des communes, RGE ALTI | `mer.py` |
+| `ordre.json` | 158 gendarmeries, 17 commissariats, 157 casernes, 137 hôpitaux, service compétent par commune | ministère de l'Intérieur, BD TOPO | `secteurs.py` |
+| `pharmacies.json` | 1 977 pharmacies | FINESS | `pharmacies.py` |
+| `commerces.json` | 74 810 commerces en 33 genres (lu par `enseignes.js`) | OpenStreetMap, Insee, ministère de l'Économie | `commerces.py` |
+
+Ordre de fabrication d'un département : `atelier` → `dalles` → `maisons` → `eau` → `routes` → `campagne` → `remarquables` → `ponts` → `signalisation` → publication → `secteurs` (`departements/outillage/travail/chaine_zone.sh`).
+`socle`, `mer` et `pharmacies` se lancent à part, une fois pour toute la région.
+
+## 5. Ce qui n'est pas une donnée réelle
+
+- **Panneaux** : déduits du réseau et des règles françaises, pas relevés sur place.
+- **Volumes des maisons** : formes simples ajustées au LiDAR ; portes, fenêtres et façades sont génériques, sauf dans le village d'essai.
+- **Bottes de foin, passants, circulation, vagues, engins de plage** : placés par calcul.
+- **Dialogues et spécialités locales** (`web/js/terroir.js`) : écrits pour le jeu.
+- **Véhicules, armes, personnages** : modèles dessinés par le code.
+
+L'IA intervient à deux endroits : lecture du style des façades (Gemma 4, en local, `styles_facades.py`) et chansons de la radio (paroles originales, musique YuE2, `travail/radio/`). Aucune photo de rue n'est affichée dans le jeu.
+
+## 6. Conservation et refabrication
+
+- `donnees/` et `web/data/` ne sont pas dans git : ils existent seulement sur le stockage du labo.
+- Les blocs BD TOPO et RPG d'un département sont **effacés après sa mise en ligne** (`chaine_zone.sh`) ; il reste ceux des premiers territoires.
+- **Pas de suivi de versions** : le but est une carte complète, quelle que soit la date de publication des données. Deux départements peuvent donc venir d'éditions différentes ; on refabrique avec ce que les services livrent le jour même.
+- Premier prototype (Duras, 2 km × 2 km) : `telecharger.py` et `preparer.py`, fichiers `donnees/brut/*.geojson`, `*.npy` et `web/data/*.bin`. Le jeu actuel ne les lit plus.
+
+## 7. Mention à afficher
+
+> IGN — LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO, RPG (Licence Ouverte 2.0) ; communes : geo.api.gouv.fr ; monuments historiques : base Mérimée, ministère de la Culture ; compétence police-gendarmerie : ministère de l'Intérieur ; pharmacies : FINESS, ministère de la Santé ; photos de rue : Panoramax (etalab-2.0) ; commerces : © contributeurs OpenStreetMap (ODbL), Insee, ministère de l'Économie ; ruelles : © contributeurs OpenStreetMap (ODbL)

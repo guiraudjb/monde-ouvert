@@ -1,0 +1,26 @@
+// Origine flottante : le jeu garde ses coordonnées (m, repère de Duras) ; la scène entière, caméra comprise, est décalée
+// près du joueur. Les shaders, en 32 bits, ne voient que de petites valeurs : à 600 km de Duras l'erreur était de 6 cm.
+// Seules les matrices « monde » de Three changent : position d'un objet = repère du jeu, matrixWorld = repère décalé.
+import * as THREE from "../vendor/three.module.min.js";
+
+// pas commun aux motifs du sol (1,3, 23, 3 et 17 m, monde.js) : leur dessin ne saute pas quand l'origine change
+const PAS = 15249, SEUIL = 11000;
+export const ORIGINE = { x: 0, z: 0 };       // point du jeu (x, z de Three) placé en (0, 0) de la scène
+
+export function preparerOrigine(scene, camera) {
+  scene.add(camera);
+  const m = new THREE.Matrix4();              // lookAt de Three attend un point du repère décalé : ici, du repère du jeu
+  camera.lookAt = (x, y, z) => { m.lookAt(camera.position, x.isVector3 ? x : new THREE.Vector3(x, y, z), camera.up); camera.quaternion.setFromRotationMatrix(m); };
+}
+// vrai si l'origine vient de changer ; figes : groupes dont les matrices ne sont calculées qu'une fois
+export function majOrigine(scene, camera, figes) {
+  const { x, z } = camera.position;
+  if (Math.abs(x - ORIGINE.x) < SEUIL && Math.abs(z - ORIGINE.z) < SEUIL) return false;
+  ORIGINE.x = Math.round(x / PAS) * PAS; ORIGINE.z = Math.round(z / PAS) * PAS;
+  scene.position.set(-ORIGINE.x, 0, -ORIGINE.z);
+  scene.updateMatrix(); scene.matrixWorld.copy(scene.matrix);
+  for (const g of figes) {
+    g.matrixWorldAutoUpdate = true; g.updateMatrixWorld(true); g.matrixWorldAutoUpdate = false;
+  }
+  return true;
+}
