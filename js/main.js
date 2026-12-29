@@ -328,7 +328,7 @@ window.__simEau = simEau;
 const horloge = new THREE.Clock();
 const herbe = new Herbe(scene, dalles);
 const vie = new Vie({ scene, dalles, secteurs, joueur, camera, infos: { communeEn, communes: () => communes, proches: () => proches, rue: (x, y) => capitale(rueProche(x, y)), toast, heure: () => heure } });
-grandeCarte.soins = vie.soins;
+grandeCarte.soins = vie.soins; grandeCarte.commerces = vie.enseignes;
 const radio = new Radio(joueur, toast, () => vie.terroir && cleTerroir(vie.terroir));
 let acc = 0, premier = true;
 function boucle() {

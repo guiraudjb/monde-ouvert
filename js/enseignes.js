@@ -19,6 +19,16 @@ const METIERS = {
   "restauration rapide": ["Vente à emporter", 5], "souvenirs-cadeaux": ["Cadeaux", 7], "sport-loisirs": ["Sports et loisirs", 2], "station-service": ["Station-service", 2],
   "tabac-presse": ["Tabac Presse", 0], "vêtements": ["Vêtements", 7], "électroménager-téléphone": ["Électroménager", 4], "épicerie": ["Épicerie", 1],
 };
+// familles de la carte : nom, couleur, métiers
+const FAMILLES = [
+  ["Restaurants, cafés", "#ff6b5e", ["restaurant", "café-bar", "restauration rapide", "glacier"]],
+  ["Alimentation", "#7ddc6b", ["boulangerie-pâtisserie", "boucherie-charcuterie", "poissonnerie", "primeur", "alimentation spécialisée", "caviste", "épicerie", "hypermarché/supermarché"]],
+  ["Boutiques", "#d58cff", ["vêtements", "chaussures", "bijouterie", "fleuriste", "librairie", "souvenirs-cadeaux", "occasion-antiquités", "sport-loisirs", "tabac-presse", "opticien"]],
+  ["Maison, jardin", "#ffb648", ["bricolage", "meubles-maison", "jardinerie-animalerie", "électroménager-téléphone"]],
+  ["Services", "#7cc4ff", ["banque", "coiffeur", "beauté", "laverie-pressing", "agence de voyage", "garage-automobile"]],
+  ["Stations-service", "#ffffff", ["station-service"]],
+];
+const CLE_CARTE = "monde-carte-commerces-v1";
 const GRANDS = new Set(["hypermarché/supermarché", "bricolage", "jardinerie-animalerie", "meubles-maison", "garage-automobile", "sport-loisirs", "vêtements", "électroménager-téléphone", "chaussures"]);
 
 const toile = (l, h) => { const c = document.createElement("canvas"); c.width = l; c.height = h; return c; };
@@ -67,7 +77,7 @@ const versSegment = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay
 
 export class Enseignes {
   constructor(vie) {
-    Object.assign(this, { vie, cases: new Map(), genres: [], poses: new Map(), acc: 0, t: 0, sans: 0 });
+    Object.assign(this, { vie, cases: new Map(), genres: [], poses: new Map(), acc: 0, t: 0, sans: 0, masquees: new Set(JSON.parse(localStorage.getItem(CLE_CARTE) || "[]")) });
     fetch("data/territoire/commerces.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) this.preparer(d); }).catch((e) => console.warn("commerces", e));
   }
   preparer({ genres, c }) {
@@ -77,6 +87,7 @@ export class Enseignes {
       const k = `${Math.floor(x / 200)},${Math.floor(y / 200)}`; let l = this.cases.get(k); if (!l) this.cases.set(k, (l = []));
       l.push({ g, x, y, nom: nom || (METIERS[genres[g]] || [genres[g]])[0], essai: 0 });
     }
+    this.familles = genres.map((g) => FAMILLES.findIndex((f) => f[2].includes(g)));
     this.mat = matiere({ map: commune(genres), rug: 0.6 });
     this.pages = Array.from({ length: PAGES }, () => {
       const c = toile(SL * 2, (SH * PAR_PAGE) / 2), t = texture(c), G = new THREE.Group();
@@ -164,6 +175,28 @@ export class Enseignes {
       for (const o of q.station ? [-w / 2 + 0.1, w / 2 - 0.1] : [0]) { F.quad(X(l2 + o, e2, 0), X(l + o, e, 0), X(l + o, e, H), X(l2 + o, e2, H), uni); F.quad(X(l + o, e, 0), X(l2 + o, e2, 0), X(l2 + o, e2, H), X(l + o, e, H), uni); }
     for (const [g, uv, z0, hh] of [[T, q.uv, H - h, h], [F, metier, H - h - w / 4 - 0.05, w / 4]]) for (const k of [1, -1]) g.quad(X((-k * w) / 2, -k * 0.08, z0), X((k * w) / 2, -k * 0.08, z0), X((k * w) / 2, -k * 0.08, z0 + hh), X((-k * w) / 2, -k * 0.08, z0 + hh), uv);
   }
+  // ---------------------------------------------------------------- grande carte (carte.js)
+  // points par famille dans la zone [x0, y0, x1, y1] ; rend les commerces dessinés, sous la forme [x écran, y écran, commerce]
+  surCarte(g, ver, [x0, y0, x1, y1], taille, stationsSeules) {
+    const vus = []; if (!this.familles) return vus;
+    const par = FAMILLES.map(() => []);
+    for (let i = Math.floor(x0 / 200); i <= Math.floor(x1 / 200); i++) for (let j = Math.floor(y0 / 200); j <= Math.floor(y1 / 200); j++) for (const p of this.cases.get(`${i},${j}`) || []) {
+      const f = this.familles[p.g]; if (f < 0 || this.masquees.has(f) || (stationsSeules && f !== 5)) continue;
+      const [x, y] = ver(p.x, p.y); par[f].push(x, y); vus.push([x, y, p]);
+    }
+    par.forEach((l, f) => {
+      const t = f === 5 ? taille * 1.5 : taille;
+      g.fillStyle = "rgba(10,14,12,.8)"; for (let k = 0; k < l.length; k += 2) g.fillRect(l[k] - t - 1, l[k + 1] - t - 1, 2 * t + 2, 2 * t + 2);
+      g.fillStyle = FAMILLES[f][1]; for (let k = 0; k < l.length; k += 2) g.fillRect(l[k] - t, l[k + 1] - t, 2 * t, 2 * t);
+      if (f === 5 && t > 5) { g.fillStyle = "#1d3a5f"; g.font = `700 ${1.7 * t}px system-ui`; g.textAlign = "center"; for (let k = 0; k < l.length; k += 2) g.fillText("S", l[k], l[k + 1] + 0.62 * t); g.textAlign = "left"; }
+    });
+    return vus;
+  }
+  metier(p) { return (METIERS[this.genres[p.g]] || [this.genres[p.g]])[0]; }
+  couleur(p) { return FAMILLES[this.familles[p.g]][1]; }
+  legende() { return FAMILLES.map(([nom, couleur], k) => ({ nom, couleur, masquee: this.masquees.has(k) })); }
+  basculer(k) { this.masquees.has(k) ? this.masquees.delete(k) : this.masquees.add(k); localStorage.setItem(CLE_CARTE, JSON.stringify([...this.masquees])); }
+
   retirer(p) { const q = this.poses.get(p); if (!q) return; this.poses.delete(p); q.P.places[q.k] = null; q.P.sale = true; }
 
   maj(dt) {
@@ -188,6 +221,7 @@ export class Enseignes {
         P = this.poses.get(loin).P; this.retirer(loin);
       }
       if (!D.pret(p.x, p.y)) continue;
+      if (!D.d.get(D.cle(p.x, p.y)).groupe0) { p.essai = this.t + 20; continue; }      // relief et photo seulement : pas de mâts dans le vide
       const q = this.poser(p); if (!q) { p.essai = this.t + 30; this.sans++; continue; }
       const k = P.places.indexOf(null); q.P = P; q.k = k; q.part = q.m && !q.m.grand ? Math.min(1, q.m.w / 4) : q.m ? Math.min(1, q.m.w / 8) : 1;
       P.places[k] = p; this.poses.set(p, q); this.peindre(P, k, p, q); P.sale = true;

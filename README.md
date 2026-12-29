@@ -2,14 +2,12 @@
 
 Jeu en monde ouvert dans le navigateur (three.js), construit sur les données publiques : relief, routes, maisons, arbres et océan à leur vraie place.
 
-Ce dépôt est le **dépôt central** : le code, la radio et les cartes d'ensemble. Les données détaillées sont dans un dépôt par département (`monde-ouvert-33` : Gironde).
+**Jouer : <https://guiraudjb.github.io/monde-ouvert/>**
 
-## Publication
-1. Publier `monde-ouvert-33` et `monde-ouvert` sur le même compte, avec GitHub Pages (branche `main`, dossier racine).
-2. Ouvrir `https://<compte>.github.io/monde-ouvert/`.
+Ce dépôt est le **dépôt central** : le code, la radio et les cartes d'ensemble. Les données sont dans un dépôt par département de Nouvelle-Aquitaine, `monde-ouvert-<numéro>`, publiés avec GitHub Pages sur le même compte. Les départements encore en préparation n'ont que le relief et la photo aérienne.
 
 La table « secteur de 20 km → dépôt » est dans `data/territoire/monde.json` (`depots`). Pour héberger des données ailleurs, il suffit de changer `depots.adresses`.
-Fichiers fabriqués par `outils/depots.py` du dépôt de travail : ne pas les modifier ici.
+Fichiers fabriqués par un outil : ne pas les modifier ici.
 
 ## Licence
 Code du jeu : MIT (fichier `LICENSE`). Les données gardent la licence de leur source, ci-dessous et dans `SOURCES.md`.

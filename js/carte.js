@@ -2,7 +2,8 @@
 // (ou aux flèches), C = recentrer sur soi, double-clic = s'y rendre.
 // Fond : carte_reduite.jpg (250 m/pixel), puis cartes des secteurs de 20 km (~16 m/pixel) ; au zoom fort, photo aérienne de chaque dalle (ortho_bas.jpg, 4 m/pixel),
 // chargée à la demande. Étiquettes sans chevauchement : communes par ordre de population, puis lieux remarquables
-// et lieux-dits quand on est assez près.
+// et lieux-dits quand on est assez près. Commerces (enseignes.js) : stations-service, puis points par famille, noms au zoom fort,
+// détail au survol ; un clic sur la légende masque ou montre une famille.
 import { photoDalle, photoSocle, carteSecteur } from "./sources.js";
 
 export class GrandeCarte {
@@ -74,9 +75,13 @@ export class GrandeCarte {
       else this.redessiner();
     });
     const fin = () => { glisse = null; cv.style.cursor = "grab"; };
+    // légende des commerces : [x0, y0, x1, y1, famille]
+    const sousLegende = (e) => { const [px, py] = pos(e); return (this.zones || []).find((z) => px >= z[0] && px <= z[2] && py >= z[1] && py <= z[3]); };
+    cv.addEventListener("click", (e) => { const z = sousLegende(e); if (z) { this.commerces.basculer(z[4]); this.redessiner(); } });
     cv.addEventListener("pointerup", fin); cv.addEventListener("pointercancel", fin);
     cv.addEventListener("pointerleave", () => { this.souris = null; this.redessiner(); });
     cv.addEventListener("dblclick", (e) => {
+      if (sousLegende(e)) return;
       const [x, y] = this.versMonde(...pos(e));
       this.surAller(x, y);
     });
@@ -225,6 +230,11 @@ export class GrandeCarte {
         if (etiquette(d.x, d.y, d.nom, 10.5, "#dfe8ee", null) && ++m > 400) break;
       }
     }
+    let magasins = [];
+    if (kmPx > 25 && this.commerces) {   // stations d'abord, tous les commerces ensuite, leurs noms au zoom fort
+      magasins = this.commerces.surCarte(g, (x, y) => this.versEcran(x, y), [mx0, my0, mx1, my1], (kmPx > 350 ? 4 : kmPx > 150 ? 3 : 2) * r, kmPx < 80);
+      if (kmPx > 350) for (const [, , p] of magasins) etiquette(p.x, p.y, p.nom, 10.5, this.commerces.couleur(p), null);
+    }
     if (kmPx > 14 && this.soins) this.soins.dessiner(g, (x, y) => this.versEcran(x, y), [mx0, my0, mx1, my1], (kmPx > 60 ? 7 : 4) * r);
     // joueur
     const [jx, jy] = this.versEcran(this.joueur.x, this.joueur.y);
@@ -239,6 +249,29 @@ export class GrandeCarte {
     g.strokeStyle = "#fff"; g.lineWidth = 2 * r; g.beginPath(); g.moveTo(bx, by - 6 * r); g.lineTo(bx, by); g.lineTo(bx + lpx, by); g.lineTo(bx + lpx, by - 6 * r); g.stroke();
     g.font = `${12 * r}px system-ui`; g.fillStyle = "#fff";
     g.fillText(pasM >= 1000 ? `${pasM / 1000} km` : `${pasM} m`, bx + lpx + 8 * r, by);
+    // légende des commerces, au-dessus de l'échelle
+    this.zones = [];
+    if (kmPx > 25 && this.commerces && this.commerces.familles) {
+      const L = this.commerces.legende(), hl = 21 * r, lx = 12 * r, ly = by - 34 * r - hl * L.length;
+      g.fillStyle = "rgba(10,14,18,.75)"; g.fillRect(lx, ly - 6 * r, 168 * r, hl * L.length + 10 * r); g.font = `${12.5 * r}px system-ui`;
+      L.forEach((f, k) => {
+        const y = ly + k * hl, eteint = f.masquee || (kmPx < 80 && k !== 5);
+        g.globalAlpha = eteint ? 0.4 : 1; g.fillStyle = f.couleur; g.fillRect(lx + 10 * r, y + 5 * r, 10 * r, 10 * r);
+        g.fillStyle = "#fff"; g.fillText(f.nom, lx + 28 * r, y + 14.5 * r);
+        if (f.masquee) g.fillRect(lx + 28 * r, y + 10 * r, g.measureText(f.nom).width, 1.5 * r);
+        g.globalAlpha = 1; this.zones.push([lx, y, lx + 168 * r, y + hl, k]);
+      });
+    }
+    // commerce sous la souris
+    if (this.souris && magasins.length) {
+      const [sx, sy] = this.souris; let m = null, dm = 9 * r;
+      for (const q of magasins) { const d = Math.hypot(q[0] - sx, q[1] - sy); if (d < dm) { dm = d; m = q; } }
+      if (m) {
+        const nom = m[2].nom, met = this.commerces.metier(m[2]), t = nom === met ? nom : `${nom} — ${met}`; g.font = `600 ${13 * r}px system-ui`;
+        const l = g.measureText(t).width + 16 * r, x = Math.min(W - l - 6 * r, sx + 14 * r), y = Math.max(44 * r, sy - 32 * r);
+        g.fillStyle = "rgba(10,14,18,.92)"; g.fillRect(x, y, l, 25 * r); g.fillStyle = this.commerces.couleur(m[2]); g.fillRect(x, y, 4 * r, 25 * r); g.fillStyle = "#fff"; g.fillText(t, x + 10 * r, y + 17 * r);
+      }
+    }
     // aide et position sous la souris
     const aide = "molette ou +/− : zoom · glisser ou flèches : se déplacer · C : recentrer · double-clic : s'y rendre · M : fermer";
     g.font = `${13 * r}px system-ui`;
