@@ -72,7 +72,7 @@ function texteBandes() {
   return t;
 }
 
-function construireModele() {
+export function construireModele() {
   const voiture = new THREE.Group(), caisse = new THREE.Group();
   voiture.add(caisse);
   const peinture = vernis({ color: 0xe4e4df });
@@ -193,7 +193,7 @@ function construireModele() {
 
 // ------------------------------------------------------------------ moto de cross (avant = -z), pilote debout
 // Même livrée : plastiques blancs, bandes bleue et rouge, selle et pneus noirs, plaque numéro jaune.
-function construireMoto() {
+export function construireMoto() {
   const moto = new THREE.Group(), chassis = new THREE.Group();
   moto.add(chassis);
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.1, ...o });
@@ -261,7 +261,7 @@ function construireMoto() {
 // ------------------------------------------------------------------ bateau de course (offshore à coque en V)
 // Même livrée que la voiture : coque blanche, bandes bleue et rouge, fond noir, 4 longues portées à la proue.
 // Repère : avant vers -z, ligne de flottaison en y = 0.
-function construireBateau() {
+export function construireBateau() {
   const bateau = new THREE.Group(), coque = new THREE.Group();
   bateau.add(coque);
   const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.1, flatShading: true, ...o });
@@ -596,10 +596,10 @@ export class Voiture {
     }
     F = this.F;
     if (this.moto) return this.majMoto(dt, T);
-    let gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0;
-    let frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : 0;
+    let gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : T.gaz || 0;
+    let frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : T.frein || 0;
     if (this.auto) ({ gaz, frein } = this.boiteAuto(dt, gaz, frein));
-    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0);
+    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const fam = T.has("Space") ? 1 : 0;
     const surf = sv, mu = this.moto ? MOTO.mu[surf] : SURFACES[surf].mu;
     // direction : braquage progressif, réduit avec la vitesse
@@ -752,9 +752,9 @@ export class Voiture {
   // réceptions tiennent ; elle esquive les troncs. On ne tombe que contre un mur, à plus de 80 km/h.
   majMoto(dt, T) {
     const F = MOTO, m = F.masse, L = F.a + F.b;
-    let gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0;
-    let frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : 0;
-    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0);
+    let gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : T.gaz || 0;
+    let frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : T.frein || 0;
+    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const pompe = T.has("Space");
     const surf = this.surface(), mu = F.mu[surf];
     this.chute = Math.max(0, (this.chute || 0) - dt);
@@ -955,9 +955,9 @@ export class Voiture {
   // poussée de l'hélice (puissance du moteur), traînée de carène avec la « bosse » avant déjaugeage (~25 km/h),
   // barre au moteur hors-bord, glisse latérale en virage, coque qui s'incline à l'intérieur du virage.
   majBateau(dt, T) {
-    const gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0;
-    const frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : 0;
-    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0);
+    const gaz = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : T.gaz || 0;
+    const frein = T.has("KeyS") || T.has("ArrowDown") ? 1 : T.frein || 0;
+    const dir = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const m = 900, N = 4, h = dt / N;
     this.braquage += THREE.MathUtils.clamp(dir * 0.5 - this.braquage, -dt * 3, dt * 3);
     if (!dir) this.braquage *= Math.exp(-dt * 4);

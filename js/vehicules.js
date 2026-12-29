@@ -94,10 +94,13 @@ const MODELES = {
     .boite(2.02, 0.16, 4.2, 0xeef0f2, { y: 1.0, z: 0.6 }).boite(2.03, 0.45, 3.2, VITRE, { y: 1.7, z: 0.6 }).boite(1.3, 0.1, 0.3, NOIR, { y: 2.46, z: -1.2 })
     .roues([[-0.88, -1.85], [0.88, -1.85], [-0.88, 1.75], [0.88, 1.75]], 0.38, 0.28), 0.75, 0.82, -2.89, 2.86),
   blinde: (f, c) => f.profil([[-3.0, 0.75], [-3.3, 1.25], [-2.6, 1.6], [-2.0, 2.2], [2.9, 2.2], [3.1, 0.75]], 2.4, c).boite(1.9, 0.28, 0.06, VITRE, { y: 1.86, z: -2.36, rx: 0.75 })
-    .boite(2.44, 0.35, 5.4, 0x3f4532, { y: 0.95, z: 0 }).boite(0.8, 0.25, 0.9, 0x4a5138, { y: 2.32, z: -0.4 }).tube(0.03, 0.03, 1.1, NOIR, { y: 2.5, z: -1.1, rx: Math.PI / 2 }, 8)
+    .boite(2.44, 0.35, 5.4, 0x3f4532, { y: 0.95, z: 0 })
     .roues([[-1.08, -2.0], [1.08, -2.0], [-1.08, 0], [1.08, 0], [-1.08, 2.0], [1.08, 2.0]], 0.55, 0.36),
   char: (f, c) => { for (const s of [-1, 1]) { f.boite(0.6, 0.75, 6.6, 0x24251f, { x: s * 1.42, y: 0.5 }); for (let k = 0; k < 7; k++) f.tube(0.32, 0.32, 0.66, 0x4a5138, { x: s * 1.42, y: 0.4, z: -2.7 + k * 0.9, rz: Math.PI / 2 }, 12); }
-    return f.profil([[-3.5, 0.8], [-2.6, 1.4], [3.3, 1.4], [3.4, 0.6], [-3.1, 0.5]], 2.3, c).boite(3.5, 0.12, 6.3, c, { y: 1.32, z: 0.1 }); },
+    return f.profil([[-3.5, 0.8], [-2.6, 1.4], [3.3, 1.4], [3.4, 0.6], [-3.1, 0.5]], 2.3, c).boite(3.5, 0.12, 6.3, c, { y: 1.32, z: 0.1 }).boite(0.06, 0.42, 6.0, c, { x: -1.76, y: 1.08, z: 0.1 }).boite(0.06, 0.42, 6.0, c, { x: 1.76, y: 1.08, z: 0.1 })
+      .boite(0.5, 0.1, 0.1, 0x2f3326, { x: -0.9, y: 1.42, z: -2.6 }).boite(0.22, 0.14, 0.1, 0xf0e2b0, { x: -1.2, y: 1.2, z: -3.05 }).boite(0.22, 0.14, 0.1, 0xf0e2b0, { x: 1.2, y: 1.2, z: -3.05 }).boite(1.9, 0.08, 1.3, 0x2f3326, { y: 1.42, z: 2.5 })
+      .tube(0.2, 0.2, 1.4, 0x4a5138, { x: -1.0, y: 1.55, z: 3.35, rz: Math.PI / 2 }, 10).tube(0.2, 0.2, 1.4, 0x4a5138, { x: 1.0, y: 1.55, z: 3.35, rz: Math.PI / 2 }, 10); },
+  drone: (f, c) => { f.boite(0.34, 0.12, 0.5, c, { y: 0.2 }).boule(0.09, 0x1a1c1f, { y: 0.1, z: -0.2 }).boite(0.06, 0.03, 0.03, 0xff4030, { y: 0.27, z: 0.22 }); for (const x of [-1, 1]) for (const z of [-1, 1]) f.boite(0.5, 0.03, 0.05, 0x2a2d31, { x: x * 0.3, y: 0.22, z: z * 0.3, ry: -x * z * Math.PI / 4 * -1 }).tube(0.2, 0.2, 0.015, 0x6b7078, { x: x * 0.46, y: 0.28, z: z * 0.46 }, 12); return f; },
   camion: (f, c) => feux(parebrise(f, 1.95, 0.72, 1.86, -3.35, 0.26).profil([[-3.4, 0.5], [-3.45, 1.4], [-3.2, 2.35], [-1.9, 2.4], [-1.9, 0.5]], 2.2, c).profil([[-3.44, 1.45], [-3.22, 2.2], [-2.5, 2.2], [-2.5, 1.45]], 2.22, VITRE)
     .boite(2.3, 2.3, 5.1, 0xe8e6df, { y: 2.0, z: 0.85 }).boite(2.1, 0.3, 6.4, NOIR, { y: 0.7, z: 0.2 })
     .roues([[-1, -2.5], [1, -2.5], [-1, 2.2], [1, 2.2]], 0.48, 0.32), 0.85, 0.85, -3.46, 3.42),
@@ -105,6 +108,43 @@ const MODELES = {
     .profil([[0.05, 1.3], [0.1, 2.4], [1.35, 2.4], [1.45, 1.3]], 1.2, VITRE).boite(1.35, 0.1, 1.5, c, { y: 2.46, z: 0.75 })
     .tube(0.05, 0.05, 0.9, NOIR, { x: 0.25, y: 1.95, z: -1.0 }, 6).boite(0.5, 0.12, 0.04, PHARE, { y: 1.25, z: -1.76 })
     .roues([[-0.72, -1.25], [0.72, -1.25]], 0.45, 0.28).roues([[-0.92, 0.85], [0.92, 0.85]], 0.8, 0.42),
+  // ---- engins des codes de triche (codes.js)
+  monstertruck: (f, c) => { feux(f.profil([[-2.5, 1.75], [-2.55, 2.25], [-1.15, 2.5], [2.5, 2.5], [2.55, 1.75]], 1.9, c).profil([[-1.1, 2.48], [-0.5, 3.15], [0.85, 3.15], [1.05, 2.48]], 1.7, VITRE).profil([[-0.52, 3.13], [-0.45, 3.24], [0.8, 3.24], [0.9, 3.13]], 1.72, c), 0.7, 2.1, -2.57, 2.57)
+    .profil([[-2.3, 2.27], [-1.2, 2.53], [-1.2, 2.56], [-2.3, 2.3]], 0.7, 0xf2c14a).boite(1.6, 0.12, 1.3, NOIR, { y: 2.52, z: 1.75 }).boite(1.0, 0.25, 4.4, 0x9a9ca0, { y: 1.5 }).tube(0.1, 0.1, 2.6, 0xb8bcc0, { y: 1.0, z: -1.75, rz: Math.PI / 2 }).tube(0.1, 0.1, 2.6, 0xb8bcc0, { y: 1.0, z: 1.75, rz: Math.PI / 2 });
+    for (const s of [-1, 1]) { f.tube(0.06, 0.06, 1.0, 0xd8dade, { x: s * 0.75, y: 2.95, z: 1.15 }, 8).boite(0.09, 0.09, 1.9, NOIR, { x: s * 0.72, y: 2.75, z: 1.65 });
+      for (const z of [-1.75, 1.75]) f.tube(0.05, 0.05, 1.0, 0xf2c14a, { x: s * 0.75, y: 1.35, z, rx: 0.4 }, 8).tube(0.05, 0.05, 1.0, 0xf2c14a, { x: s * 0.75, y: 1.35, z, rx: -0.4 }, 8); }
+    for (let k = -1; k <= 1; k++) f.boite(0.24, 0.2, 0.1, PHARE, { x: k * 0.45, y: 3.34, z: -0.3 });
+    for (const x of [-1.35, 1.35]) for (const z of [-1.75, 1.75]) for (let a = 0; a < 14; a++) f.boite(0.78, 0.14, 0.2, 0x101113, { x, y: 0.95 + Math.cos(a * 0.4488) * 0.95, z: z + Math.sin(a * 0.4488) * 0.95, rx: a * 0.4488 });
+    return f.roues([[-1.35, -1.75], [1.35, -1.75], [-1.35, 1.75], [1.35, 1.75]], 0.95, 0.72); },
+  formule1: (f, c) => f.profil([[-2.75, 0.2], [-2.7, 0.32], [-0.9, 0.62], [-0.5, 0.62], [-0.45, 0.45], [0.35, 0.45], [0.4, 0.95], [0.75, 0.95], [2.1, 0.45], [2.1, 0.15], [-2.7, 0.12]], 0.62, c)
+    .profil([[-0.6, 0.14], [-0.5, 0.52], [0.6, 0.55], [1.7, 0.3], [1.7, 0.12]], 1.45, c).boite(1.9, 0.04, 0.5, 0xf2f2ec, { y: 0.16, z: -2.7 }).boite(1.0, 0.05, 0.45, 0xf2f2ec, { y: 0.92, z: 2.35 }).boite(0.05, 0.5, 0.55, c, { x: -0.5, y: 0.75, z: 2.35 }).boite(0.05, 0.5, 0.55, c, { x: 0.5, y: 0.75, z: 2.35 })
+    .boule(0.16, 0xf2c14a, { y: 0.72, z: 0.1 }).tube(0.03, 0.03, 1.5, NOIR, { y: 0.32, z: -1.75, rz: Math.PI / 2 }, 6).tube(0.03, 0.03, 1.5, NOIR, { y: 0.34, z: 1.6, rz: Math.PI / 2 }, 6).roues([[-0.8, -1.75], [0.8, -1.75]], 0.33, 0.34).roues([[-0.78, 1.65], [0.78, 1.65]], 0.35, 0.42),
+  limousine: (f, c) => feux(f.profil([[-4.2, 0.3], [-4.22, 0.7], [-3.0, 0.92], [4.0, 0.95], [4.1, 0.3]], 1.72, c).profil([[-3.0, 0.9], [-2.3, 1.42], [3.0, 1.42], [3.6, 0.93]], 1.54, VITRE).profil([[-2.32, 1.41], [-2.25, 1.49], [2.95, 1.49], [3.05, 1.41]], 1.52, c)
+    .boite(1.735, 0.05, 6.4, 0xc8cacc, { y: 0.62 }).boite(0.9, 0.22, 0.05, 0xd8dade, { y: 0.55, z: -4.22 }).roues([[-0.78, -3.2], [0.78, -3.2], [-0.78, 2.9], [0.78, 2.9]], 0.34, 0.24), 0.68, 0.68, -4.22, 4.1),
+  bus: (f, c) => feux(f.profil([[-5.9, 0.4], [-5.95, 1.1], [-5.8, 2.95], [-5.6, 3.1], [5.8, 3.1], [5.9, 0.4]], 2.5, c).boite(2.52, 1.0, 10.4, VITRE, { y: 2.1, z: 0.1 }).boite(2.2, 1.35, 0.05, VITRE, { y: 2.05, z: -5.9, rx: 0.08 }).boite(1.7, 0.3, 0.08, 0x111111, { y: 2.9, z: -5.82 }).boite(1.3, 0.16, 0.1, 0xffb020, { y: 2.9, z: -5.84 })
+    .boite(2.53, 0.16, 11.2, 0xf2f2ec, { y: 1.35 }).boite(1.6, 0.25, 2.4, 0xd8d8d2, { y: 3.2, z: 2.5 }).roues([[-1.12, -3.4], [1.12, -3.4], [-1.12, 3.1], [1.12, 3.1]], 0.5, 0.32), 1.0, 0.85, -5.96, 5.9),
+  quad: (f, c) => f.profil([[-0.95, 0.5], [-0.85, 0.78], [-0.2, 0.85], [0.0, 0.7], [0.75, 0.75], [0.95, 0.85], [0.95, 0.6], [0.6, 0.42], [-0.6, 0.38]], 0.42, c).boite(1.05, 0.06, 0.5, c, { y: 0.72, z: -0.68 }).boite(1.05, 0.06, 0.55, c, { y: 0.76, z: 0.68 })
+    .boite(0.32, 0.12, 0.75, NOIR, { y: 0.84, z: 0.35 }).tube(0.02, 0.02, 0.8, NOIR, { y: 1.08, z: -0.35, rz: Math.PI / 2 }, 6).tube(0.03, 0.03, 0.4, NOIR, { y: 0.92, z: -0.42, rx: -0.4 }, 6).boite(0.3, 0.1, 0.05, PHARE, { y: 0.72, z: -0.96 }).roues([[-0.5, -0.65], [0.5, -0.65], [-0.5, 0.65], [0.5, 0.65]], 0.31, 0.26),
+  kart: (f, c) => f.boite(0.7, 0.05, 1.6, 0x3a3d44, { y: 0.14 }).profil([[-0.95, 0.12], [-0.85, 0.3], [-0.45, 0.32], [-0.45, 0.12]], 0.75, c).boite(0.16, 0.2, 0.9, c, { x: -0.55, y: 0.22 }).boite(0.16, 0.2, 0.9, c, { x: 0.55, y: 0.22 }).boite(0.4, 0.06, 0.4, NOIR, { y: 0.2, z: 0.35 }).boite(0.4, 0.42, 0.06, NOIR, { y: 0.4, z: 0.57, rx: 0.25 })
+    .tube(0.14, 0.14, 0.03, NOIR, { y: 0.52, z: -0.2, rx: 0.9 }, 12).boite(0.25, 0.25, 0.3, 0x9a9ca0, { x: 0.4, y: 0.32, z: 0.6 }).roues([[-0.55, -0.65], [0.55, -0.65], [-0.58, 0.62], [0.58, 0.62]], 0.14, 0.17),
+  moissonneuse: (f, c) => { f.boite(2.6, 1.9, 4.6, c, { y: 2.2, z: 0.9 }).boite(2.3, 0.5, 3.0, 0x2f3338, { y: 3.35, z: 1.4 }).profil([[-2.6, 1.6], [-2.5, 3.5], [-1.3, 3.55], [-1.3, 1.6]], 1.7, VITRE).boite(1.9, 0.12, 1.5, c, { y: 3.6, z: -1.95 }).tube(0.16, 0.16, 3.6, 0xf2c14a, { x: -1.8, y: 3.2, z: 0.9, rx: Math.PI / 2 })
+      .boite(5.6, 0.7, 0.9, 0xf2c14a, { y: 0.55, z: -3.7 }).boite(0.8, 0.7, 1.6, 0x2f3338, { y: 0.95, z: -2.8, rx: 0.35 });
+    for (let k = 0; k < 6; k++) f.boite(5.4, 0.05, 0.05, 0xc8472f, { y: 1.15 + Math.sin(k * 1.047) * 0.55, z: -4.25 + Math.cos(k * 1.047) * 0.55 });
+    for (const x of [-2.6, 0, 2.6]) for (let k = 0; k < 3; k++) f.boite(0.05, 1.1, 0.05, 0xc8472f, { x, y: 1.15, z: -4.25, rx: k * 1.047 });
+    return f.roues([[-1.5, -1.2], [1.5, -1.2]], 0.9, 0.62).roues([[-1.2, 2.5], [1.2, 2.5]], 0.55, 0.4); },
+  bulldozer: (f, c) => { for (const s of [-1, 1]) { f.profil([[-1.9, 0.35], [-1.6, 0.95], [1.6, 0.95], [1.9, 0.35], [1.6, 0.02], [-1.6, 0.02]], 0.5, 0x24251f, { x: s * 1.05 }); for (let k = 0; k < 6; k++) f.tube(0.2, 0.2, 0.54, 0x6b6f72, { x: s * 1.05, y: 0.28, z: -1.4 + k * 0.56, rz: Math.PI / 2 }, 10); f.boite(0.14, 0.2, 2.4, c, { x: s * 1.42, y: 0.6, z: -1.4 }); }
+    return f.profil([[-1.9, 0.7], [-1.9, 1.7], [0.1, 1.75], [0.1, 0.7]], 1.2, c).profil([[0.0, 1.0], [0.05, 2.9], [1.35, 2.9], [1.5, 1.0]], 1.4, VITRE).boite(1.6, 0.12, 1.6, c, { y: 2.96, z: 0.7 }).tube(0.07, 0.07, 0.9, NOIR, { x: 0.35, y: 2.1, z: -1.2 }, 8)
+      .profil([[-2.95, 0.05], [-2.65, 0.45], [-2.65, 0.95], [-2.95, 1.35], [-2.8, 1.35], [-2.5, 0.95], [-2.5, 0.4], [-2.8, 0.05]], 3.5, 0xb8bcc0); },
+  hotrod: (f, c) => { f.profil([[-1.7, 0.4], [-1.75, 0.85], [-0.4, 0.95], [1.7, 0.95], [1.75, 0.45]], 1.05, c).profil([[-0.35, 0.93], [-0.2, 1.38], [1.0, 1.42], [1.4, 0.95]], 1.15, c).profil([[-0.3, 0.98], [-0.17, 1.3], [0.85, 1.33], [1.1, 0.98]], 1.18, VITRE).boite(0.6, 0.35, 0.7, 0xc8cacc, { y: 1.08, z: -1.0 }).boite(0.4, 0.2, 0.4, NOIR, { y: 1.32, z: -1.0 });
+    for (const s of [-1, 1]) { for (let k = 0; k < 4; k++) f.tube(0.045, 0.045, 0.45, 0xd8dade, { x: s * 0.62, y: 0.85, z: -1.3 + k * 0.2, rz: s * 1.0 }, 6); f.boite(0.02, 0.18, 1.0, 0xf2901c, { x: s * 0.535, y: 0.72, z: -1.05 }).boite(0.022, 0.1, 0.6, 0xf2d21c, { x: s * 0.535, y: 0.72, z: -1.2 }).boule(0.13, PHARE, { x: s * 0.62, y: 0.78, z: -1.72 }); }
+    return f.roues([[-0.75, -1.45], [0.75, -1.45]], 0.32, 0.2).roues([[-0.8, 1.15], [0.8, 1.15]], 0.46, 0.42); },
+  grandechelle: (f, c) => { feux(parebrise(f, 2.1, 0.8, 1.95, -4.42, 0.12).profil([[-4.4, 0.5], [-4.45, 1.4], [-4.35, 2.7], [-2.2, 2.75], [-2.2, 0.5]], 2.4, c).boite(2.42, 0.7, 1.7, VITRE, { y: 2.05, z: -3.3 }).boite(2.4, 1.1, 6.2, c, { y: 1.25, z: 1.0 }).boite(2.42, 0.22, 6.2, 0xf2e14a, { y: 1.1, z: 1.0 }).tube(0.7, 0.8, 0.6, 0x9a9ca0, { y: 2.1, z: 2.6 }, 14), 0.95, 0.85, -4.46, 4.12);
+    for (const s of [-1, 1]) f.boite(0.09, 0.22, 7.6, 0xd8dade, { x: s * 0.42, y: 2.75, z: -0.4, rx: 0.06 }); for (let k = 0; k < 15; k++) f.boite(0.84, 0.05, 0.05, 0xd8dade, { y: 2.75 + (k - 7) * -0.03, z: -0.4 + (k - 7) * 0.5 });
+    return f.boite(1.0, 0.7, 0.8, 0xd8dade, { y: 3.0, z: -4.5 }).boite(1.6, 0.1, 0.3, NOIR, { y: 2.8, z: -2.5 }).roues([[-1.05, -3.2], [1.05, -3.2], [-1.05, 2.4], [1.05, 2.4]], 0.5, 0.36); },
+  soucoupe: (f, c) => { const L = (pts, k, y) => f.ajouter(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), 28), k, { y, lisse: true });
+    L([[0.01, 0.35], [1.4, 0.4], [3.2, 1.0], [3.3, 1.1], [3.2, 1.2], [1.5, 1.6], [0.01, 1.7]], c, 0); L([[1.35, 1.55], [1.2, 2.1], [0.75, 2.5], [0.01, 2.65]], 0x7fd8e8, 0);
+    for (let k = 0; k < 12; k++) f.boule(0.13, k % 2 ? 0xffe14a : 0x5affa0, { x: Math.sin(k * 0.5236) * 2.9, y: 0.9, z: Math.cos(k * 0.5236) * 2.9 });
+    for (let k = 0; k < 3; k++) f.tube(0.05, 0.05, 0.6, 0x8a8d92, { x: Math.sin(k * 2.094) * 1.5, y: 0.25, z: Math.cos(k * 2.094) * 1.5 }, 6); return f; },
   velo: (f, c) => {
     for (const z of [-0.53, 0.53]) f.ajouter(new THREE.TorusGeometry(0.33, 0.025, 6, 20), NOIR, { y: 0.34, z, ry: Math.PI / 2, lisse: true });
     return f.boite(0.04, 0.04, 0.62, c, { y: 0.78, z: -0.05 }).boite(0.04, 0.62, 0.04, c, { y: 0.55, z: 0.2, rx: -0.25 }).boite(0.04, 0.72, 0.04, c, { y: 0.55, z: -0.15, rx: 0.75 })
@@ -169,10 +209,22 @@ export const FICHES = {
   police: { nom: "la voiture de police", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.85, L: 1.95, oeil: [-0.35, 1.15, 0.1], recul: 6, haut: 2.3, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 580] },
   gendarmerie: { nom: "la voiture de gendarmerie", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.85, L: 1.95, oeil: [-0.35, 1.15, 0.1], recul: 6, haut: 2.3, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 732] },
   fourgon: { nom: "le fourgon de gendarmerie mobile", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.0, L: 2.9, oeil: [-0.4, 1.7, -1.4], recul: 8, haut: 3.2, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.45, 2.52, -1.2], sirene: [435, 732] },
-  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 27, acc: 4, rayon: 7, l: 1.25, L: 3.3, oeil: [-0.4, 2.6, -1.4], recul: 10, haut: 4, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
-  char: { nom: "le char", milieu: "terre", v: 19, acc: 4, rayon: 5, l: 1.75, L: 3.5, oeil: [0, 3.1, 0.4], recul: 12, haut: 5, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true, tourelle: true },
+  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 28, acc: 6.5, rayon: 6, l: 1.25, L: 3.3, oeil: [-0.4, 2.6, -1.4], recul: 9.5, haut: 4.2, glisseMur: true, tourelle: { y: 2.2, z: -0.3, cy: 0.27, cz: -0.6, long: 2.35, az: 2.8, el: 1.6, min: -0.18, max: 1.1, oeil: [0.1, 0.85, -0.6] }, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
+  char: { nom: "le char", milieu: "terre", v: 20, acc: 6.5, rayon: 5, l: 1.75, L: 3.5, oeil: [0, 3.1, 0.4], recul: 11.5, haut: 4.6, chenilles: true, glisseMur: true, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true, tourelle: { y: 1.4, z: 0.2, cy: 0.36, cz: -1.45, long: 4.85, az: 1.7, el: 0.9, min: -0.17, max: 0.45, oeil: [0.5, 1.15, -0.5] }, ecrase: 9000 },
+  drone: { nom: "le drone", milieu: "air", v: 24, acc: 8, rayon: 5, l: 0.65, L: 0.65, oeil: [0, 0, 0], recul: 5, haut: 2, couleurs: [0x3a3f45], service: true },
   helicombat: { nom: "l'hélicoptère de combat", milieu: "air", v: 60, acc: 8, rayon: 20, l: 2, L: 7, oeil: [0, 2, -3], recul: 20, haut: 6, couleurs: [0], service: true },
   vsav: { nom: "l'ambulance des pompiers", milieu: "terre", v: 36, acc: 4, rayon: 6.2, l: 1.0, L: 2.8, oeil: [-0.4, 1.75, -1.2], recul: 8, haut: 3.4, couleurs: [0xb8201a], ferme: true, service: true, gyro: [0.45, 2.76, -1.2], sirene: [435, 488] },
+  monstertruck: { nom: "le monster truck", milieu: "terre", v: 31, acc: 9, rayon: 6, l: 1.6, L: 2.6, oeil: [-0.35, 2.85, -0.2], recul: 11, haut: 4.8, couleurs: [0x7a2fb0, 0x2fa84a, 0xe2571c], ferme: true, toutTerrain: true, molle: 3, saut: 9, ecrase: 6000 },
+  formule1: { nom: "la formule 1", milieu: "terre", v: 92, acc: 17, rayon: 6.5, l: 0.95, L: 2.7, oeil: [0, 0.95, 0.0], recul: 6.5, haut: 2.1, couleurs: [0xc8141c, 0x1f4e8c, 0xf08a1c], ferme: true },
+  limousine: { nom: "la limousine", milieu: "terre", v: 42, acc: 4.5, rayon: 9, l: 0.88, L: 4.2, oeil: [-0.35, 1.2, -1.6], recul: 10, haut: 3, couleurs: [0x15161a, 0xf2f1ec, 0xd85a9a], ferme: true },
+  bus: { nom: "le bus", milieu: "terre", v: 26, acc: 2.4, rayon: 10, l: 1.25, L: 5.9, oeil: [-0.6, 2.1, -5.2], recul: 15, haut: 5.6, couleurs: [0x2a8f5a, 0x1f6fb0, 0xc8362c], ferme: true },
+  quad: { nom: "le quad", milieu: "terre", v: 27, acc: 8, rayon: 3.4, l: 0.55, L: 0.95, oeil: [0, 1.65, 0.1], recul: 5, haut: 2.2, couleurs: [0xe2571c, 0x2fa84a, 0x1f4e8c], assis: [0, 0.92, 0.35], toutTerrain: true, molle: 2, saut: 5 },
+  kart: { nom: "le kart", milieu: "terre", v: 34, acc: 10, rayon: 2.6, l: 0.6, L: 0.95, oeil: [0, 0.95, 0.3], recul: 4.2, haut: 1.6, couleurs: [0xc8141c, 0xf2c14a, 0x2a8fd0], assis: [0, 0.27, 0.35] },
+  moissonneuse: { nom: "la moissonneuse-batteuse", milieu: "terre", v: 9, acc: 2, rayon: 6, l: 2.0, L: 4.0, oeil: [0, 3.0, -2.2], recul: 14, haut: 6, couleurs: [0x2f7a34, 0xc8362c], ferme: true, toutTerrain: true, ecrase: 3000 },
+  bulldozer: { nom: "le bulldozer", milieu: "terre", v: 10, acc: 3.5, rayon: 3, l: 1.6, L: 2.7, oeil: [0, 2.4, 0.5], recul: 9, haut: 4.2, couleurs: [0xf2b01c], ferme: true, toutTerrain: true, chenilles: true, glisseMur: true, ecrase: 9000 },
+  hotrod: { nom: "le hot rod", milieu: "terre", v: 58, acc: 12, rayon: 5.5, l: 0.85, L: 1.8, oeil: [-0.25, 1.15, 0.3], recul: 6, haut: 2.3, couleurs: [0x15161a, 0xb3261e, 0x5a2f8a], ferme: true },
+  grandechelle: { nom: "la grande échelle des pompiers", milieu: "terre", v: 28, acc: 3, rayon: 9, l: 1.2, L: 4.4, oeil: [-0.6, 2.1, -3.7], recul: 13, haut: 5, couleurs: [0xb8201a], ferme: true, gyro: [0.7, 2.92, -2.5] },
+  soucoupe: { nom: "la soucoupe volante", milieu: "air", v: 120, acc: 30, rayon: 8, l: 2.6, L: 2.6, oeil: [0, 2.2, 0], recul: 14, haut: 5, couleurs: [0xb8bcc8], ferme: true },
   barque: { nom: "la barque", milieu: "eau", v: 3.2, acc: 0.9, rayon: 4, l: 0.7, L: 2.1, oeil: [0, 1.15, 0.6], recul: 6, haut: 2.3, couleurs: [0x2f6b46, 0x2c5c8a, 0xb9b2a0], assis: [0, 0.32, 0.8] },
   plate: { nom: "la plate du Marais", milieu: "eau", v: 2.8, acc: 0.8, rayon: 4, l: 0.65, L: 2.6, oeil: [0, 1.7, 1.6], recul: 6.5, haut: 2.5, couleurs: [0x2b2d2a, 0x2f5a3a], debout: [0, 0.05, 1.8] },
   canoe: { nom: "le canoë", milieu: "eau", v: 3.8, acc: 1.2, rayon: 3, l: 0.45, L: 2.4, oeil: [0, 0.95, 0.8], recul: 5.6, haut: 2, couleurs: [0xb3261e, 0xd98a2c, 0x2f6b46], assis: [0, 0.22, 1.0] },
@@ -189,7 +241,7 @@ export const FICHES = {
   ulm: { nom: "l'ULM", milieu: "air", v: 42, l: 2.2, L: 2.4, oeil: [0, 1.55, -0.4], recul: 11, haut: 3.6, couleurs: [0xb3261e, 0x2c5c8a, 0xe6a02c], decollage: 14, ferme: true },
   montgolfiere: { nom: "la montgolfière", milieu: "air", v: 0, l: 1.2, L: 1.2, oeil: [0, 1.75, 0], recul: 26, haut: 9, couleurs: [0xb3261e, 0x2c5c8a, 0x7a2f6a, 0x2f7a4a], debout: [0, 0.1, 0.2] },
 };
-for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, ulm: 450 })) FICHES[k].masse = m;
+for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, drone: 8, ulm: 450, monstertruck: 5000, formule1: 750, limousine: 2800, bus: 12000, quad: 320, kart: 170, moissonneuse: 14000, bulldozer: 20000, hotrod: 1100, grandechelle: 15000, soucoupe: 9000 })) FICHES[k].masse = m;
 const OUBLI = { terre: 330, eau: 330, air: 1900 };
 
 let MAT = null;
@@ -202,7 +254,22 @@ function maillage(type, couleur) {
   return m;
 }
 const BLEU_GYRO = new THREE.MeshBasicMaterial({ color: 0x4aa0ff });
-let geoPilote = null, geoTourelle = null;
+let geoPilote = null;
+const geoTourelles = {};
+// tourelle et tube (à part : il monte, descend et recule)
+function tourelle(type) {
+  const V = 0x566040, S = 0x4a5138, N = 0x2f3326;
+  return geoTourelles[type] || (geoTourelles[type] = (type === "char" ? [
+    new Forme().profil([[-1.55, 0.05], [-1.25, 0.62], [-0.2, 0.78], [1.5, 0.72], [1.95, 0.5], [1.9, 0.08]], 2.3, V).boite(0.5, 0.42, 1.7, V, { x: -1.3, y: 0.36, z: 0.1 }).boite(0.5, 0.42, 1.7, V, { x: 1.3, y: 0.36, z: 0.1 })
+      .tube(0.36, 0.38, 0.14, S, { x: 0.5, y: 0.82, z: 0.45 }, 14).tube(0.3, 0.32, 0.22, S, { x: -0.55, y: 0.84, z: 0.35 }, 14).boite(0.34, 0.26, 0.4, N, { x: -0.55, y: 1.02, z: 0.2 }).boite(2.2, 0.3, 0.5, S, { y: 0.38, z: 2.15 })
+      .tube(0.012, 0.02, 1.9, N, { x: 0.95, y: 1.6, z: 1.6 }, 5).tube(0.012, 0.02, 1.6, N, { x: -0.95, y: 1.45, z: 1.6 }, 5).tube(0.03, 0.03, 0.9, N, { x: 0.5, y: 1.05, z: -0.1, rx: Math.PI / 2 }, 6)
+      .tube(0.07, 0.07, 0.34, N, { x: -1.5, y: 0.62, z: -0.75, rx: 0.9 }, 8).tube(0.07, 0.07, 0.34, N, { x: -1.5, y: 0.62, z: -0.5, rx: 0.9 }, 8).tube(0.07, 0.07, 0.34, N, { x: 1.5, y: 0.62, z: -0.75, rx: 0.9 }, 8).tube(0.07, 0.07, 0.34, N, { x: 1.5, y: 0.62, z: -0.5, rx: 0.9 }, 8),
+    new Forme().boite(0.7, 0.46, 0.5, V, { z: -0.1 }).tube(0.085, 0.1, 4.5, S, { z: -2.4, rx: Math.PI / 2 }, 12).tube(0.15, 0.15, 0.75, S, { z: -2.5, rx: Math.PI / 2 }, 12).tube(0.125, 0.125, 0.34, N, { z: -4.6, rx: Math.PI / 2 }, 12).tube(0.03, 0.03, 0.5, N, { x: 0.25, y: 0.08, z: -0.5, rx: Math.PI / 2 }, 6),
+  ] : [
+    new Forme().profil([[-0.75, 0], [-0.6, 0.46], [0.7, 0.5], [0.85, 0.06]], 1.25, V).boite(0.3, 0.3, 0.95, S, { x: -0.8, y: 0.32, z: 0.1 }).tube(0.17, 0.17, 0.2, N, { x: 0.32, y: 0.6, z: -0.1 }, 10).tube(0.01, 0.016, 1.4, N, { x: 0.5, y: 1.1, z: 0.7 }, 5),
+    new Forme().boite(0.34, 0.26, 0.4, S, {}).tube(0.035, 0.045, 2.1, N, { z: -1.15, rx: Math.PI / 2 }, 8).tube(0.055, 0.055, 0.22, N, { z: -2.2, rx: Math.PI / 2 }, 8),
+  ]).map((f) => f.geometrie()));
+}
 function pilote(debout) {
   geoPilote = geoPilote || {
     assis: new Forme().boite(0.4, 0.58, 0.24, 0x3f5f7f, { y: 0.32 }).boite(0.34, 0.16, 0.5, 0x3a3d44, { y: 0.06, z: -0.25 }).boite(0.3, 0.4, 0.14, 0x3a3d44, { y: -0.18, z: -0.46 })
@@ -231,6 +298,7 @@ function son(f, v) {
 }
 const MUETS = new Set(["velo", "barque", "plate", "canoe", "gabare", "voilier", "montgolfiere", "surf", "windsurf", "catamaran"]);
 
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _eu = new THREE.Euler();
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // vent des montgolfières : tourne avec l'altitude au-dessus du sol (c'est ainsi qu'on les dirige)
@@ -245,8 +313,9 @@ export class Vehicule {
     if (type === "helicombat") { const M = construireHelico(); M.helico.position.y = 1.75; this.rotor = M.rotor; M.disque.material.opacity = 0.18; this.objet.add(M.helico); }
     else this.objet.add(maillage(type, this.couleur));
     if (this.f.tourelle) {
-      this.tourelle = new THREE.Mesh(geoTourelle || (geoTourelle = new Forme().profil([[-1.5, 0], [-1.2, 0.7], [1.5, 0.75], [1.8, 0.1]], 2.2, 0x566040).tube(0.085, 0.1, 4.4, 0x4a5138, { y: 0.35, z: -3.4, rx: Math.PI / 2 }, 12).tube(0.13, 0.13, 0.4, 0x2f3326, { y: 0.35, z: -5.4, rx: Math.PI / 2 }, 12).tube(0.35, 0.35, 0.2, 0x4a5138, { x: 0.5, y: 0.82, z: 0.4 }, 12).geometrie()), MAT);
-      this.tourelle.position.set(0, 1.4, 0.2); this.tourelle.castShadow = true; this.objet.add(this.tourelle);
+      const T = this.f.tourelle, [corps, tube] = tourelle(type);
+      this.tourelle = new THREE.Mesh(corps, MAT); this.tourelle.position.set(0, T.y, T.z); this.canon = new THREE.Mesh(tube, MAT); this.canon.position.set(0, T.cy, T.cz); this.tourelle.add(this.canon);
+      this.tourelle.castShadow = this.canon.castShadow = true; this.objet.add(this.tourelle); this.visAz = this.visEl = 0; this.visDist = 120;
     }
     if (this.f.assis || this.f.debout) {
       this.pilote = pilote(!!this.f.debout); this.pilote.position.set(...(this.f.assis || this.f.debout)); this.objet.add(this.pilote);
@@ -266,7 +335,7 @@ export class Vehicule {
   }
   get milieu() { return this.f.milieu; }
   get surEau() { return this.f.milieu === "eau" && this.u > 0.3; }
-  allumer(a) { this.actif = a; this.occupe = a; this.route = null; this.camInit = false; this.vue = 0; if (!a) { this.gaz = 0; this.u = 0; son(40, 0); } }
+  allumer(a) { this.actif = a; this.occupe = a; this.route = null; this.camInit = false; this.vue = 0; if (this.tourelle) { this.visAz = this.cap; this.visEl = -0.06; this.loupe = false; } if (!a) { this.gaz = 0; this.u = 0; son(40, 0); } }
   cacher() { this.perdu = true; this.objet.visible = false; son(40, 0); }
   retirer() { this.scene.remove(this.objet); }
   touche(code) { if (code === "KeyX") { this.vue = 1 - this.vue; this.camInit = false; } }
@@ -287,19 +356,75 @@ export class Vehicule {
     return false;
   }
 
+  // ---------------------------------------------------------------- tourelle : repère du canon, pointage, recul
+  // bouche du canon et direction du tir, dans le repère du jeu (z = altitude), inclinaison de la caisse comprise
+  _axes() {
+    const T = this.f.tourelle, q = _qa.setFromEuler(this.objet.rotation), y = _qb.setFromAxisAngle(_Y, this.tourelle.rotation.y), x = _qc.setFromAxisAngle(_X, this.canon.rotation.x);
+    const d = _va.set(0, 0, -1).applyQuaternion(x).applyQuaternion(y).applyQuaternion(q), p = _vb.set(0, T.cy, T.cz).applyQuaternion(y); p.x += 0; p.y += T.y; p.z += T.z; p.applyQuaternion(q).add(this.objet.position).addScaledVector(d, T.long);
+    return [d, p];
+  }
+  direction() { const [d] = this._axes(); return [d.x, -d.z, d.y]; }
+  bouche() { const [, p] = this._axes(); return [p.x, -p.z, p.y]; }
+  // amène le canon vers le point (x, y, z), à la vitesse de la tourelle ; renvoie l'écart restant (rad)
+  pointer(dt, [x, y, z], vitesse = 1) {
+    const T = this.f.tourelle, h = this.z + T.y + T.cy, w = _va.set(x - this.x, z - h, -(y - this.y)).applyQuaternion(_qa.setFromEuler(this.objet.rotation).invert());
+    const a = Math.atan2(-w.x, -w.z), e = borne(Math.atan2(w.y, Math.hypot(w.x, w.z)), T.min, T.max), r = this.tourelle.rotation, ea = ecartAngle(a, r.y), ee = e - this.canon.rotation.x, k = 1 - Math.exp(-dt * 12);
+    r.y += borne(ea * k, -T.az * vitesse * dt, T.az * vitesse * dt); this.canon.rotation.x += borne(ee * k, -T.el * vitesse * dt, T.el * vitesse * dt);
+    // suspension et retour du tube
+    for (let n = Math.max(1, Math.ceil(dt / 0.012)), s = dt / n; n--;) { this.vTang = (this.vTang || 0) + (-(this.sTang || 0) * 70 - (this.vTang || 0) * 7) * s; this.sTang = (this.sTang || 0) + this.vTang * s; this.vRoul = (this.vRoul || 0) + (-(this.sRoul || 0) * 70 - (this.vRoul || 0) * 7) * s; this.sRoul = (this.sRoul || 0) + this.vRoul * s; }
+    this.sTang = borne(this.sTang, -0.12, 0.12); this.recule = Math.max(0, (this.recule || 0) - dt * 1.9); this.canon.position.z = T.cz + 0.55 * this.recule ** 2 * (this.type === "char" ? 1 : 0.35);
+    return Math.max(Math.abs(ea), Math.abs(ee));
+  }
+  reculer(k = 1) { const r = this.tourelle.rotation.y; this.recule = 1; this.vTang = (this.vTang || 0) + Math.cos(r) * 0.55 * k; this.vRoul = (this.vRoul || 0) - Math.sin(r) * 0.45 * k; this.u -= Math.cos(r) * 0.7 * k; }
+
   // ---------------------------------------------------------------- conduite par le joueur
   maj(dt, T) {
-    const av = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp"), ar = T.has("KeyS") || T.has("ArrowDown");
-    const lat = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("KeyQ") || T.has("ArrowLeft") ? 1 : 0);
+    const av = T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") || T.gaz > 0.1, ar = T.has("KeyS") || T.has("ArrowDown") || T.frein > 0.1;
+    const lat = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("KeyQ") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const plus = T.has("ShiftLeft") || T.has("ShiftRight"), moins = T.has("Space");
     this.t += dt;
-    if (this.type === "ulm") this.majUlm(dt, (ar ? 1 : 0) - (av ? 1 : 0), lat, plus, moins);
+    if (this.tourelle && this.oeil_) { const [x, y, z] = this.oeil_, c = Math.cos(this.visEl), D = this.visDist; this.pointer(dt, [x + Math.sin(this.visAz) * c * D, y + Math.cos(this.visAz) * c * D, z + Math.sin(this.visEl) * D]); }
+    if (this.type === "ulm") this.majUlm(dt, (ar ? 1 : 0) - (av ? 1 : 0) || -(T.av || 0), lat, plus, moins);
+    else if (this.type === "soucoupe") this.majSoucoupe(dt, T.av || (av ? 1 : 0) - (ar ? 1 : 0), lat, plus, moins);
     else if (this.type === "montgolfiere") this.majBallon(dt, plus || av ? 1 : moins || ar ? -1 : 0, lat);
     else this.majSurface(dt, av, ar, lat, moins);
     if (!MUETS.has(this.type)) son(this.type === "ulm" ? 55 + this.gaz * 60 : 38 + Math.abs(this.u) * (this.f.milieu === "eau" ? 6 : 3.4) % 60, this.type === "ulm" ? 0.03 + this.gaz * 0.05 : 0.05);
   }
 
+  // soucoupe : vol libre sans inertie de vent, elle flotte quand on lâche tout
+  majSoucoupe(dt, avant, lat, plus, moins) {
+    const F = this.f, s = this.monde.marche(this.x, this.y);
+    this.u += (avant * F.v - this.u) * Math.min(1, dt * 0.9); this.cap += lat * 1.6 * dt; this.gaz = 1;
+    this.vz += (((plus ? 1 : 0) - (moins ? 1 : 0)) * 28 - this.vz) * Math.min(1, dt * 2.5);
+    const h = this.u * dt, nx = this.x + Math.sin(this.cap) * h, ny = this.y + Math.cos(this.cap) * h;
+    if (Number.isNaN(this.monde.marche(nx, ny)) || this.monde.dedansBatiment(nx, ny, this.z + 0.5)) this.u *= -0.3; else { this.x = nx; this.y = ny; }
+    this.z = Math.min(this.z + this.vz * dt, 3000);
+    this.auSol = !Number.isNaN(s) && this.z <= s + 0.05; if (!Number.isNaN(s) && this.z < s) { this.z = s; this.vz = Math.max(0, this.vz); }
+    this.v.set(Math.sin(this.cap) * this.u, this.vz, -Math.cos(this.cap) * this.u);
+    this.assiette += (-this.u / F.v * 0.35 - this.assiette) * Math.min(1, dt * 4); this.roulis += (lat * 0.35 - this.roulis) * Math.min(1, dt * 4);
+    this.appliquer();
+  }
+  // engin chenillé : il pivote sur place, garde son élan, freine court ; le nez plonge et se lève
+  majChenilles(dt, av, ar, lat, frein) {
+    const F = this.f, avant = this.u, eau = this.monde.dansEau(this.x, this.y), vmax = (eau ? 5 : F.v) * (1 - 0.22 * Math.abs(lat)); this.adherent = 1;
+    this.u -= 9.81 * Math.sin(this.pente || 0) * 0.35 * dt;
+    if (frein) this.u -= Math.sign(this.u) * Math.min(Math.abs(this.u), 13 * dt);
+    else if (av) this.u += (this.u < 0 ? 12 : F.acc * Math.max(0, 1.15 - this.u / vmax)) * dt;
+    else if (ar) this.u -= (this.u > 0.3 ? 11 : F.acc * Math.max(0, 1.1 + this.u / (vmax * 0.42))) * dt;
+    else this.u -= Math.sign(this.u) * Math.min(Math.abs(this.u), 3.2 * dt);
+    if (this.u > vmax) this.u -= (this.u - vmax) * Math.min(1, dt * 2);
+    const but = lat * (1.2 - 0.5 * Math.min(1, Math.abs(this.u) / F.v)) * (this.u < -0.6 && ar ? -1 : 1);
+    this.rot = (this.rot || 0) + (but - (this.rot || 0)) * (1 - Math.exp(-dt * 7)); this.cap += this.rot * dt; this.volant = lat * 0.4;
+    if (dt > 0) this.vTang = (this.vTang || 0) + borne((this.u - avant) / dt, -14, 10) * 0.055 * dt * 7;
+    this.avancer(this.u * dt, dt);
+  }
   majSurface(dt, av, ar, lat, frein) {
+    if (this.f.chenilles) return this.majChenilles(dt, av, ar, lat, frein);
+    if (this.f.saut) {                              // Espace : suspensions qui propulsent (monster truck, quad)
+      if (frein && !this.bond && !this.vBond) this.vBond = this.f.saut;
+      frein = false;
+      if (this.vBond || this.bond) { this.vBond -= 14 * dt; this.bond = Math.max(0, (this.bond || 0) + this.vBond * dt); if (!this.bond) this.vBond = 0; }
+    }
     const F = this.f, eau = F.milieu === "eau";
     let vmax = F.v, adherence = 9;
     if (!eau) {
@@ -333,7 +458,15 @@ export class Vehicule {
     const dx = Math.sin(this.cap), dy = Math.cos(this.cap), s = Math.sign(d) || 1, L = this.f.L * s, l = this.f.l * 0.8;
     const nx = this.x + dx * d, ny = this.y + dy * d;
     const choc = d !== 0 && (this.bloque(nx + dx * L, ny + dy * L) || this.bloque(nx + dx * L + dy * l, ny + dy * L - dx * l) || this.bloque(nx + dx * L - dy * l, ny + dy * L + dx * l));
-    if (choc) this.u *= -0.25; else { this.x = nx; this.y = ny; }
+    if (choc && this.f.glisseMur) {                // engin lourd : il racle le mur et continue de côté au lieu de rebondir
+      let passe = false;
+      for (const e of [0.4, -0.4, 0.9, -0.9]) {
+        const a = this.cap + e, q = d * Math.cos(e) * 0.85, X = this.x + Math.sin(a) * q, Y = this.y + Math.cos(a) * q;
+        if (this.bloque(X + dx * L, Y + dy * L) || this.bloque(X + dx * L + dy * l, Y + dy * L - dx * l) || this.bloque(X + dx * L - dy * l, Y + dy * L + dx * l)) continue;
+        this.x = X; this.y = Y; this.u *= 1 - Math.min(0.5, dt * 1.4); passe = true; break;
+      }
+      if (!passe) this.u *= Math.exp(-dt * 14);
+    } else if (choc) this.u *= -0.25; else { this.x = nx; this.y = ny; }
     this.v.set(dx * this.u, 0, -dy * this.u);
     this.poser(dt);
     return !choc;
@@ -412,8 +545,8 @@ export class Vehicule {
     this.appliquer();
   }
   appliquer() {
-    this.objet.position.set(this.x, this.z, -this.y);
-    this.objet.rotation.set(this.assiette, -this.cap, -this.roulis);
+    this.objet.position.set(this.x, this.z + (this.bond || 0), -this.y);
+    this.objet.rotation.set(this.assiette + borne((this.vBond || 0) * 0.03, -0.25, 0.3) + (this.sTang || 0), -this.cap, -this.roulis + (this.sRoul || 0));
     if (this.gyros) this.gyros.forEach((m, k) => { m.visible = !!this.urgence && Math.floor(performance.now() / 110) % 6 < 5 && Math.floor(performance.now() / 330) % 2 === k; });
     if (this.pilote) this.pilote.visible = this.occupe && !(this.actif && this.vue === 1);
     if (this.rotor && !this.epave) this.rotor.rotation.y += 0.7;
@@ -421,7 +554,22 @@ export class Vehicule {
   }
 
   // ---------------------------------------------------------------- caméra : poursuite ou à bord
+  // engin à tourelle : le regard est indépendant de la caisse, c'est lui qui commande le canon
+  cameraTir(cam, dt) {
+    const F = this.f, T = F.tourelle, a = this.visAz, e = this.visEl, c = Math.cos(e), M = this.monde, s = (this.recule || 0) ** 3 * 0.012 * Math.sin(this.t * 70);
+    cam.quaternion.setFromEuler(_eu.set(e + s, -a, 0, "YXZ"));
+    if (this.vue === 1 || this.loupe) {
+      _va.set(...T.oeil).applyQuaternion(_qb.setFromAxisAngle(_Y, this.tourelle.rotation.y)); _va.y += T.y; _va.z += T.z; _va.applyQuaternion(_qa.setFromEuler(this.objet.rotation)); cam.position.copy(this.objet.position).add(_va); this.camInit = false;
+    } else {
+      let r = F.recul; const pt = (k) => [this.x - Math.sin(a) * c * k, this.y - Math.cos(a) * c * k, this.z + F.haut - Math.sin(e) * k];
+      for (let k = 2; k <= F.recul; k += 1.2) { const [x, y, z] = pt(k); if (M.dedansBatiment(x, y, z)) { r = Math.max(2, k - 1.2); break; } }
+      this.recul_ = this.camInit ? this.recul_ + (r - this.recul_) * Math.min(1, dt * (r < this.recul_ ? 14 : 3)) : r; this.camInit = true;
+      const [x, y, z] = pt(this.recul_), sol = M.marche(x, y); cam.position.set(x, Number.isNaN(sol) ? z : Math.max(z, sol + 0.8), -y);
+    }
+    this.oeil_ = [cam.position.x, -cam.position.z, cam.position.y];
+  }
   camera(cam, dt, regard = 0, tangage = 0) {
+    if (this.tourelle) return this.cameraTir(cam, dt);
     const F = this.f;
     if (this.vue === 0) {
       const c = this.cap + regard, r = F.recul, p = new THREE.Vector3(this.x - Math.sin(c) * r, this.z + F.haut - tangage * r * 0.6, -(this.y - Math.cos(c) * r));
@@ -623,10 +771,24 @@ export class Reseau {
     const m = l.length ? l[Math.floor(Math.random() * l.length)] : [...this.noeuds].sort((a, b) => b[1].d - a[1].d)[0];
     return m && m[1].d > 40 ? this.chemin(m[0]) : null;
   }
-  depuis(x, y) {        // du carrefour le plus commode jusqu'au but
-    let m = null, dm = Infinity;
-    for (const [k, n] of this.noeuds) { const d = Math.hypot(n.p[0] - x, n.p[1] - y); if (d < 260 && d * 1.6 + n.d < dm) { dm = d * 1.6 + n.d; m = k; } }
-    return m ? [[x, y], ...this.chemin(m)] : null;
+  // du point de la route où se trouve le véhicule (et non du carrefour voisin, qui le ferait revenir sur ses pas) jusqu'au but
+  depuis(x, y) {
+    let m = null, cm = Infinity;
+    for (const n of this.noeuds.values()) {
+      if (Math.hypot(n.p[0] - x, n.p[1] - y) > 1500) continue;
+      let s = 0;
+      for (let i = 0; i < n.pts.length - 1; i++) {
+        const [ax, ay] = n.pts[i], dx = n.pts[i + 1][0] - ax, dy = n.pts[i + 1][1] - ay, l = Math.hypot(dx, dy) || 1e-6;
+        const u = borne(((x - ax) * dx + (y - ay) * dy) / (l * l), 0, 1), e = Math.hypot(x - ax - dx * u, y - ay - dy * u), c = e * 1.6 + n.d - s - u * l;
+        if (e < 260 && c < cm) { cm = c; m = { n, i, u: u * l }; }
+        s += l;
+      }
+    }
+    if (!m) return null;
+    const pts = [...m.n.pts.slice(m.i), ...(m.n.vers ? this.chemin(m.n.vers).slice(1) : [])]; let r = m.u + 9;        // on rejoint l'axe un peu plus loin, pas de côté
+    while (pts.length > 2) { const l = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]); if (l > r) break; r -= l; pts.shift(); }
+    const [a, b] = pts, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6, u = Math.min(1, r / l); pts[0] = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    return Math.hypot(pts[0][0] - x, pts[0][1] - y) > 1 ? [[x, y], ...pts] : pts;
   }
 }
 export { OUBLI };

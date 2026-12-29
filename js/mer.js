@@ -104,9 +104,12 @@ export class Mer {
     const d = this.distances(m, T, 600);
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const k = b * n + a;
-      if (h[k] >= this.niveau) continue;
+      if (h[k] >= this.niveau + 0.25) continue;
       const u = M - 0.5 + (a * pasH) / this.pas, v = M - 0.5 + (1000 - b * pasH) / this.pas, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, q = j * T + i;
       const D = (d[q] * (1 - s) + d[q + 1] * s) * (1 - t) + (d[q + T] * (1 - s) + d[q + T + 1] * s) * t;
+      // rive d'estuaire plus basse que la nappe (marais, relevé à marée basse) : une berge retient l'eau
+      if (this.berges && D > 1 && D < 45 && o[1] >= this.berges[0] && o[1] < this.berges[1]) h[k] = Math.max(h[k], this.niveau + 0.25);
+      if (h[k] >= this.niveau) continue;
       if (D > 125) h[k] = Math.min(h[k], this.niveau - Math.min(8, (D - 125) * 0.025));
     }
     return true;

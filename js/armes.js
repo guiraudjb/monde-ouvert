@@ -5,28 +5,22 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { Forme } from "./vehicules.js";
 import { Poussiere } from "./voiture.js";
+import { Mains } from "./mains.js";
 
 const N = 0x1b1d20, G = 0x3a3e44, B = 0x4a3524, K = 0x46513a;
-const canonLong = (f, L, z) => f.tube(0.013, 0.013, L, G, { y: 0.03, z, rx: Math.PI / 2 }, 8);
 const ARMES = [
-  { nom: "Poings", poing: true, melee: 1.7, degats: 7, cadence: 0.45, recul: 0 },
-  { nom: "Batte", melee: 2.3, degats: 15, cadence: 0.6, recul: 0, forme: (f) => f.tube(0.018, 0.034, 0.72, 0xa9793f, { y: 0.2, z: -0.1, rx: -0.5 }, 10), pos: [0.26, -0.24, -0.6] },
-  { nom: "Pistolet", chargeur: 12, cadence: 0.28, recharge: 1.3, disp: 0.008, degats: 14, portee: 120, recul: 0.014, son: [1500, 0.16, 0.5],
-    forme: (f) => f.boite(0.035, 0.045, 0.2, G, { y: 0.02, z: -0.06 }).boite(0.032, 0.12, 0.045, N, { y: -0.05, z: 0.02, rx: 0.2 }), pos: [0.17, -0.16, -0.5], bouche: -0.17 },
-  { nom: "Fusil à pompe", chargeur: 6, cadence: 0.8, recharge: 2.6, plombs: 8, disp: 0.045, degats: 7, portee: 45, recul: 0.045, son: [900, 0.32, 0.8],
-    forme: (f) => canonLong(f, 0.5, -0.28).boite(0.04, 0.05, 0.22, B, { y: 0, z: -0.24 }).boite(0.042, 0.065, 0.2, N, { y: 0.01, z: -0.03 }).boite(0.036, 0.08, 0.2, B, { y: -0.03, z: 0.16, rx: 0.15 }), pos: [0.18, -0.18, -0.62], bouche: -0.54 },
-  { nom: "Mitraillette", chargeur: 32, cadence: 0.09, recharge: 1.9, disp: 0.022, degats: 9, portee: 140, recul: 0.006, auto: true, son: [1900, 0.1, 0.4],
-    forme: (f) => canonLong(f.boite(0.045, 0.07, 0.34, N, { y: 0.02, z: -0.08 }), 0.16, -0.32).boite(0.03, 0.2, 0.05, G, { y: -0.1, z: -0.14, rx: -0.12 }).boite(0.032, 0.11, 0.045, N, { y: -0.06, z: 0.04, rx: 0.2 }).boite(0.03, 0.05, 0.2, N, { y: 0.01, z: 0.18 }), pos: [0.18, -0.18, -0.64], bouche: -0.41 },
-  { nom: "Fusil d'assaut", chargeur: 30, cadence: 0.11, recharge: 2.1, disp: 0.011, degats: 17, portee: 240, recul: 0.008, auto: true, son: [1300, 0.15, 0.55],
-    forme: (f) => canonLong(f.boite(0.048, 0.08, 0.4, G, { y: 0.02, z: -0.1 }), 0.3, -0.42).boite(0.05, 0.05, 0.2, N, { y: 0.02, z: -0.3 }).boite(0.03, 0.17, 0.065, N, { y: -0.1, z: -0.1, rx: -0.25 }).boite(0.034, 0.1, 0.045, N, { y: -0.06, z: 0.05, rx: 0.2 }).boite(0.036, 0.09, 0.16, G, { y: -0.01, z: 0.17 }).boite(0.02, 0.03, 0.1, N, { y: 0.085, z: -0.06 }), pos: [0.18, -0.19, -0.64], bouche: -0.58 },
-  { nom: "Fusil de précision", chargeur: 5, cadence: 1.3, recharge: 2.8, disp: 0.0004, degats: 80, portee: 700, recul: 0.05, lunette: 12, pied: true, son: [1000, 0.5, 0.9],
-    forme: (f) => canonLong(f.boite(0.042, 0.06, 0.34, 0x3d4732, { y: 0.01, z: -0.08 }), 0.55, -0.5).tube(0.022, 0.022, 0.2, N, { y: 0.09, z: -0.08, rx: Math.PI / 2 }, 10).boite(0.036, 0.09, 0.2, 0x3d4732, { y: -0.02, z: 0.16 }), pos: [0.18, -0.19, -0.66], bouche: -0.78 },
-  { nom: "Mitrailleuse rotative", chargeur: 200, cadence: 0.045, recharge: 4, disp: 0.03, degats: 11, portee: 220, recul: 0.003, auto: true, pied: true, son: [1500, 0.09, 0.45],
-    forme: (f) => { for (let k = 0; k < 6; k++) f.tube(0.011, 0.011, 0.5, G, { x: Math.cos(k * 1.047) * 0.035, y: Math.sin(k * 1.047) * 0.035, z: -0.3, rx: Math.PI / 2 }, 6); return f.tube(0.065, 0.065, 0.22, N, { z: 0.05, rx: Math.PI / 2 }, 12).boite(0.12, 0.13, 0.14, K, { x: -0.09, y: -0.06, z: 0.06 }); }, pos: [0.22, -0.22, -0.66], bouche: -0.55 },
-  { nom: "Grenades", chargeur: 5, cadence: 0.9, recharge: 2.5, jet: true, recul: 0, forme: (f) => f.boule(0.045, K).boite(0.02, 0.05, 0.02, G, { y: 0.05 }), pos: [0.2, -0.17, -0.5] },
-  { nom: "Cocktails Molotov", chargeur: 4, cadence: 0.9, recharge: 2.5, jet: true, feu: true, recul: 0, forme: (f) => f.tube(0.035, 0.035, 0.15, 0x3f6b3a, {}, 10).tube(0.013, 0.03, 0.07, 0x3f6b3a, { y: 0.1 }, 10).boite(0.02, 0.05, 0.02, 0xe8d9b0, { y: 0.16 }), pos: [0.2, -0.2, -0.52] },
-  { nom: "Bazooka", chargeur: 1, cadence: 0.5, recharge: 2.4, portee: 400, recul: 0.05, pied: true, fusee: { vit: 48 }, son: [500, 0.5, 0.7],
-    forme: (f) => f.tube(0.055, 0.055, 0.6, K, { rx: Math.PI / 2 }, 14).tube(0.075, 0.06, 0.12, N, { z: -0.32, rx: Math.PI / 2 }, 14).tube(0.06, 0.08, 0.12, N, { z: 0.3, rx: Math.PI / 2 }, 14).boite(0.03, 0.12, 0.04, B, { y: -0.1, z: -0.1 }).boite(0.03, 0.05, 0.08, N, { x: -0.07, y: 0.06, z: -0.12 }), pos: [0.24, -0.17, -0.74], bouche: -0.4 },
+  // disp : dispersion de base (rad) ; vise : champ en visée ; motif : dérive du recul, coup après coup ; retour : part du recul rendue
+  { nom: "Poings", poing: true, melee: 1.7, degats: 7, cadence: 0.36, recul: 0 },
+  { nom: "Batte", melee: 2.3, degats: 15, cadence: 0.5, recul: 0 },
+  { nom: "Pistolet", chargeur: 12, cadence: 0.16, recharge: 1.45, disp: 0.009, degats: 14, portee: 120, recul: 0.013, vise: 56, fleur: 0.007, motif: [0, 0.3, -0.3, 0.2, -0.4], son: { f: 1700, d: 0.16, v: 0.55, grave: 150, clic: 3200 } },
+  { nom: "Fusil à pompe", chargeur: 6, cadence: 0.85, recharge: 0.5, parCartouche: true, plombs: 9, disp: 0.042, serre: 0.7, degats: 7, portee: 45, recul: 0.05, vise: 60, motif: [0.2, -0.2], son: { f: 1000, d: 0.36, v: 0.95, grave: 75, clic: 1600 } },
+  { nom: "Mitraillette", chargeur: 32, cadence: 0.075, recharge: 1.9, disp: 0.016, degats: 9, portee: 140, recul: 0.0055, auto: true, vise: 54, fleur: 0.0028, motif: [0, 0.3, 0.6, 0.4, -0.2, -0.7, -0.8, -0.3, 0.4, 0.9], son: { f: 2300, d: 0.1, v: 0.42, grave: 170, clic: 4200 } },
+  { nom: "Fusil d'assaut", chargeur: 30, cadence: 0.1, recharge: 2.2, disp: 0.01, degats: 17, portee: 240, recul: 0.0085, auto: true, vise: 48, fleur: 0.0024, motif: [0, 0, 0.15, 0.3, 0.6, 0.8, 0.6, 0.1, -0.5, -0.9, -1, -0.6, 0, 0.6], son: { f: 1500, d: 0.17, v: 0.65, grave: 105, clic: 2600 } },
+  { nom: "Fusil de précision", chargeur: 5, cadence: 1.35, recharge: 2.8, disp: 0.03, serre: 0.004, degats: 80, portee: 700, recul: 0.055, lunette: 12, vise: 12, pied: true, motif: [0.3, -0.3], son: { f: 1200, d: 0.55, v: 1, grave: 60, clic: 1300 } },
+  { nom: "Mitrailleuse rotative", chargeur: 200, cadence: 0.045, recharge: 4, disp: 0.022, degats: 11, portee: 220, recul: 0.0022, auto: true, rotor: true, pied: true, vise: 60, fleur: 0.0009, serre: 0.6, motif: [0.6, -0.6, 0.4, -0.5], son: { f: 1700, d: 0.08, v: 0.5, grave: 120, clic: 3000 } },
+  { nom: "Grenades", chargeur: 5, cadence: 0.95, recharge: 1.2, jet: true, recul: 0 },
+  { nom: "Cocktails Molotov", chargeur: 4, cadence: 0.95, recharge: 1.2, jet: true, feu: true, recul: 0 },
+  { nom: "Bazooka", chargeur: 1, cadence: 0.5, recharge: 2.6, portee: 400, recul: 0.05, pied: true, vise: 48, fusee: { vit: 48 }, motif: [0.4], son: { f: 600, d: 0.6, v: 0.9, grave: 50, clic: 900 } },
 ];
 // armement de bord : Rafale, hélicoptère, char
 const BORD = {
@@ -40,26 +34,39 @@ const BORD = {
     { nom: "Roquettes", chargeur: 24, cadence: 0.18, recharge: 7, disp: 0.014, recul: 0, auto: true, cone: 0.12, fusee: { vit: 150, R: 8 }, son: [600, 0.4, 0.5] },
     { nom: "Missiles guidés", chargeur: 8, cadence: 1, recharge: 8, recul: 0, fusee: { vit: 170, R: 12, F: 2.4, virage: 2, guide: 1500, cone: 0.6 }, son: [450, 0.9, 0.7] },
   ],
-  char: [{ nom: "Canon du char", chargeur: 1, cadence: 0.5, recharge: 2.2, recul: 0, fusee: { vit: 160, R: 9, F: 2 }, son: [380, 0.8, 1] }],
+  char: [
+    { nom: "Obus explosif", chargeur: 1, cadence: 0.4, recharge: 2.6, recul: 0, vise: 20, disp: 0.0012, fusee: { vit: 240, R: 9, F: 1.8, perce: 260 }, son: { f: 420, d: 0.9, v: 1, grave: 36, clic: 700 } },
+    { nom: "Mitrailleuse", chargeur: 200, cadence: 0.07, recharge: 4, disp: 0.0045, degats: 15, portee: 500, recul: 0, auto: true, vise: 28, son: { f: 1700, d: 0.12, v: 0.5, grave: 110, clic: 2600 } },
+  ],
+  blinde: [
+    { nom: "Canon de 25 mm", chargeur: 60, cadence: 0.13, recharge: 3.5, disp: 0.003, degats: 38, perce: true, portee: 700, recul: 0, auto: true, vise: 24, son: { f: 1100, d: 0.2, v: 0.75, grave: 70, clic: 1500 } },
+    { nom: "Missiles antichars", chargeur: 2, cadence: 1.2, recharge: 9, recul: 0, vise: 24, fusee: { vit: 110, R: 9, F: 1.8, perce: 340, virage: 1.8, guide: 900, cone: 0.16 }, son: { f: 500, d: 0.8, v: 0.8, grave: 50, clic: 900 } },
+  ],
 };
 for (const a of [...ARMES, ...Object.values(BORD).flat()]) a.reste = a.chargeur;
 const TOUCHES = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus"];
 const PISTOLET = ARMES[2], FUSIL = ARMES[5];
-const HAUTEURS = { camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, blinde: 2.5, char: 2.4, helicombat: 4 };
-const PV = { velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, blinde: 420, char: 800, helicombat: 260 };
+const HAUTEURS = { camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, blinde: 2.8, char: 2.4, drone: 0.4, helicombat: 4, monstertruck: 3.3, bus: 3.2, moissonneuse: 3.6, bulldozer: 3, grandechelle: 3.3, soucoupe: 2.7, formule1: 1.1, kart: 1 };
+const PV = { velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, blinde: 420, char: 800, helicombat: 260, drone: 22 };
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
-const _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, -1), _v = new THREE.Vector3();
+const _w = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, -1), _v = new THREE.Vector3();
 const BRULE = new THREE.MeshLambertMaterial({ color: 0x17140f });
 
 export class Armes {
   constructor(vie, camera) {
     Object.assign(this, { vie, camera, scene: vie.scene, i: 0, attente: 0, rech: 0, sante: 100, gilet: 0, repos: 0, dernierTir: -1e9, vu: 0, tenu: false });
     this.j = 0; this.jets = []; this.feux = []; this.zoom = false;
-    this.fusees = []; this.boules = []; this.epaves = [];
+    this.nuages = []; this.fusees = []; this.boules = []; this.epaves = [];
     this.fumee = new Poussiere(this.scene, 1100);
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.main = new THREE.Group(); this.scene.add(this.main);
-    this.vues = ARMES.map((a) => { if (!a.forme) return null; const m = new THREE.Mesh(a.forme(new Forme()).geometrie(), mat); m.position.set(...a.pos); m.visible = false; this.main.add(m); return m; });
+    this.mains = new Mains(() => this.jour ?? 1);
+    // trous laissés par les balles : les plus anciens sont repris
+    const trou = document.createElement("canvas"); trou.width = trou.height = 64; const gt = trou.getContext("2d");
+    for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, r = 9 + Math.random() * 18; gt.fillStyle = `rgba(${k % 2 ? "225,215,195" : "60,52,44"},${0.12 + Math.random() * 0.2})`; gt.beginPath(); gt.arc(32 + Math.cos(a) * r * 0.6, 32 + Math.sin(a) * r * 0.6, 3 + Math.random() * 7, 0, 7); gt.fill(); }
+    { const q = gt.createRadialGradient(32, 32, 0, 32, 32, 13); q.addColorStop(0, "rgba(8,7,6,1)"); q.addColorStop(0.55, "rgba(20,17,14,.95)"); q.addColorStop(1, "rgba(30,26,22,0)"); gt.fillStyle = q; gt.fillRect(0, 0, 64, 64); }
+    const matT = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(trou), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), geoT = new THREE.PlaneGeometry(0.16, 0.16);
+    this.trous = Array.from({ length: 40 }, () => { const m = new THREE.Mesh(geoT, matT); m.visible = false; this.scene.add(m); return m; }); this.nT = 0;
+    this.floraison = 0; this.rafale = 0; this.reste = [0, 0]; this.lances = [];
     const jaune = new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.8 }), fil = new THREE.BoxGeometry(0.025, 0.025, 1);
     this.traits = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(fil, jaune); m.visible = false; m.frustumCulled = false; this.scene.add(m); return { m, t: 0 }; });
     this.eclair = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xffd060 })); this.eclair.visible = false; this.scene.add(this.eclair);
@@ -68,8 +75,13 @@ export class Armes {
     const el = (id) => document.getElementById(id);
     this.ui = { arme: el("arme"), viseur: el("viseur"), degats: el("degats"), vie: el("vie-j"), engin: el("vie-e"), ligneEngin: el("ligne-engin"), gilet: el("vie-g"), ligneGilet: el("ligne-gilet"), trousses: el("trousses") };
     this.vieil = {};
+    const R = this.reticule = document.createElement("div"); R.id = "reticule"; R.innerHTML = "<i></i><i></i><i></i><i></i><b></b><svg viewBox='-20 -20 40 40'><path d='M-14-14l8 8M14-14l-8 8M-14 14l8-8M14 14l-8-8'/></svg><span></span>"; document.body.append(R);
+    this.traitsR = [...R.querySelectorAll("i")]; this.marque = R.querySelector("svg"); this.metres = R.querySelector("span");
     const libre = () => !el("carte").classList.contains("vu");
     addEventListener("keydown", (e) => { const n = TOUCHES.indexOf(e.code); if (n >= 0 && !e.repeat && libre()) this.choisir(n); });
+    addEventListener("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && libre() && this.J.mode === "pied") this.recharger(this.arme); });
+    addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && libre()) this.contre(); });
+    addEventListener("wheel", (e) => { const B = this.tourelle && this.bord; if (B && libre() && document.pointerLockElement === document.body) this.choisir((this.j + 1) % B.length); }, { passive: true });
     addEventListener("mousedown", (e) => { if (e.button === 2 && document.pointerLockElement === document.body) this.zoom = true;
       if (e.button === 0 && document.pointerLockElement === document.body) { this.tenu = true; this.tirer(); } });
     addEventListener("mouseup", (e) => { if (e.button === 2) this.zoom = false; else this.tenu = false; });
@@ -78,8 +90,11 @@ export class Armes {
     addEventListener("wheel", (e) => { if (this.J.mode === "pied" && libre() && document.pointerLockElement === document.body) this.choisir((this.i + (e.deltaY > 0 ? 1 : ARMES.length - 1)) % ARMES.length); }, { passive: true });
   }
   get J() { return this.vie.joueur; }
+  get nombre() { return ARMES.length; }
   // armement de bord du véhicule conduit, s'il en a un
-  get bord() { const J = this.J; return J.attente ? null : J.mode === "avion" ? (J.avion.crash ? null : BORD.avion) : J.mode === "helico" ? (J.helico.crash ? null : BORD.helico) : J.mode === "vehicule" && J.vehicule.type === "char" ? BORD.char : null; }
+  get bord() { const J = this.J; return J.attente ? null : J.mode === "avion" ? (J.avion.crash ? null : BORD.avion) : J.mode === "helico" ? (J.helico.crash ? null : BORD.helico) : J.mode === "vehicule" ? BORD[J.vehicule.type] || null : null; }
+  // engin à tourelle conduit par le joueur
+  get tourelle() { const J = this.J; return J.mode === "vehicule" && J.vehicule.tourelle && !J.attente ? J.vehicule : null; }
   // arme utilisable ici : à pied, par la fenêtre d'un véhicule (armes légères), ou celle de l'appareil
   get arme() {
     if (this.bord) return this.bord[this.j % this.bord.length];
@@ -91,12 +106,35 @@ export class Armes {
 
   choisir(i) {
     const B = this.bord;
-    if (B) { if (i >= B.length) return; if (i === this.j) return this.recharger(B[i]); this.j = i; this.rech = 0; this.attente = 0.2; return; }
+    if (B) { if (i >= B.length) return; if (i === this.j) return this.recharger(B[i]); const t = performance.now(), av = B[this.j % B.length], n = B[i]; if (this.rech > 0) av.pret = t + this.rech * 1000;       // l'arme quittée continue de se recharger
+      this.j = i; this.rech = n.pret > t ? (n.pret - t) / 1000 : 0; if (n.pret && n.pret <= t) n.reste = n.chargeur; n.pret = 0; this.attente = 0.2; return; }
     if (i === this.i) return this.recharger(ARMES[i]);
     this.i = i; this.rech = 0; this.attente = 0.25;
     if ((ARMES[i].pied || (ARMES[i].melee && i)) && this.J.mode !== "pied") this.vie.infos.toast(`${ARMES[i].nom} : à pied seulement`);
   }
-  recharger(a) { if (a.chargeur && a.reste < a.chargeur && this.rech <= 0) this.rech = a.recharge; }
+  recharger(a) { if (a && a.chargeur && a.reste < a.chargeur && this.rech <= 0) { this.rech = a.recharge; this.finRech = 0; } }
+
+  // contre-mesures (C) : fumigènes pour un blindé, leurres pour un appareil ; trois charges qui se refont
+  contre() {
+    const J = this.J, V = this.tourelle; if (!this.bord || (this.contres ?? 3) < 1 || this.tContre > 0) return;
+    this.contres = (this.contres ?? 3) - 1; this.tContre = 0.8; this.son("culasse");
+    if (V) { for (const e of [-0.75, -0.25, 0.25, 0.75, Math.PI]) { const a = V.visAz + e, r = e === Math.PI ? 1 : 11; this.nuage(J.x + Math.sin(a) * r, J.y + Math.cos(a) * r, J.z + 1.5, 7.5); } }
+    else { for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, E = J.engin().v; this.fumee.emettre(J.x, J.z - 1, -J.y, E.x * 0.6 + Math.cos(a) * 9, -4 - Math.random() * 6, E.z * 0.6 + Math.sin(a) * 9, [1, 0.8, 0.4]); } }
+    for (const f of this.fusees) if (!f.moi && f.cible === J && Math.random() < 0.9) f.cible = V ? null : { x: J.x + (Math.random() - 0.5) * 30, y: J.y + (Math.random() - 0.5) * 30, z: J.z - 45 };
+  }
+  nuage(x, y, z, r) { this.nuages.push({ x, y, z, r, t: 13 }); if (!this.brume) { this.brume = new Poussiere(this.scene, 420); this.brume.points.material.size = 9; this.brume.points.material.opacity = 0.8; } }
+  // un nuage coupe-t-il la ligne entre deux points ?
+  masque(a, b) {
+    for (const n of this.nuages) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, k = Math.max(0, Math.min(1, ((n.x - a[0]) * d[0] + (n.y - a[1]) * d[1] + (n.z - a[2]) * d[2]) / L)); if (Math.hypot(a[0] + d[0] * k - n.x, a[1] + d[1] * k - n.y, a[2] + d[2] * k - n.z) < n.r * Math.min(1, (13.6 - n.t) * 1.2, n.t * 0.5)) return true; }
+    return false;
+  }
+  // blindage : ce qui passe selon la face touchée (avant épais, arrière mince) ; les balles ordinaires ricochent
+  blindage(v, x, y, leger = false) {
+    const c = v && v.type === "char", b = v && v.type === "blinde"; if (!c && !b) return 1;
+    const a = Math.abs(Math.atan2(Math.sin(Math.atan2(x - v.x, y - v.y) - v.cap), Math.cos(Math.atan2(x - v.x, y - v.y) - v.cap)));
+    return (a < 0.7 ? (c ? 0.45 : 0.7) : a > 2.35 ? 1.45 : c ? 0.85 : 1) * (leger ? (c ? 0.07 : 0.35) : 1);
+  }
+  eclat(p, k = 1) { this.eclair.position.set(p[0], p[2], -p[1]); this.eclair.scale.setScalar(0.8 + k * 1.1); this.eclair.visible = true; this.tEclair = 0.06; for (let n = 0; n < 8 * k; n++) { const a = Math.random() * 6.283; this.fumee.emettre(p[0], p[2], -p[1], Math.cos(a) * 3, 0.6 + Math.random(), Math.sin(a) * 3, [0.72, 0.7, 0.66]); } }
 
   // ---------------------------------------------------------------- balistique : premier obstacle sur la ligne (repère du jeu, z = altitude)
   ligne(o, d, portee, sauf = null, moi = false) {
@@ -126,7 +164,11 @@ export class Armes {
       const x = o[0] + d[0] * k, y = o[1] + d[1] * k, z = o[2] + d[2] * k, s = M.marche(x, y);
       if (Number.isNaN(s)) { t = k; quoi = null; cible = null; break; }
       saut = Math.max(0, (z - s - 27) * 0.7);           // loin au-dessus du relief : on avance plus vite
-      if (z < s || (z < s + 25 && M.dedansBatiment(x, y, z)) || (z < s + 3 && M.arbresPres(x, y).some(([ax, ay, r]) => Math.hypot(ax - x, ay - y) < r))) { t = k; quoi = "decor"; cible = null; break; }
+      if (z < s || (z < s + 25 && M.dedansBatiment(x, y, z)) || (z < s + 3 && M.arbresPres(x, y).some(([ax, ay, r]) => Math.hypot(ax - x, ay - y) < r))) {
+        // on resserre entre le dernier point libre et le premier point plein
+        let a = Math.max(0, k - 0.5 - saut), b = k; for (let n = 0; n < 7; n++) { const q = (a + b) / 2, X = o[0] + d[0] * q, Y = o[1] + d[1] * q, Z = o[2] + d[2] * q; if (Z < M.marche(X, Y) || M.dedansBatiment(X, Y, Z)) b = q; else a = q; }
+        t = Math.min(t, a); quoi = "decor"; cible = null; break;
+      }
     }
     return { t, quoi, cible, p: [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t] };
   }
@@ -142,7 +184,11 @@ export class Armes {
     return c;
   }
   visee(a) {
-    const J = this.J, c = this.camera.position; let o = [c.x, -c.z, c.y], d;
+    const J = this.J, c = this.camera.position, V = this.tourelle; let o = [c.x, -c.z, c.y], d;
+    if (V) {                                              // si le tube traverse un mur, l'obus part de la tourelle et frappe ce mur
+      const b = V.bouche(), q = V.direction(), L = V.f.tourelle.long, r0 = [b[0] - q[0] * L, b[1] - q[1] * L, b[2] - q[2] * L], r = this.ligne(r0, q, L, V), k = r.quoi === "decor" ? Math.max(0, r.t - 0.4) : L;
+      return [r0.map((e, i) => e + q[i] * k), this.disperser(q, a.disp)];
+    }          // le coup part où le canon pointe vraiment
     if (J.mode === "avion" || J.mode === "helico") {
       const E = J.engin(), v = E.axes().av; d = [v.x, -v.z, v.y]; o = [E.x + d[0] * 7, E.y + d[1] * 7, E.z + d[2] * 7 - 0.6];
       const q = a.cone && this.viser(o, d, a.cone, a.portee || 900); if (q) d = q.d;
@@ -152,50 +198,82 @@ export class Armes {
         o = [J.x, J.y, J.z + (this.bord ? 2.1 : 1.3)];
         const n = Math.hypot(d[0], d[1]) || 1; d = [d[0] / n, d[1] / n, 0];
         const q = this.viser(o, d, 0.24, 140); if (q) d = q.d;
-        if (J.vehicule && J.vehicule.tourelle) { J.vehicule.tourelle.rotation.y = J.vehicule.cap - Math.atan2(d[0], d[1]); o = [o[0] + d[0] * 4.6, o[1] + d[1] * 4.6, o[2]]; }
       }
     }
-    return [o, this.disperser(d, a.disp)];
+    return [o, a.plombs ? d : this.disperser(d, J.mode === "pied" && !this.bord ? this.ecart(a) : a.disp)];
+  }
+  // dispersion du moment : posture, mouvement, rafale ; divisée par quatre en visant
+  ecart(a) {
+    const J = this.J, V = this.mains.vise, m = Math.min(1, (this.allure || 0) / 7), s = a.serre ?? 0.22;
+    return ((a.disp || 0) * (1 + m * 0.9 + (J.auSol ? 0 : 1.8)) + this.floraison) * (1 - V * (1 - s));
   }
   disperser(d, e = 0) { d = d.map((q) => q + (Math.random() - 0.5) * 2 * e); const L = Math.hypot(...d); return d.map((q) => q / L); }
 
   tirer() {
-    const a = this.arme, J = this.J;
-    if (!a || this.attente > 0 || this.rech > 0) return false;
-    if (a.chargeur) { if (a.reste <= 0) { this.rech = a.recharge; return false; } if (--a.reste === 0) this.rech = a.recharge; }
-    this.attente = a.cadence; this.secousse = 1;
+    const a = this.arme, J = this.J, pied = J.mode === "pied" && !this.bord, M = this.mains;
+    if (a && a.parCartouche && this.rech > 0 && a.reste > 0) { this.rech = 0; this.finRech = 0; this.attente = Math.max(this.attente, 0.12); return false; }      // on interrompt le remplissage
+    if (!a || this.attente > 0 || this.rech > 0 || (pied && (M.i !== this.i || M.leve < 0.75))) return false;
+    if (a.rotor && M.vTour < 24) return false;                       // les canons doivent d'abord prendre leur élan
+    if (a.chargeur && a.reste <= 0) { this.recharger(a); if (pied) this.son("vide"); this.attente = 0.25; return false; }
+    if (a.chargeur) a.reste--;
+    // en rafale, le temps en trop est reporté : même cadence à 10 qu'à 60 images par seconde
+    this.attente = (a.auto && this.tenu && this.rafale > 0 ? Math.max(this.attente, -0.1) : 0) + a.cadence;
+    if (a.jet) { this.lances.push({ a, t: 0 }); return true; }          // le bras s'arme, le projectile part au bout du geste
     const [o, d] = this.visee(a);
+    if (pied) M.feu(this.i, a);
     if (a.melee) {
       const r = this.ligne(o, d, a.melee);
-      if (r.quoi) this.bruit([a.poing ? 300 : 500, 0.12, 0.5], 0);
-      if (r.quoi === "pnj") this.toucher(r.cible, a.degats, d, true, a.poing ? 0.4 : 0.8);
+      this.son("fouet"); if (r.quoi) this.bruit([a.poing ? 300 : 500, 0.12, 0.5], 0);
+      if (r.quoi === "pnj") { this.toucher(r.cible, a.degats, d, true, a.poing ? 0.4 : 0.8); this.marquer(false); }
       else if (r.quoi === "vehicule") this.abimer(r.cible, a.poing ? 1 : 6, true);
       return true;
     }
-    // bouche du canon, pour le dessin seulement
-    const b = J.mode === "pied" ? _v.set(a.pos[0], a.pos[1] + 0.02, a.pos[2] + (a.bouche || 0)).applyQuaternion(this.camera.quaternion).add(this.camera.position) : _v.set(o[0] + d[0] * 1.2, o[2], -(o[1] + d[1] * 1.2));
-    const de = [b.x, -b.z, b.y];
-    if (a.jet) { this.jeter(de, d, a); return true; }
-    this.dernierTir = performance.now();
-    this.eclair.position.copy(b); this.eclair.visible = true; this.tEclair = 0.05;
-    this.bruit(a.son, 0); J.tangage = Math.min(1.45, J.tangage + a.recul);
+    if (pied) M.bouche(this.camera, _v); else _v.set(o[0] + d[0] * 1.2, o[2], -(o[1] + d[1] * 1.2));
+    const b = _v.clone(), de = [b.x, -b.z, b.y];
+    this.dernierTir = performance.now(); if (!pied) { this.eclair.position.copy(b); this.eclair.visible = true; this.tEclair = 0.05; const V = this.tourelle; if (V) { V.reculer(a.fusee ? 1 : a.perce ? 0.12 : 0.02); this.eclat(o, a.fusee ? 1.8 : 0.5); } else this.eclair.scale.setScalar(1); }
+    if (a.son.f) this.son("coup", a.son); else this.bruit(a.son, 0);
+    // recul : le motif est le même à chaque rafale, il s'apprend et se compense
+    const m = a.motif ? a.motif[Math.min(this.rafale, 99) % a.motif.length] : 0, k = pied ? 1 - 0.3 * M.vise : 1, rv = a.recul * k * (this.rafale === 0 ? 1.25 : 1), rl = a.recul * 0.55 * m * k;
+    J.tangage = Math.min(1.45, J.tangage + rv); if (pied) { J.cap += rl; this.reste[0] += rv * 0.75; this.reste[1] += rl * 0.75; this.rafale++; this.floraison = Math.min((a.fleur || 0) * 6, this.floraison + (a.fleur || 0)); }
     if (a.fusee) {
       const g = a.fusee.guide && this.viser(o, d, a.fusee.cone, a.fusee.guide);
       this.lancer(de, d, { ...a.fusee, cible: g && g.v, moi: true });
+      if (pied) for (let n = 0; n < 14; n++) this.fumee.emettre(b.x - d[0], b.y - d[2], b.z + d[1], -d[0] * 5 + Math.random() - 0.5, Math.random(), d[1] * 5 + Math.random() - 0.5, [0.7, 0.68, 0.65]);
       if (a.fusee.guide) this.vie.infos.toast(g ? `Missile verrouillé : ${g.v.f ? g.v.f.nom : g.v.metier}` : "Missile tiré sans cible");
-    } else for (let n = a.plombs || 1; n--;) {
-      const e = a.plombs ? this.disperser(d, a.disp) : d, r = this.ligne(o, e, a.portee);
-      this.tracer(de, r.p);
-      if (r.quoi === "pnj") this.toucher(r.cible, a.degats, e, true);
-      else if (r.quoi === "vehicule") { this.abimer(r.cible, a.degats, true); this.impact(r.p, [1, 0.85, 0.4]); }
-      else if (r.quoi === "decor") this.impact(r.p, [0.7, 0.66, 0.58]);
+    } else {
+      let touche = 0;
+      for (let n = a.plombs || 1; n--;) {
+        const e = a.plombs ? this.disperser(d, pied ? this.ecart(a) : a.disp) : d, r = this.ligne(o, e, a.portee);
+        if (!a.plombs || n % 3 === 0) this.tracer(de, r.p);
+        if (r.quoi === "pnj") { const g = r.cible, tete = !g.sol && r.p[2] > g.z + g.saut + 1.5 * g.taille, debout = !g.sol; this.toucher(g, a.degats * (tete ? 2 : 1), e, true); if (debout) touche = Math.max(touche, g.sol ? 2 : 1); }
+        else if (r.quoi === "vehicule") { const v = r.cible, avant = v.epave; this.abimer(v, a.degats * this.blindage(v, o[0], o[1], !a.perce), true); this.impact(r.p, [1, 0.85, 0.4]); touche = Math.max(touche, v.epave && !avant ? 2 : 1); }
+        else if (r.quoi === "decor") { this.impact(r.p, [0.7, 0.66, 0.58]); this.trouer(r.p, e); }
+      }
+      if (touche) this.marquer(touche === 2);
     }
     this.alerter(J.x, J.y, J.mode === "avion" ? 250 : 70);
     return true;
   }
+  marquer(fin) { this.tMarque = fin ? 0.32 : 0.16; this.marque.style.stroke = fin ? "#ff4a36" : "#fff"; this.marque.style.transform = `translate(-50%, -50%) scale(${fin ? 1.35 : 1})`; this.son(fin ? "touche2" : "touche"); }
+  // marque sur le mur ou au sol, dans le plan de la surface touchée
+  trouer(p, d) {
+    let n = null, m = 0.6; const [x, y, z] = p;
+    for (const b of this.vie.dalles.batimentsPres(x, y)) {
+      if (!b.r || (b.faite !== undefined && z > b.faite)) continue;
+      for (let i = 0, j = b.r.length - 1; i < b.r.length; j = i++) {
+        const [ax, ay] = b.r[j], [bx, by] = b.r[i], L = Math.hypot(bx - ax, by - ay); if (L < 0.05) continue;
+        const nx = (by - ay) / L, ny = -(bx - ax) / L, e = (x - ax) * nx + (y - ay) * ny, t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (L * L);
+        if (t > -0.02 && t < 1.02 && Math.abs(e) < m) { m = Math.abs(e); const s = nx * d[0] + ny * d[1] > 0 ? -1 : 1; n = [nx * s, ny * s, 0, x - e * nx, y - e * ny]; }
+      }
+    }
+    const sol = this.vie.monde.marche(x, y); if (!n && Math.abs(z - sol) < 0.35) n = [0, 0, 1, x, y];
+    if (!n) return;
+    const q = this.trous[this.nT++ % this.trous.length]; q.visible = true; q.position.set(n[3] + n[0] * 0.012, (n[2] ? sol : z) + n[2] * 0.02, -(n[4] + n[1] * 0.012));
+    q.quaternion.setFromUnitVectors(_w.set(0, 0, 1), _d.set(n[0], n[2], -n[1])); q.rotateZ(Math.random() * 6.28); q.scale.setScalar(0.75 + Math.random() * 0.6);
+  }
   jeter(p, d, a) {
-    const m = new THREE.Mesh(this.vues[ARMES.indexOf(a)].geometry, this.matFusee); this.scene.add(m);
-    this.jets.push({ m, p: [...p], v: [d[0] * 17, d[1] * 17, d[2] * 17 + 3.5], t: 0, feu: a.feu });
+    const m = this.mains.arme(ARMES.indexOf(a)).corps.clone(); m.visible = true; m.traverse((o) => { o.frustumCulled = true; }); this.scene.add(m);
+    this.jets.push({ m, p: [...p], v: [d[0] * 17, d[1] * 17, d[2] * 17 + 3.5], t: 0, feu: a.feu, moi: true });
   }
   tracer(a, b) {
     const s = this.traits.find((q) => q.t <= 0) || this.traits[0], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -237,7 +315,7 @@ export class Armes {
     if (!g.compte) { g.compte = true; g.grave = poids >= 0.5; I.accident(g.x, g.y, g); }
   }
   abimer(v, degats, moi) {
-    if (v.epave) return;
+    if (v.epave || (v === this.J.vehicule && this.vie.codes && this.vie.codes.a("immortel"))) return;
     v.pv = (v.pv ?? PV[v.type] ?? 100) - degats;
     if (moi && v.f.service && this.vie.incidents.niveau < 3) this.vie.incidents.violer(0, "attaque d'un véhicule de service");
     if (v.pv <= 0) this.sauter(v, moi);
@@ -268,9 +346,10 @@ export class Armes {
     for (const g of [...vie.gens]) { const f = force(g); if (f > 0.05) { const a = Math.atan2(g.x - x, g.y - y); this.toucher(g, 20 + f * 100 * F, [Math.sin(a) * f * 3, Math.cos(a) * f * 3, 0], moi); } }
     for (const v of [...vie.vehicules]) {
       const f = v === source ? 0 : force(v); if (!f) continue;
-      if (v === J.vehicule) { this.abimer(v, f * 130 * F, false); continue; }
+      const bl = this.blindage(v, x, y);
+      if (v === J.vehicule) { this.abimer(v, f * 130 * F * bl, false); continue; }
       if (v.milieu === "terre") { const a = Math.atan2(v.x - x, v.y - y), k = Math.min(11, (f * 9000) / (v.f.masse || 1000)); v.glisse = { x: Math.sin(a) * k, y: Math.cos(a) * k, w: (Math.random() - 0.5) * k * 0.4 }; }
-      this.abimer(v, 25 + f * 170 * F, moi);
+      this.abimer(v, (25 + f * 170 * F) * bl, moi);
     }
     // panneaux, barrières, bornes et arbres proches
     const vus = new Set(), pres = [];
@@ -289,7 +368,7 @@ export class Armes {
   majFusee(f, dt) {
     f.t += dt;
     const J = this.J, C = f.cible;
-    if (f.virage && C && !C.epave && !C.perdu && !C.sol) {         // autoguidage, avec une manœuvrabilité limitée
+    if (f.virage && C && !(C === J && this.nuages.length && this.masque(f.p, [J.x, J.y, J.z + 1])) && !C.epave && !C.perdu && !C.sol) {         // autoguidage, avec une manœuvrabilité limitée
       const w = [C.x - f.p[0], C.y - f.p[1], C.z + (C === J && J.mode !== "pied" ? 0 : 0.8) - f.p[2]], L = Math.hypot(...w) || 1, a = Math.acos(Math.max(-1, Math.min(1, (w[0] * f.d[0] + w[1] * f.d[1] + w[2] * f.d[2]) / L)));
       const k = a > 1e-3 ? Math.min(1, (f.virage * dt) / a) : 1; f.d = f.d.map((q, i) => q * (1 - k) + (w[i] / L) * k); const n = Math.hypot(...f.d); f.d = f.d.map((q) => q / n);
     }
@@ -302,7 +381,10 @@ export class Armes {
     f.p = r.p; f.m.position.set(f.p[0], f.p[2], -f.p[1]); f.m.quaternion.setFromUnitVectors(_z, _v.set(f.d[0], f.d[2], -f.d[1]));
     for (let k = 0; k < (f.vit > 100 ? 2 : 1); k++) this.fumee.emettre(f.p[0] - f.d[0] * pas * k * 0.5, f.p[2] - f.d[2] * pas * k * 0.5, -(f.p[1] - f.d[1] * pas * k * 0.5), 0, 0.2, 0, [0.78, 0.77, 0.75]);
     if (!fin && f.t < 9 && !Number.isNaN(this.vie.monde.marche(f.p[0], f.p[1]))) return true;
-    this.scene.remove(f.m); this.explosion(f.p, !!f.moi, null, f.R, f.F);
+    this.scene.remove(f.m); const ox = f.p[0] - f.d[0] * 20, oy = f.p[1] - f.d[1] * 20;
+    if (f.perce && r.quoi === "vehicule" && fin !== "joueur") { const v = r.cible, mort = v.epave; this.abimer(v, f.perce * this.blindage(v, ox, oy), f.moi); if (f.moi) this.marquer(v.epave && !mort); }
+    if (f.perce && fin === "joueur" && this.tourelle) { this.abimer(this.tourelle, f.perce * this.blindage(this.tourelle, ox, oy), false); this.vie.incidents.armee.signaler("touche", { x: ox, y: oy }, "", 0.8); }
+    this.explosion(f.p, !!f.moi, null, f.R, f.F);
     return false;
   }
   majJet(j, dt) {
@@ -318,7 +400,7 @@ export class Armes {
     if (!(j.feu ? choc : j.t > 2.4)) return true;
     this.scene.remove(j.m);
     if (j.feu) { this.feux.push({ p: [...p], t: 12, a: 0 }); this.bruit([900, 0.5, 0.6], Math.hypot(p[0] - this.J.x, p[1] - this.J.y)); this.dernierTir = performance.now(); this.alerter(p[0], p[1], 50); }
-    else { this.dernierTir = performance.now(); this.explosion(p, true, null, 8, 1); }
+    else if (j.moi === false) this.explosion(p, false, null, 7, 0.7); else { this.dernierTir = performance.now(); this.explosion(p, true, null, 8, 1); }
     return false;
   }
   majFeu(f, dt) {
@@ -334,9 +416,9 @@ export class Armes {
   }
 
   // le véhicule du joueur encaisse ; détruit, il explose
-  abimerEngin(n) {
-    const J = this.J; if (J.attente || n <= 0) return;
-    if (J.mode === "vehicule") return this.abimer(J.vehicule, n, false);
+  abimerEngin(n, source = null) {
+    const J = this.J; if (J.attente || n <= 0 || (this.vie.codes && this.vie.codes.a("immortel"))) return;
+    if (J.mode === "vehicule") return this.abimer(J.vehicule, source ? n * this.blindage(J.vehicule, source.x, source.y, n < 9) : n, false);
     const V = J.mode === "voiture" ? J.voiture : J.engin(); if (!V || V.crash) return;
     V.pv = (V.pv ?? 150) - n; if (V.pv > 0) return;
     const p = [V.x, V.y, V.z + 0.6], air = J.mode !== "voiture"; V.pv = undefined;
@@ -349,6 +431,7 @@ export class Armes {
   }
   // direct : chute, choc… que le gilet n'arrête pas
   blesser(n, direct = false) {
+    if (this.vie.codes && this.vie.codes.a("immortel")) return;
     if (this.J.attente || n <= 0) return;
     if (!direct && this.gilet > 0) { const a = Math.min(this.gilet, n * 0.75); this.gilet -= a; n -= a; }
     this.sante -= n; this.repos = 6; this.ui.degats.style.opacity = Math.min(1, 0.35 + n / 60);
@@ -363,7 +446,7 @@ export class Armes {
 
   // ---------------------------------------------------------------- tir d'un agent (appelé par incidents.js, toutes les images)
   voit(g) {
-    const J = this.J, o = [g.x, g.y, g.z + 1.5], d = [J.x - o[0], J.y - o[1], J.z + 1.2 - o[2]], L = Math.hypot(...d), u = d.map((q) => q / L), M = this.vie.monde;
+    const J = this.J, o = [g.x, g.y, g.z + 1.5], d = [J.x - o[0], J.y - o[1], J.z + 1.2 - o[2]], L = Math.hypot(...d), u = d.map((q) => q / L), M = this.vie.monde; if (this.nuages.length && this.masque(o, [J.x, J.y, J.z + 1.2])) return false;
     for (let k = 0.8; k < L - 0.8; k += 0.8) { const x = o[0] + u[0] * k, y = o[1] + u[1] * k, z = o[2] + u[2] * k; if (z < M.marche(x, y) || M.dedansBatiment(x, y, z)) return false; }
     return true;
   }
@@ -376,12 +459,14 @@ export class Armes {
     this.bruit((g.militaire ? FUSIL : PISTOLET).son, L);
     if (!touche) return;
     this.repit = performance.now() + 220;            // même face à dix tireurs, on garde le temps de réagir
-    if (J.mode !== "pied") this.abimerEngin(7);
-    if (J.mode === "avion" || J.mode === "helico") return;
+    if (this.vie.incidents.armee) this.vie.incidents.armee.signaler("touche", g, "", 0.45, false);
+    if (J.mode !== "pied") this.abimerEngin(7, g);
+    if (J.mode === "avion" || J.mode === "helico" || this.tourelle) return;
     this.blesser(J.mode === "pied" ? 9 : 4);
   }
 
-  bruit([f, duree, vol], d) {
+  bruit(s, d) {
+    const [f, duree, vol] = Array.isArray(s) ? s : [s.f, s.d, s.v];
     try {
       if (!this.A) {
         this.A = new (window.AudioContext || window.webkitAudioContext)();
@@ -393,13 +478,37 @@ export class Armes {
     } catch { /* pas de son disponible */ }
   }
 
+  // sons de l'arme en main : coup = claquement + corps grave + mécanique + écho ; petits bruits de manipulation
+  son(quoi, s) {
+    if (!this.A) this.bruit([200, 0.01, 0.001], 0);
+    const A = this.A; if (!A) return;
+    try {
+      const T = A.currentTime, alea = 0.94 + Math.random() * 0.12;
+      const souffle = (t, f, q, d, v, type = "bandpass") => { const b = A.createBufferSource(), F = A.createBiquadFilter(), g = A.createGain(); b.buffer = this.souffle; F.type = type; F.frequency.value = f * alea; F.Q.value = q; g.gain.setValueAtTime(v, T + t); g.gain.exponentialRampToValueAtTime(0.0004, T + t + d); b.connect(F).connect(g).connect(A.destination); b.start(T + t, Math.random() * 0.4, d); };
+      const ton = (t, f0, f1, d, v, type = "sine") => { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0 * alea, T + t); o.frequency.exponentialRampToValueAtTime(f1, T + t + d); g.gain.setValueAtTime(v, T + t); g.gain.exponentialRampToValueAtTime(0.0004, T + t + d); o.connect(g).connect(A.destination); o.start(T + t); o.stop(T + t + d); };
+      if (quoi === "coup") { souffle(0, s.f * 2, 0.4, s.d * 0.35, s.v * 0.5, "highpass"); souffle(0, s.f, 0.6, s.d, s.v * 0.55, "lowpass"); ton(0, s.grave * 2.2, s.grave * 0.45, s.d * 0.9, s.v * 0.6); souffle(0.02, s.clic, 6, 0.04, s.v * 0.14); souffle(0.06, s.f * 0.35, 0.5, 0.35 + s.d * 1.6, s.v * 0.085, "lowpass"); }
+      else if (quoi === "touche") ton(0, 1900, 1300, 0.045, 0.09, "triangle"); else if (quoi === "touche2") { ton(0, 1500, 900, 0.06, 0.12, "triangle"); ton(0.06, 2200, 1500, 0.09, 0.12, "triangle"); }
+      else if (quoi === "alarme") ton(0, 1250, 1240, 0.05, 0.10, "square"); else if (quoi === "sifflet") ton(0, 2100, 420, 2.8, 0.10, "sine");
+      else if (quoi === "fouet") souffle(0, 900, 1.2, 0.16, 0.12);
+      else {
+        const [f, d, v, n] = { vide: [3600, 0.03, 0.18, 1], sortir: [1400, 0.09, 0.08, 1], chargeur1: [1500, 0.07, 0.16, 1], chargeur: [1000, 0.07, 0.3, 2], culasse: [2300, 0.06, 0.28, 2], cartouche: [1900, 0.05, 0.22, 1], pompe: [900, 0.09, 0.32, 1], pompe2: [1300, 0.08, 0.34, 1], verrou: [2100, 0.06, 0.24, 2], goupille: [4200, 0.05, 0.14, 2] }[quoi] || [1500, 0.05, 0.1, 1];
+        for (let k = 0; k < n; k++) souffle(k * 0.045, f * (1 + k * 0.3), 3.5, d, v);
+      }
+    } catch { /* pas de son disponible */ }
+  }
+
   // ---------------------------------------------------------------- à chaque image
   maj(dt) {
     const J = this.J, a = this.arme, I = this.vie.incidents;
     this.attente -= dt;
-    if (this.rech > 0 && (this.rech -= dt) <= 0 && a) a.reste = a.chargeur;
+    if (this.finRech > 0) this.finRech -= dt;
+    if (this.rech > 0 && (this.rech -= dt) <= 0 && a) {
+      if (!a.parCartouche) a.reste = a.chargeur;
+      else if (++a.reste < a.chargeur) this.rech = a.recharge; else { this.finRech = 0.3; this.attente = 0.3; this.son("pompe"); }
+    }
+    if (a && a.chargeur && a.reste <= 0 && this.rech <= 0 && this.attente <= 0 && !this.lances.length) this.recharger(a);
     const B = this.bord; if (B !== this.dernierBord) { this.dernierBord = B; this.j = 0; this.rech = 0; this.tenu = false; }
-    if (this.tenu && a && a.auto) this.tirer();
+    if (this.tenu && a && a.auto) for (let n = 0; n < 4 && this.tirer(); n++);
     if ((this.repos -= dt) < 0 && this.sante < 50) this.sante = Math.min(50, this.sante + dt * 5);        // au-delà : pharmacie ou trousse
     if (this.ui.degats.style.opacity > 0) this.ui.degats.style.opacity = Math.max(0, this.ui.degats.style.opacity - dt * 1.2);
     // arme en main devant témoin
@@ -408,14 +517,46 @@ export class Armes {
       this.vu = t ? this.vu + dt : Math.max(0, this.vu - dt);
       if (this.vu > 4) { this.vu = 0; this.vie.dire(t, "Il a une arme ! Appelez la gendarmerie !".replace("la gendarmerie", I.service().corps)); I.crime("individu armé", 1); }
     }
-    // lunette (clic droit)
-    const but = this.zoom && a && !B ? a.lunette || 48 : 70, fov = this.camera.fov + (but - this.camera.fov) * Math.min(1, dt * 14);
-    if (Math.abs(fov - this.camera.fov) > 0.02) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); J.finesse = fov / 70; }
-    this.main.visible = !(a && a.lunette && fov < 35);
-    // vue à la première personne
-    this.secousse = Math.max(0, (this.secousse || 0) - dt * 7);
-    this.main.position.copy(this.camera.position); this.main.quaternion.copy(this.camera.quaternion);
-    this.vues.forEach((m, k) => { if (!m) return; m.visible = k === this.i && J.mode === "pied" && !!a; if (m.visible) { const p = ARMES[k].pos; const c = ARMES[k].melee ? -0.25 : 0.05; m.position.set(p[0], p[1] - (this.rech > 0 ? 0.14 : 0), p[2] + this.secousse * c); m.rotation.x = this.secousse * (ARMES[k].melee ? -1.2 : 0.12) - (this.rech > 0 ? 0.5 : 0); } });
+    const M = this.mains, pied = J.mode === "pied" && !B, manette = this.vie.manette && this.vie.manette.active;
+    this.allure = (this.allure || 0) + (Math.hypot(J.x - (this.px ?? J.x), J.y - (this.py ?? J.y)) / Math.max(dt, 0.008) - (this.allure || 0)) * Math.min(1, dt * 10); if (this.allure > 40) this.allure = 0;
+    const T = J.touches, lat = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("KeyQ") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0, maj = T.has("ShiftLeft") || T.has("ShiftRight");
+    // le recul se résorbe quand la détente est relâchée
+    this.floraison *= Math.exp(-dt * (this.tenu ? 3 : 9)); if (this.attente < -0.12) this.rafale = 0;
+    if (!this.tenu || !a || !a.auto) { const k = 1 - Math.exp(-dt * 9), rt = this.reste[0] * k, rc = this.reste[1] * k; J.tangage -= rt; J.cap -= rc; this.reste[0] -= rt; this.reste[1] -= rc; }
+    // champ de vision : il suit exactement la montée de l'arme à l'œil
+    let but = 70; const TV = this.tourelle; if (TV) { TV.loupe = this.zoom; if (this.zoom || TV.vue === 1) but = this.zoom ? a.vise || 24 : 55; } if (a && !B) { const V = pied ? M.vise * M.vise * (3 - 2 * M.vise) : this.zoom ? 1 : 0; but = 70 + ((a.vise || 60) - 70) * (a.lunette ? Math.max(0, V * 2.2 - 1.2) : V); if (pied && maj && this.allure > 5.5 && !this.zoom) but += 4; }
+    const fov = this.camera.fov + (but - this.camera.fov) * Math.min(1, dt * 22);
+    if (Math.abs(fov - this.camera.fov) > 0.02) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    // manette : le regard ralentit près d'une cible hostile et la suit doucement en visant
+    let frein = 1;
+    if (manette && pied && a && !a.melee && !a.jet) {
+      this.camera.getWorldDirection(_d); const c = this.camera.position, o = [c.x, -c.z, c.y], q = this.viser(o, [_d.x, -_d.z, _d.y], 0.085, Math.min(a.portee || 200, 160));
+      if (q) {
+        const dc = Math.atan2(q.d[0], q.d[1]) - J.cap, e = Math.atan2(Math.sin(dc), Math.cos(dc)), h = Math.asin(q.d[2]) - J.tangage, k = this.zoom ? 3.2 : 1.1; frein = this.zoom ? 0.5 : 0.65;
+        if (this.vie.manette.bouge || this.allure > 1) { J.cap += e * Math.min(1, dt * k); J.tangage += h * Math.min(1, dt * k * 0.6); }
+      }
+    }
+    J.finesse = (this.camera.fov / 70) * frein;
+    // lunette : la visée respire ; Maj (ou clic du stick) retient le souffle quatre secondes
+    const lun = !!(a && a.lunette && pied && M.vise > 0.92);
+    if (lun) {
+      const tient = maj && (this.air_ ?? 4) > 0; this.air_ = Math.max(0, Math.min(4, (this.air_ ?? 4) + (tient ? -dt : dt * 0.8))); const am = (tient ? 0.05 : 1) * 0.0011 * (1 + this.allure), t = performance.now() / 1000;
+      J.cap += Math.cos(t * 1.1) * am * dt * 3; J.tangage += Math.cos(t * 1.9 + 1) * am * dt * 3.4;
+      if ((this.tMetre = (this.tMetre || 0) - dt) < 0) { this.tMetre = 0.25; this.camera.getWorldDirection(_d); const c = this.camera.position, r = this.ligne([c.x, -c.z, c.y], [_d.x, -_d.z, _d.y], 700); this.metres.textContent = r.quoi ? `${Math.round(Math.hypot(r.p[0] - c.x, r.p[1] + c.z, r.p[2] - c.y))} m` : "—"; }
+    }
+    // projectiles lancés à la main : ils quittent la main aux trois quarts du geste
+    this.lances = this.lances.filter((l) => {
+      l.t += dt / 0.62; if (l.t >= 0.74 && !l.parti) { l.parti = true; if (J.mode === "pied" && a === l.a) { const [, d] = this.visee(l.a), c = this.camera.position; this.jeter([c.x + d[0] * 0.5, -c.z + d[1] * 0.5, c.y + 0.08 + d[2] * 0.5], d, l.a); this.son("fouet"); } }
+      return l.t < 1 && a === l.a;
+    });
+    const L0 = this.lances[0];
+    M.maj(dt, { i: this.i, visible: pied && !!a && !J.attente && !lun, vise: this.zoom, pas: this.allure, court: maj && this.allure > 4.5, auSol: J.auSol, lateral: lat, dcap: Math.atan2(Math.sin(J.cap - (this.pc ?? J.cap)), Math.cos(J.cap - (this.pc ?? J.cap))), dtang: J.tangage - (this.pt ?? J.tangage),
+      rech: a && this.rech > 0 ? 1 - this.rech / a.recharge : -1, finRech: this.finRech || 0, cadence: a ? a.cadence : 1, tenu: this.tenu, vide: !!a && a.reste === 0, lancer: L0 ? L0.t : -1, bruit: (q) => this.son(q) });
+    this.px = J.x; this.py = J.y; this.pc = J.cap; this.pt = J.tangage;
+    // réticule : l'écart des traits est la dispersion réelle, à l'échelle de l'écran
+    const vu = pied && !!a && !a.poing && !lun && M.vise < 0.5 && !J.attente, st = this.reticule.style; st.setProperty("--o", vu ? String(1 - M.vise * 2) : "0");
+    if (vu) { const g = Math.round(Math.max(3, (Math.tan(a.melee || a.jet ? 0.006 : this.ecart(a)) / Math.tan((this.camera.fov * Math.PI) / 360)) * innerHeight * 0.5)); if (g !== this.gap) { this.gap = g; st.setProperty("--g", `${g}px`); } }
+    this.reticule.className = lun ? "lunette" : ""; this.tMarque = Math.max(0, (this.tMarque || 0) - dt); this.marque.style.opacity = Math.min(1, this.tMarque * 9);
     if ((this.tEclair -= dt) <= 0) this.eclair.visible = false;
     for (const s of this.traits) if (s.t > 0 && (s.t -= dt) <= 0) s.m.visible = false;
     // roquettes
@@ -427,16 +568,25 @@ export class Armes {
     this.epaves = this.epaves.filter((e) => { if ((e.t -= dt) < 0 || !this.vie.vehicules.includes(e.v)) return false; if (Math.random() < dt * 14) this.fumee.emettre(e.v.x, e.v.z + 1, -e.v.y, 0.3, 1.8, 0.2, Math.random() < 0.4 ? [0.95, 0.45, 0.1] : [0.12, 0.12, 0.12]); return true; });
     for (const v of this.vie.vehicules) if (v.pv < 45 && !v.epave && Math.random() < dt * 7) this.fumee.emettre(v.x + Math.sin(v.cap) * v.f.L * 0.7, v.z + 1, -(v.y + Math.cos(v.cap) * v.f.L * 0.7), 0.2, 1.4, 0.1, [0.4, 0.4, 0.4]);
     this.fumee.maj(dt);
+    // fumigènes, et recharge des contre-mesures
+    if (this.tContre > 0) this.tContre -= dt; if ((this.contres ?? 3) < 3 && (this.tCharge = (this.tCharge ?? 14) - dt) < 0) { this.tCharge = 14; this.contres++; }
+    if (this.nuages.length || this.brume) { this.nuages = this.nuages.filter((n) => { n.t -= dt; if (n.t > 1.5) for (let q = dt * 9 + Math.random(); q >= 1; q--) { const b = Math.random() * 6.283, r = Math.sqrt(Math.random()) * n.r * 0.8; this.brume.emettre(n.x + Math.cos(b) * r, n.z + (Math.random() - 0.3) * 3, -(n.y + Math.sin(b) * r), 0.3, 0.25, 0.2, [0.86, 0.86, 0.84]); } return n.t > 0; }); if (this.brume) this.brume.maj(dt * 0.45); }
     // affichage : arme, barres de vie du joueur et de l'engin, viseur dans l'axe de l'appareil
     const U = this.ui, V = this.vieil, poser = (k, v, f) => { if (V[k] !== v) { V[k] = v; f(v); } };
-    poser("arme", a ? `${a.nom}${a.chargeur ? ` ${this.rech > 0 ? "recharge…" : `${a.reste}/${a.chargeur}`}` : ""}` : "", (t) => { U.arme.textContent = t; });
+    poser("arme", a ? `${a.nom}${a.chargeur ? ` ${this.rech > 0 ? "recharge…" : `${a.reste}/${a.chargeur}`}` : ""}${B ? ` · ${TV ? "fumigènes" : "leurres"} ${this.contres ?? 3} (C)` : ""}` : "", (t) => { U.arme.textContent = t; });
     poser("vie", Math.ceil(this.sante), (n) => { U.vie.style.width = `${n}%`; U.vie.style.background = n > 55 ? "#5fbf6a" : n > 25 ? "#e0a030" : "#d8402c"; });
     poser("gilet", Math.ceil(this.gilet), (n) => { U.ligneGilet.style.display = n > 0 ? "" : "none"; U.gilet.style.width = `${n}%`; });
     poser("trousses", this.vie.soins.trousses, (n) => { U.trousses.textContent = `Trousses de soins : ${n} (G)`; });
     const e = this.etatEngin; poser("engin", e === null ? -1 : Math.min(100, Math.ceil(e * 100)), (n) => { U.ligneEngin.style.display = n < 0 ? "none" : ""; U.engin.style.width = `${Math.max(0, n)}%`; });
-    poser("viseur", a && !a.poing ? (a.lunette && fov < 35 ? "lunette" : "arme") : "", (c) => { U.viseur.className = c; });
+    poser("viseur", TV ? "canon" : lun ? "lunette" : pied ? (a && !a.poing ? "cache" : "") : a ? "arme" : "", (c) => { U.viseur.className = c; });
     let px = 50, py = 50;
     if (J.mode === "avion" || J.mode === "helico") { const E = J.engin(); _v.copy(E.p).addScaledVector(E.axes().av, 500).project(this.camera); if (_v.z < 1) { px = 50 + _v.x * 50; py = 50 - _v.y * 50; } }
+    if (TV) {              // croix : ce que l'on regarde ; cercle : là où le canon pointe en ce moment
+      const F = TV.f.recul, o = TV.oeil_ || [J.x, J.y, J.z + 3], c = Math.cos(TV.visEl), d = [Math.sin(TV.visAz) * c, Math.cos(TV.visAz) * c, Math.sin(TV.visEl)], av = this.zoom || TV.vue === 1 ? 3 : F + 2;
+      if ((this.tRayon = (this.tRayon || 0) - dt) < 0) { this.tRayon = 0.13; const r = this.ligne([o[0] + d[0] * av, o[1] + d[1] * av, o[2] + d[2] * av], d, 450); this.visDist = av + r.t; this.metres.textContent = r.quoi ? `${Math.round(Math.max(0, r.t + av - F))} m` : "—"; this.metres.style.color = r.quoi === "vehicule" || r.quoi === "pnj" ? "#ff5a40" : "#fff"; }
+      TV.visDist += (this.visDist - TV.visDist) * Math.min(1, dt * 9); const b = TV.bouche(), q = TV.direction(), D = Math.max(8, TV.visDist - av * 0.5); _v.set(b[0] + q[0] * D, b[2] + q[2] * D, -(b[1] + q[1] * D)).project(this.camera); if (_v.z < 1) { px = 50 + _v.x * 50; py = 50 - _v.y * 50; }
+      st.setProperty("--o", "0.85"); if (this.gap !== 13) { this.gap = 13; st.setProperty("--g", "13px"); } this.reticule.className = "tourelle";
+    }
     U.viseur.style.left = `${px}%`; U.viseur.style.top = `${py}%`;
   }
 }

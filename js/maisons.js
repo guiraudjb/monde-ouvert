@@ -4,6 +4,7 @@
 // cheminée ; matériaux m (murs) / tm (toit), teinte du toit c (sRGB, tirée de la photo).
 import * as THREE from "../vendor/three.module.min.js";
 import { Q, matiere } from "./rendu.js";
+import { toitFerme, dansPoly } from "./toits.js";
 
 const PLAT = 0, DEUX = 1, QUATRE = 2, APPENTIS = 3;
 const DEBORD = 0.35, RIVE = 0.18;
@@ -247,31 +248,17 @@ function zRect(r, x, y) {
     : typ === APPENTIS ? t + W / 2 : 0;
   return e + k * f;
 }
-// étendue du toit dans le repère du rectangle [s0, s1, t0, t1] : débord seulement sur les côtés libres
-// (r[8] : bits des côtés adossés à un voisin ou au reste du bâtiment, 1 +s, 2 -s, 4 +t, 8 -t)
-function etendue(r) {
-  if (r._e) return r._e;
-  const [, , , L, W, typ] = r, c = r[8] || 0, o = typ === PLAT ? 0.05 : DEBORD;
-  const ob = (bit) => (c & bit ? 0.02 : o);
-  return (r._e = [-L / 2 - ob(2), L / 2 + ob(1), -W / 2 - ob(8), W / 2 + ob(4)]);
+// tableau de nombres qui grandit par doublement : ni tableaux JavaScript géants, ni recopie finale
+class Tampon {
+  constructor(n = 4096) { this.a = new Float32Array(n); this.n = 0; }
+  place(k) { if (this.n + k > this.a.length) { const b = new Float32Array(Math.max(this.a.length * 2, this.n + k)); b.set(this.a); this.a = b; } }
+  get length() { return this.n; }
+  attribut(k) { return new THREE.BufferAttribute(this.a.slice(0, this.n), k); }
 }
-function dansRect(r, x, y, marge) {
-  const [cx, cy, a] = r, [s0, s1, t0, t1] = etendue(r);
-  const dx = x - cx, dy = y - cy, ca = Math.cos(a), sa = Math.sin(a);
-  const s = dx * ca + dy * sa, t = -dx * sa + dy * ca;
-  return s >= s0 - marge && s <= s1 + marge && t >= t0 - marge && t <= t1 + marge;
-}
+const VUE_DETAIL = 230;       // m : au-delà, ni rives, ni débords, ni faîtières
 
-// lignes de cassure d'un rectangle, sous la forme (α s + β t = γ) dans son repère
-function cassures(r) {
-  const [, , , L, W, typ] = r, [s0, s1, t0, t1] = etendue(r);
-  const l = [[1, 0, s1 + 0.01], [1, 0, s0 - 0.01], [0, 1, t1 + 0.01], [0, 1, t0 - 0.01]];
-  if (typ === DEUX || typ === QUATRE) l.push([0, 1, 0]);
-  if (typ === QUATRE) { const d = L / 2 - W / 2; l.push([1, -1, d], [1, 1, d], [-1, -1, d], [-1, 1, d], [1, 0, d], [1, 0, -d]); }
-  return l;
-}
-
-export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], halles = new Set()) {
+// générateur : rend la main régulièrement (dalles.js répartit la construction sur plusieurs images) ; valeur finale { groupe, collisions }
+export function* construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], halles = new Set()) {
   // index des voies (cases de 20 m) : la porte d'entrée donne sur la voie la plus proche
   const CASE = 20, idxRues = new Map();
   for (const r of rues) {
@@ -300,16 +287,23 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
   const [ox, oy] = o;
   const seaux = new Map();
   const aretes = new Map();
-  const seau = (nom) => { if (!seaux.has(nom)) seaux.set(nom, { p: [], uv: [], c: [] }); return seaux.get(nom); };
+  const neuf = () => ({ p: new Tampon(), uv: new Tampon(), c: new Tampon() });
+  const seau = (nom) => { if (!seaux.has(nom)) seaux.set(nom, neuf()); return seaux.get(nom); };
+  const details = new Map();
+  const seauDetail = (nom, x, y) => { const c = `${Math.min(4, Math.max(0, Math.floor((x - o[0]) / 200)))},${Math.min(4, Math.max(0, Math.floor((y - o[1]) / 200)))}|${nom}`; if (!details.has(c)) details.set(c, neuf()); return details.get(c); };
   const col = new THREE.Color();
   const collisions = [];
 
   const tri = (S, pts, uvs, c) => {     // pts : 3 points [x, y, z] (repère du jeu)
+    S.p.place(9); S.uv.place(6); S.c.place(9);
+    const P = S.p.a, U = S.uv.a, C = S.c.a; let i = S.p.n, j = S.uv.n, l = S.c.n;
     for (let k = 0; k < 3; k++) {
-      S.p.push(pts[k][0] - ox, pts[k][2], oy - pts[k][1]);
-      S.uv.push(uvs[k][0], uvs[k][1]);
-      S.c.push(c.r, c.g, c.b);
+      const q = pts[k], u = uvs[k];
+      P[i++] = q[0] - ox; P[i++] = q[2]; P[i++] = oy - q[1];
+      U[j++] = u[0]; U[j++] = u[1];
+      C[l++] = c.r; C[l++] = c.g; C[l++] = c.b;
     }
+    S.p.n = i; S.uv.n = j; S.c.n = l;
   };
   // polygone convexe d'un plan de toit, en éventail, normale vers le haut, UV le long de la pente
   const pan = (S, pts, c) => {
@@ -326,22 +320,32 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
     for (let k = 1; k < pts.length - 1; k++) tri(S, [pts[0], pts[k], pts[k + 1]], [uv(pts[0]), uv(pts[k]), uv(pts[k + 1])], c);
   };
 
+  // index des emprises : un mur mitoyen n'a ni débord ni rive
+  const idxBat = new Map(), CB = 25;
+  bat.forEach((b, n) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of b.r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let i = Math.floor(x0 / CB); i <= Math.floor(x1 / CB); i++) for (let j = Math.floor(y0 / CB); j <= Math.floor(y1 / CB); j++) { const c = i + "," + j; if (!idxBat.has(c)) idxBat.set(c, []); idxBat.get(c).push(n); }
+  });
+  const bati = (x, y) => (idxBat.get(Math.floor(x / CB) + "," + Math.floor(y / CB)) || []).some((n) => dansPoly(bat[n].r, x, y));
+
   for (let n = 0; n < bat.length; n++) {
+    if (n % 12 === 11) yield;
     const b = bat[n], M = maisons[n];
     if (!M) continue;
     let r = b.r;
     let aire = 0;
     for (let i = 0; i < r.length; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; aire += x1 * y2 - x2 * y1; }
     if (aire < 0) r = r.slice().reverse();
-    const zs = r.map(([x, y]) => terrain.hauteur(x, y));
+    r = r.filter(([x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return Math.hypot(u - x, v - y) > 0.02; });     // sommets en double
+    if (r.length < 3) continue;
+    const zs = [];                                     // sol le long des murs, pas seulement aux angles
+    for (let i = 0; i < r.length; i++) { const [x, y] = r[i], [u, v] = r[(i + 1) % r.length], m = Math.max(1, Math.ceil(Math.hypot(u - x, v - y) / 4)); for (let k = 0; k < m; k++) { const z = terrain.hauteur(x + ((u - x) * k) / m, y + ((v - y) * k) / m); if (!Number.isNaN(z)) zs.push(z); } }
     const base = Math.min(...zs) - 0.6, zref = Math.max(...zs);
     const h = Math.abs(Math.floor(r[0][0] * 7 + r[0][1] * 13));
     const R = M.R;
-    const zToit = (x, y) => {
-      let z = -Infinity;
-      for (const q of R) if (dansRect(q, x, y, 0.02)) z = Math.max(z, zRect(q, x, y));
-      return z === -Infinity ? M.e : z;
-    };
+    const TF = toitFerme(r, R, M.e), zToit = TF.hauteur;
+    const zAngle = (i) => { let z = Infinity; const p = TF.bords[(i + r.length - 1) % r.length].at(-1), q = TF.bords[i][0]; if (p) z = Math.min(z, p.z2); if (q) z = Math.min(z, q.z1); return z === Infinity ? zToit(...r[i]) : z; };
 
     // ---- teintes
     const tm = M.tm === "verre" ? "toit_verre" : M.tm;
@@ -384,7 +388,7 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
       const n1 = [-a[1], a[0]], n2 = [c[1], -c[0]], nb = [n1[0] + n2[0], n1[1] + n2[1]], ln = Math.hypot(...nb) || 1, mat = M.m in TEINTES_MURS ? M.m : "pierre";
       const cle = `${Math.min(4, Math.max(0, Math.floor((B[0] - o[0]) / 200)))},${Math.min(4, Math.max(0, Math.floor((B[1] - o[1]) / 200)))}|${mat}`;
       if (!aretes.has(cle)) aretes.set(cle, { m: mat, p: [], uv: [], c: [], n: [] });
-      const S = aretes.get(cle), z0 = base, z1 = zToit(B[0], B[1]) - 0.02, E = 0.004, W2 = 0.055;
+      const S = aretes.get(cle), z0 = base, z1 = zAngle(i) - 0.02, E = 0.004, W2 = 0.055;
       if (!(z1 > z0)) continue;
       const P = [B[0] + (n1[0] + n2[0]) * E, B[1] + (n1[1] + n2[1]) * E], nn = [nb[0] / ln, nb[1] / ln];
       for (const [dir, nf, sens] of [[a, n1, 1], [c, n2, -1]]) {
@@ -422,22 +426,10 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
       const [xa, ya] = r[i], [xb, yb] = r[(i + 1) % r.length];
       const Lm = Math.hypot(xb - xa, yb - ya);
       if (Lm < 0.05) continue;
-      const ts = [0, 1];
-      for (const q of R) {
-        const [cx, cy, a] = q, ca = Math.cos(a), sa = Math.sin(a);
-        const s0 = (xa - cx) * ca + (ya - cy) * sa, t0 = -(xa - cx) * sa + (ya - cy) * ca;
-        const ds = (xb - xa) * ca + (yb - ya) * sa, dt = -(xb - xa) * sa + (yb - ya) * ca;
-        for (const [al, be, ga] of cassures(q)) {
-          const den = al * ds + be * dt;
-          if (Math.abs(den) < 1e-9) continue;
-          const tau = (ga - al * s0 - be * t0) / den;
-          if (tau > 1e-4 && tau < 1 - 1e-4) ts.push(tau);
-        }
-      }
-      ts.sort((p, q) => p - q);
+      let segs = TF.bords[i];
+      if (!segs.length) segs = [{ t1: 0, t2: 1, z1: zToit(xa, ya), z2: zToit(xb, yb), f: null }];
       const pt = (t) => [xa + t * (xb - xa), ya + t * (yb - ya)];
-      const hauts = ts.map((t) => { const p = pt(t); return zToit(p[0], p[1]); });
-      const hautMin = Math.min(...hauts);
+      const hautMin = Math.min(...segs.map((s) => Math.min(s.z1, s.z2)));
       if (halles.has(n)) {        // halle : ouverte, piliers de pierre sous la charpente (tous les 4 m environ)
         const np = Math.max(1, Math.round(Lm / 4));
         for (let m = 0; m < np; m++) {
@@ -459,17 +451,15 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
         if (zref - base > 0.02) quad(murNu, p0, p1, base, base, zref, zref, [uvm(0, base), uvm(1, base), uvm(1, zref), uvm(0, zref)], soubassement);
         // modules de façade : nombre entier, fenêtres centrées, porte au milieu du rez-de-chaussée de l'entrée
         const n = Math.max(1, Math.round(Lm / 3.6));
-        for (let e = 0; e < nE; e++) for (let m = 0; m < n; m++) {
-          const S = e === 0 && i === entree ? (m === Math.floor(n / 2) ? murPorte : murVitrine || murFen) : murFen;
-          const za = zref + e * ETAGE, zb = za + ETAGE;
-          quad(S, pt(m / n), pt((m + 1) / n), za, za, zb, zb, [[0, 0], [1, 0], [1, 1], [0, 1]], teinteMur);
-        }
+        const bande = (S, m1, m2, e1, e2) => { if (m2 > m1 && e2 > e1) quad(S, pt(m1 / n), pt(m2 / n), zref + e1 * ETAGE, zref + e1 * ETAGE, zref + e2 * ETAGE, zref + e2 * ETAGE, [[0, 0], [m2 - m1, 0], [m2 - m1, e2 - e1], [0, e2 - e1]], teinteMur); };
+        if (i === entree) {
+          const m = Math.floor(n / 2), S = murVitrine || murFen;
+          bande(murPorte, m, m + 1, 0, 1); bande(S, 0, m, 0, 1); bande(S, m + 1, n, 0, 1); bande(murFen, 0, n, 1, nE);
+        } else bande(murFen, 0, n, 0, nE);
       }
       // reste du mur jusqu'au toit (pignons compris), recoupé aux cassures du toit
-      for (let m = 0; m < ts.length - 1; m++) {
-        const t1 = ts[m], t2 = ts[m + 1];
-        if (t2 - t1 < 1e-5) continue;
-        const q1 = pt(t1), q2 = pt(t2), z1 = hauts[m], z2 = hauts[m + 1];
+      for (const { t1, t2, z1, z2 } of segs) {
+        const q1 = pt(t1), q2 = pt(t2);
         const bas = nE > 0 ? zw : base;
         if (Math.max(z1, z2) - bas < 0.01) continue;
         const b1 = Math.min(bas, z1), b2 = Math.min(bas, z2);
@@ -593,61 +583,78 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
     }
 
 
-    for (const q of R) {
-      const [cx, cy, a, L, W, typ] = q, ca = Math.cos(a), sa = Math.sin(a), [s0, s1, t0, t1] = etendue(q);
-      const cv = q[8] || 0;
-      const P = (s, t) => { const x = cx + s * ca - t * sa, y = cy + s * sa + t * ca; return [x, y, zRect(q, x, y)]; };
-      let pans;
-      if (typ === DEUX) pans = [[P(s0, 0), P(s1, 0), P(s1, t1), P(s0, t1)], [P(s0, t0), P(s1, t0), P(s1, 0), P(s0, 0)]];
-      else if (typ === QUATRE) {
-        const d = Math.max(L / 2 - W / 2, 0);
-        pans = [[P(s0, t1), P(-d, 0), P(d, 0), P(s1, t1)], [P(s0, t0), P(s1, t0), P(d, 0), P(-d, 0)],
-                [P(s1, t0), P(s1, t1), P(d, 0)], [P(s0, t1), P(s0, t0), P(-d, 0)]];
-      } else pans = [[P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)]];
-      for (const pts of pans) pan(T, pts.filter((p, k) => k === 0 || Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1]) > 1e-3), teinteToit);
-      // tuiles faîtières : faîtage (deux et quatre pans) et arêtiers (quatre pans)
-      if (typ === DEUX || typ === QUATRE) {
-        const d = typ === QUATRE ? Math.max(L / 2 - W / 2, 0) : 0;
-        const aretes = [typ === QUATRE ? [[-d, 0], [d, 0]] : [[s0, 0], [s1, 0]]];
-        if (typ === QUATRE) for (const sx of [-1, 1]) for (const sy of [-1, 1]) aretes.push([[sx * d, 0], [sx > 0 ? s1 : s0, sy > 0 ? t1 : t0]]);
-        const faitiere = teinteToit.clone().multiplyScalar(0.8);
-        for (const [[s1, t1], [s2, t2]] of aretes) {
-          if (Math.hypot(s2 - s1, t2 - t1) < 0.05) continue;
-          const A = P(s1, t1), B = P(s2, t2);
-          const ex = (B[1] - A[1]), ey = -(B[0] - A[0]), el = Math.hypot(ex, ey) || 1, k = 0.14 / el;
-          const lg = Math.hypot(B[0] - A[0], B[1] - A[1]) / 2;
-          for (const sg of [1, -1]) {
-            const ax = A[0] + sg * ex * k, ay = A[1] + sg * ey * k, bx = B[0] + sg * ex * k, by = B[1] + sg * ey * k;
-            tri(T, [[A[0], A[1], A[2] + 0.11], [B[0], B[1], B[2] + 0.11], [bx, by, B[2] - 0.02]], [[0.5, 0], [0.5, lg], [0.6, lg]], faitiere);
-            tri(T, [[A[0], A[1], A[2] + 0.11], [bx, by, B[2] - 0.02], [ax, ay, A[2] - 0.02]], [[0.5, 0], [0.6, lg], [0.6, 0]], faitiere);
-          }
-        }
-      }
-      // rive : bandeau sous le bord du toit (épaisseur visible)
-      if (typ !== PLAT) {
-        const bord = [[s0, t0], [s1, t0], [s1, 0], [s1, t1], [s0, t1], [s0, 0]];
-        const adosse = [8, 1, 1, 4, 2, 2];          // côté de chaque segment de bordure
-        for (let k = 0; k < bord.length; k++) {
-          if (cv & adosse[k]) continue;             // mur mitoyen : ni débord ni rive
-          const A = P(...bord[k]), B = P(...bord[(k + 1) % bord.length]);
-          tri(Rv, [A, B, [B[0], B[1], B[2] - RIVE]], [[0, 0], [1, 0], [1, 0.1]], rive);
-          tri(Rv, [A, [B[0], B[1], B[2] - RIVE], [A[0], A[1], A[2] - RIVE]], [[0, 0], [1, 0.1], [0, 0.1]], rive);
-        }
-      }
+    // pans : morceaux exacts de l'emprise ; décrochements entre toits de hauteurs différentes : paroi
+    for (const f of TF.faces) pan(T, f.p, teinteToit);
+    for (const [p, q, bas] of TF.marches) {
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) / MODULE;
+      quad(murNu, p, q, bas, bas, p[2], q[2], [[0, (bas - zref) / ETAGE], [l, (bas - zref) / ETAGE], [l, (q[2] - zref) / ETAGE], [0, (p[2] - zref) / ETAGE]], teinteMur);
     }
-    // toits plats des recoins non couverts
-    for (const pl of M.pl || []) {
-      const tris = THREE.ShapeUtils.triangulateShape(pl.map(([x, y]) => new THREE.Vector2(x, y)), []);
-      for (const t of tris) {
-        const pts = t.map((k) => [pl[k][0], pl[k][1], M.e]);
-        tri(T, pts.reverse(), pts.map((p) => [p[0] / 2, p[1] / 2]), teinteToit);
+    const TD = seauDetail(tm in textures() ? tm : "tuile", r[0][0], r[0][1]), RD = seauDetail("beton", r[0][0], r[0][1]);
+    // débord : le pan se prolonge au-delà du mur, avec sa rive et son dessous ; angles en onglet, rien sur un mur mitoyen
+    const N = r.length, nor = [], dbd = [];
+    for (let i = 0; i < N; i++) {
+      const [xa, ya] = r[i], [xb, yb] = r[(i + 1) % N], l = Math.hypot(xb - xa, yb - ya) || 1, nx = (yb - ya) / l, ny = -(xb - xa) / l;
+      nor.push([nx, ny]);
+      let pris = 0; for (const t of [0.15, 0.5, 0.85]) if (bati(xa + t * (xb - xa) + nx * 0.45, ya + t * (yb - ya) + ny * 0.45)) pris++;
+      dbd.push(pris >= 2 || !TF.bords[i].length ? 0 : TF.bords[i].every((s) => s.f.Q.typ === PLAT) ? 0 : DEBORD);
+    }
+    const onglet = (i, cote) => {                      // déplacement du sommet i, vu du côté i (cote = 1) ou i - 1 (cote = 0)
+      const p = (i + N - 1) % N, [ax, ay] = nor[p], [bx, by] = nor[i], d1 = dbd[p], d2 = dbd[i], det = ax * by - ay * bx;
+      if (Math.abs(det) > 0.3) { const v = [(d1 * by - d2 * ay) / det, (d2 * ax - d1 * bx) / det]; if (Math.hypot(...v) < 1.2) return v; }
+      return cote ? [bx * d2, by * d2] : [ax * d1, ay * d1];
+    };
+    const Z2 = [[0, 0], [1, 0], [1, 0.1], [0, 0.1]];
+    for (let i = 0; i < N; i++) {
+      const d = dbd[i]; if (!d) continue;
+      const [xa, ya] = r[i], j = (i + 1) % N, [xb, yb] = r[j], [nx, ny] = nor[i], v0 = onglet(i, 1), v1 = onglet(j, 0), S = TF.bords[i];
+      S.forEach((s, k) => {
+        const p = [xa + s.t1 * (xb - xa), ya + s.t1 * (yb - ya), s.z1], q = [xa + s.t2 * (xb - xa), ya + s.t2 * (yb - ya), s.z2], pl = s.f.pl;
+        const u = s.t1 < 1e-3 ? v0 : [nx * d, ny * d], w = s.t2 > 1 - 1e-3 ? v1 : [nx * d, ny * d];
+        const P = [p[0] + u[0], p[1] + u[1]], R2 = [q[0] + w[0], q[1] + w[1]]; P.push(pl[0] * P[0] + pl[1] * P[1] + pl[2]); R2.push(pl[0] * R2[0] + pl[1] * R2[1] + pl[2]);
+        pan(TD, [p, P, R2, q], teinteToit);
+        quad(RD, P, R2, P[2] - RIVE, R2[2] - RIVE, P[2], R2[2], Z2, rive);                                                   // rive
+        if (Q.rang > 0) {
+        tri(RD, [[p[0], p[1], p[2] - RIVE], [q[0], q[1], q[2] - RIVE], [R2[0], R2[1], R2[2] - RIVE]], [Z2[0], Z2[1], Z2[2]], rive);      // dessous
+        tri(RD, [[p[0], p[1], p[2] - RIVE], [R2[0], R2[1], R2[2] - RIVE], [P[0], P[1], P[2] - RIVE]], [Z2[0], Z2[2], Z2[3]], rive);
+        }
+        const av = S[k - 1], ap = S[k + 1];
+        if (av ? Math.abs(av.z2 - s.z1) > 0.03 : !dbd[(i + N - 1) % N]) quad(RD, p, P, p[2] - RIVE, P[2] - RIVE, p[2], P[2], Z2, rive);      // bouts
+        if (ap ? Math.abs(ap.z1 - s.z2) > 0.03 : !dbd[j]) quad(RD, R2, q, R2[2] - RIVE, q[2] - RIVE, R2[2], q[2], Z2, rive);
+      });
+    }
+    // tuiles faîtières : seulement là où l'arête est vraiment en haut du toit
+    const faitiere = teinteToit.clone().multiplyScalar(0.8);
+    for (const q of R) {
+      const [cx, cy, a, L, W, typ] = q; if (typ !== DEUX && typ !== QUATRE) continue;
+      const ca = Math.cos(a), sa = Math.sin(a), d = typ === QUATRE ? Math.max(L / 2 - W / 2, 0) : L / 2;
+      const P = (s, t) => { const x = cx + s * ca - t * sa, y = cy + s * sa + t * ca; return [x, y, zRect(q, x, y)]; };
+      const lignes = [[[-d, 0], [d, 0]]];
+      if (typ === QUATRE) for (const sx of [-1, 1]) for (const sy of [-1, 1]) lignes.push([[sx * d, 0], [(sx * L) / 2, (sy * W) / 2]]);
+      for (const [[s1, t1], [s2, t2]] of lignes) {
+        const lg = Math.hypot(s2 - s1, t2 - t1); if (lg < 0.3) continue;
+        const m = Math.max(2, Math.ceil(lg / 0.6)), vu = (k) => { const f = Math.min(Math.max(k / m, 0.01), 0.99), p = P(s1 + f * (s2 - s1), t1 + f * (t2 - t1)); return dansPoly(r, p[0], p[1]) && zToit(p[0], p[1]) < p[2] + 0.05; };
+        for (let k = 0; k <= m; k++) {
+          if (!vu(k)) continue;
+          let f = k; while (f < m && vu(f + 1)) f++;
+          if (f > k) {
+            const A = P(s1 + (k / m) * (s2 - s1), t1 + (k / m) * (t2 - t1)), B = P(s1 + (f / m) * (s2 - s1), t1 + (f / m) * (t2 - t1));
+            const ex = B[1] - A[1], ey = -(B[0] - A[0]), el = Math.hypot(ex, ey) || 1, g = 0.14 / el, l2 = el / 2;
+            for (const sg of [1, -1]) {
+              const ax = A[0] + sg * ex * g, ay = A[1] + sg * ey * g, bx = B[0] + sg * ex * g, by = B[1] + sg * ey * g;
+              tri(TD, [[A[0], A[1], A[2] + 0.11], [B[0], B[1], B[2] + 0.11], [bx, by, B[2] - 0.08]], [[0.5, 0], [0.5, l2], [0.6, l2]], faitiere);
+              tri(TD, [[A[0], A[1], A[2] + 0.11], [bx, by, B[2] - 0.08], [ax, ay, A[2] - 0.08]], [[0.5, 0], [0.6, l2], [0.6, 0]], faitiere);
+            }
+          }
+          k = f;
+        }
       }
     }
     // cheminée sur le faîtage du premier rectangle
     if (M.ch && R.length) {
       const q = R[0], [cx, cy, a, L] = q, ca = Math.cos(a), sa = Math.sin(a);
-      const s = (h % 2 ? 1 : -1) * L * 0.28, x = cx + s * ca, y = cy + s * sa;
-      const zt = zRect(q, x, y), c = 0.32, bas = zt - 0.6, haut = zt + 1.0;
+      let s = (h % 2 ? 1 : -1) * L * 0.28; if (!dansPoly(r, cx + s * ca, cy + s * sa)) s = 0;
+      const x = cx + s * ca, y = cy + s * sa;
+      const zt = zToit(x, y), c = 0.32, bas = zt - 0.6, haut = zt + 1.0;
       const coins = [[-c, -c], [c, -c], [c, c], [-c, c]].map(([u, v]) => [x + u * ca - v * sa, y + u * sa + v * ca]);
       const S = seau(M.m === "brique" ? "brique" : "enduit");
       for (let k = 0; k < 4; k++) {
@@ -674,16 +681,24 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
     m.userData.arete = [(i + 0.5) * 200, g.boundingSphere.center.y, -(j + 0.5) * 200];
     groupe.add(m);
   }
-  for (const [nom, d] of seaux) {
+  for (const [cle, d] of [...seaux, ...details]) {
     if (!d.p.length) continue;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(d.p, 3));
-    g.setAttribute("uv", new THREE.Float32BufferAttribute(d.uv, 2));
-    g.setAttribute("color", new THREE.Float32BufferAttribute(d.c, 3));
-    g.computeVertexNormals();
+    yield;
+    const fin = cle.includes("|"), nom = fin ? cle.split("|")[1] : cle, g = new THREE.BufferGeometry();
+    // normales : une par triangle, sans passer par computeVertexNormals
+    const P = d.p.a, n = d.p.n, N = new Int8Array(n);
+    for (let i = 0; i < n; i += 9) {
+      const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2];
+      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, l = 127 / (Math.sqrt(x * x + y * y + z * z) || 1);
+      N[i] = N[i + 3] = N[i + 6] = Math.round(x * l); N[i + 1] = N[i + 4] = N[i + 7] = Math.round(y * l); N[i + 2] = N[i + 5] = N[i + 8] = Math.round(z * l);
+    }
+    const C = new Uint8Array(d.c.n); for (let i = 0; i < C.length; i++) C[i] = Math.min(255, d.c.a[i] * 255 + 0.5);
+    g.setAttribute("position", d.p.attribut(3)); g.setAttribute("uv", d.uv.attribut(2));
+    g.setAttribute("normal", new THREE.BufferAttribute(N, 3, true)); g.setAttribute("color", new THREE.BufferAttribute(C, 3, true));
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, materiau(nom));
     m.castShadow = true; m.receiveShadow = true;
+    if (fin) { const [i, j] = cle.split("|")[0].split(",").map(Number); m.visible = false; m.userData.arete = [(i + 0.5) * 200, g.boundingSphere.center.y, -(j + 0.5) * 200, VUE_DETAIL]; }
     groupe.add(m);
   }
   return { groupe, collisions };

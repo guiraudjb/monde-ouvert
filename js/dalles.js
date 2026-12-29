@@ -3,12 +3,12 @@
 //   niveau 1 (jusqu'à RAYON_LOIN dalles)     : sol 16 m, photo 256 px
 // Repère du jeu : x = est, y = nord (m, origine = origine_lambert93 de monde.json) ; Three : (x, altitude, -y).
 import * as THREE from "../vendor/three.module.min.js";
-import { BLOC, matiere, suivre, oublier } from "./rendu.js";
+import { BLOC, Q, matiere, suivre, oublier } from "./rendu.js";
 import { ajouterDetail, masqueRoutes, masqueEau, construireBatiments, construireArbres, construirePonts } from "./monde.js";
 import { construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
 import { construireTrottoirs } from "./bourg.js";
-import { construireRoutes } from "./routes.js";
+import { construireRoutes, reliefChaussee, defautsChaussee, creuxChaussee } from "./routes.js";
 import { construireSignalisation } from "./signalisation.js";
 import { construireEauDalle } from "./eau.js";
 import { Mer } from "./mer.js";
@@ -21,8 +21,16 @@ const TOITS_LIDAR = new URLSearchParams(location.search).has("lidar");
 // La photo aérienne contient déjà de la lumière : ramenée à un albédo plausible (herbe ~0,1, chemin clair ~0,4)
 const SOL = new THREE.Color(0.66, 0.62, 0.50);
 const N = 251, PAS = 4, CASE = 25;
-export const RAYON_LOIN = 5;
+export const RAYON_LOIN = Q.loin || 5;
 
+// photo réduite pour les appareils à petite mémoire (télévisions) : quatre fois moins de place que l'original
+function reduire(tex) {
+  const n = Q.photo, im = tex.image;
+  if (!n || im.width <= n) return tex;
+  const c = document.createElement("canvas"); c.width = c.height = n;
+  c.getContext("2d").drawImage(im, 0, 0, n, n); tex.image = c; tex.needsUpdate = true;
+  return tex;
+}
 function teintes(image) {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0, 128, 128);
@@ -120,11 +128,13 @@ export class Dalles {
     const l = this.chaussees.get(Math.floor(x / CASE) + "," + Math.floor(y / CASE));
     if (!l) return NaN;
     let z = NaN;
-    for (const [ax, ay, az, bx, by, bz, demi, , type] of l) {
+    for (const [ax, ay, az, bx, by, bz, demi, , type, s0, lg, LT, m, D] of l) {
       const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
-      if (Math.hypot(x - ax - t * dx, y - ay - t * dy) > demi) continue;
-      const zr = az + t * (bz - az);
+      const lat = Math.hypot(x - ax - t * dx, y - ay - t * dy);
+      if (lat > demi) continue;
+      let zr = az + t * (bz - az);
+      if (type === "goudron") { const s = s0 + t * lg; zr += reliefChaussee(x, y, lat / demi, demi, Math.min(s, LT - s), m); if (D) zr -= creuxChaussee(D, x, y); }
       if (!(zr <= z)) { z = zr; this.revetement = type; }
     }
     return z;
@@ -303,17 +313,47 @@ export class Dalles {
       if (this.enVol >= 4) break;
       this.charger(d);
     }
-    // une construction par image
+    // Constructions par tranches : quelques millisecondes par image, davantage tant que le joueur attend.
+    // Une dalle lointaine (relief et photo) est faite d'un coup, une par image au plus : l'horizon n'attend pas les villes.
     if (this.file.length) {
       this.file.sort((p, q) => p.dist - q.dist);
-      const d = this.file.shift();
-      d.construire();
+      const l = this.file.findIndex((d) => !d.parTranches);
+      if (l >= 0 && !(this.chantier && this.patient)) this.file.splice(l, 1)[0].construire();
     }
+    // Images longues = carte graphique à la peine, processeur disponible pendant ce temps : on lui donne un tiers de l'image.
+    const t = performance.now(), dt = Math.min(t - (this.tMaj || t), 120); this.tMaj = t;
+    this.rythme = (this.rythme || 16) * 0.8 + dt * 0.2;
+    this.avancer(this.patient ? 60 : Math.max(Q.rang ? 4 : 6, Math.min(26, this.rythme * 0.33)));
+    this.pomper();
     this.stats.niveau0 = 0; this.stats.niveau1 = 0;
     for (const d of this.d.values()) {
       if (d.niveau === 0) this.stats.niveau0++;
       else if (d.niveau === 1) this.stats.niveau1++;
     }
+  }
+
+  // avance le chantier en cours pendant ms millisecondes ; faux s'il n'y a rien à faire
+  avancer(ms) {
+    const fin = performance.now() + ms;
+    while (performance.now() < fin) {
+      if (!this.chantier) {
+        const d = this.file.find((q) => q.parTranches);
+        if (!d) break;
+        this.chantier = { d, it: d.construire() };                  // la dalle reste dans la file jusqu'à la fin
+      }
+      const { d, it } = this.chantier;
+      let r;
+      try { r = it.next(); } catch (e) { console.warn("dalle", d.k, e); r = { done: true }; setTimeout(() => { d.charge = false; }, 3000); }
+      if (r.done) { this.file = this.file.filter((q) => q !== d); this.chantier = null; break; }
+      if (r.value === "attendre") break;                             // matériaux en cours de compilation
+    }
+    return !!this.chantier || this.file.some((q) => q.parTranches);
+  }
+  // Pendant que la carte graphique dessine, le processeur est libre : le navigateur nous prête ce temps entre deux images.
+  pomper() {
+    if (this.pompe || !globalThis.requestIdleCallback || !(this.chantier || this.file.length)) return;
+    this.pompe = true;
+    requestIdleCallback((r) => { this.pompe = false; if (r.timeRemaining() > 2 && this.avancer(Math.min(r.timeRemaining() - 1, 14))) this.pomper(); }, { timeout: 1000 });
   }
 
   // groupes aux matrices figées (origine.js)
@@ -378,11 +418,12 @@ export class Dalles {
       const niveau = d.voulu;
       if (niveau === 1) {
         const tex = await this.loader.loadAsync(photoDalle(d.k, true));
+        d.parTranches = false;
         d.construire = () => this.construire1(d, tex, niveau);
       } else {
         await this.secteurs.pourDalle(d.k);     // eau, ponts et options du secteur
         const [ortho, json, maisons, arbres, routes, campagne] = await Promise.all([
-          this.loader.loadAsync(photoDalle(d.k)),
+          this.loader.loadAsync(photoDalle(d.k)).then(reduire),
           jsonDalle(d.k, "dalle.json"),
           TOITS_LIDAR ? null : jsonDalle(d.k, "maisons.json").catch(() => null),
           lireDalle(d.k, "arbres.bin"),
@@ -396,6 +437,7 @@ export class Dalles {
           ? await jsonDalle(d.k, "bourg.json").catch(() => null) : null;
         const signal = this.signalisation.has(d.k)
           ? await jsonDalle(d.k, "signalisation.json").catch(() => null) : null;
+        d.parTranches = true;
         d.construire = () => this.construire0(d, ortho, json, toits, new Float32Array(arbres), maisons, routes, campagne, remarq, bourg, signal);
       }
       if (!d.liberee) this.file.push(d);
@@ -534,27 +576,30 @@ export class Dalles {
     d.niveau = niveau;
   }
 
-  construire0(d, ortho, json, toits, arbres, maisons = null, routes = null, campagne = null, remarq = null, bourg = null, signal = null) {
-    d.charge = false;
-    if (d.liberee) { ortho.dispose(); return; }
+  *construire0(d, ortho, json, toits, arbres, maisons = null, routes = null, campagne = null, remarq = null, bourg = null, signal = null) {
+    if (d.liberee || d.voulu !== 0) { d.charge = false; ortho.dispose(); return; }
     ortho.colorSpace = THREE.SRGBColorSpace;
     ortho.anisotropy = this.aniso;
     const groupe = new THREE.Group();
     groupe.position.set(d.o[0], 0, -d.o[1]);
     // sol + routes peintes
     const masque = masqueRoutes(json.rues, d.o, 1024);
+    yield;
     const hydro = this.hydro && this.hydro.get(d.k);
     const eau = masqueEau(hydro, d.o, 512);
     if (d.mer) d.teintes = teintes(ortho.image);
     const matSol = matiere({ map: ortho, rug: 0.97, color: SOL }), liste = [];
     matSol.userData.dalle = true;
+    yield;
     const fosses = masqueFosses(campagne, d.o, 1024, remarq && remarq.pl);
     ajouterDetail(matSol, masque, eau, fosses);
+    yield;
     this.solBlocs(d, matSol, groupe, liste);
     // bâtiments
     const terrain = { hauteur: (x, y) => { const z = this.hauteur(x, y); return Number.isNaN(z) ? 0 : z; }, zmin: 0 };
+    yield;
     const { groupe: bats, collisions } = maisons
-      ? construireMaisons(json.bat, maisons, terrain, d.o, json.rues, new Set((remarq && remarq.ha) || []))
+      ? yield* construireMaisons(json.bat, maisons, terrain, d.o, json.rues, new Set((remarq && remarq.ha) || []))
       : construireBatiments(json.bat, terrain, ortho, toits, d.o, json.zt);
     if (!maisons) bats.traverse((o) => { if (o.material) o.material.userData.dalle = true; });
     groupe.add(bats);
@@ -575,7 +620,9 @@ export class Dalles {
           d.grille.get(k).push(b);
         }
     };
+    yield;
     collisions.forEach(obstacle);
+    yield;
     // arbres
     // pas de tronc dans l'eau : on écarte les arbres dont le pied tombe dans le masque d'eau
     if (hydro && (hydro.surfaces.length || hydro.cours.length)) {
@@ -619,7 +666,8 @@ export class Dalles {
       }
       arbres = new Float32Array(garde);
     }
-    const ab = construireArbres(arbres, terrain, d.o, liste);
+    yield;
+    const ab = yield* construireArbres(arbres, terrain, d.o, liste);
     // index des troncs (collisions) : rayon au pied comme le tronc dessiné (0,2 m x (1 + h/15))
     d.arbresGrille = new Map();
     for (let k = 0; k < arbres.length; k += 3) {
@@ -631,22 +679,32 @@ export class Dalles {
     }
     ab.traverse((o) => { if (o.geometry) o.geometry.userData.partage = true; });
     groupe.add(ab);
+    yield;
     // eau : lacs, rivières, ruisseaux (nappe animée)
-    const E = construireEauDalle(d, hydro, eau, masque, N, PAS);
+    const E = construireEauDalle(d, hydro, eau, masque, N, PAS, this.mer);
     groupe.add(E.groupe);
     d.masques = { eau: eau.image.getContext("2d"), routes: masque.image.getContext("2d"), T: eau.image.width, TR: masque.image.width, fosses: fosses.image };
+    yield;
     // campagne : cultures, vignes, bottes, fossés
-    groupe.add(construireCampagne(campagne, terrain, d.o, liste));
+    groupe.add(yield* construireCampagne(campagne, terrain, d.o, liste));
+    yield;
     // voies : rubans lisses (matériaux partagés)
     if (routes) {
-      groupe.add(construireRoutes(routes, d.o));
+      groupe.add(yield* construireRoutes(routes, d.o));
       // index des rubans : on roule sur la chaussée dessinée, pas sur la grille du sol
       d.cellsChaussee = new Set();
+      yield;
+      let nr = 0;
       for (const r of routes) {
+        if (++nr % 25 === 0) yield;
         const demi = r.w / 2, dz = 0.03 + (r.r || 0) * 0.01;
+        let LT = 0, s0 = 0; for (let k = 1; k < r.p.length; k++) LT += Math.hypot(r.p[k][0] - r.p[k - 1][0], r.p[k][1] - r.p[k - 1][1]);
+        const trous = defautsChaussee(r).filter((q) => q[3]);
         for (let k = 0; k < r.p.length - 1; k++) {
-          const [ax, ay, az] = r.p[k], [bx, by, bz] = r.p[k + 1];
-          const seg = [ax, ay, az + dz, bx, by, bz + dz, demi, d.k, r.t === "chemin" ? "gravier" : r.t];
+          const [ax, ay, az] = r.p[k], [bx, by, bz] = r.p[k + 1], lg = Math.hypot(bx - ax, by - ay);
+          const D = trous.filter((q) => { const t = Math.max(0, Math.min(1, ((q[0] - ax) * (bx - ax) + (q[1] - ay) * (by - ay)) / (lg * lg || 1))); return Math.hypot(q[0] - ax - t * (bx - ax), q[1] - ay - t * (by - ay)) < demi + 0.5; });
+          const seg = [ax, ay, az + dz, bx, by, bz + dz, demi, d.k, r.t === "chemin" ? "gravier" : r.t, s0, lg, LT, r.m, D.length ? D : null];
+          s0 += lg;
           for (let i = Math.floor((Math.min(ax, bx) - demi) / CASE); i <= Math.floor((Math.max(ax, bx) + demi) / CASE); i++)
             for (let j = Math.floor((Math.min(ay, by) - demi) / CASE); j <= Math.floor((Math.max(ay, by) + demi) / CASE); j++) {
               const c = i + "," + j;
@@ -657,6 +715,7 @@ export class Dalles {
         }
       }
     }
+    yield;
     // panneaux, marques au sol, glissières, barrières
     let texSignal = null;
     if (signal) {
@@ -677,12 +736,23 @@ export class Dalles {
     }
     // ponts
     if (hydro && hydro.pontsConstruits.length) {
-      const pts = construirePonts(hydro.pontsConstruits, d.o, { vieux: [...this.vieux.values()].flat(), sol: (x, y) => this.hauteur(x, y), chaussee: (x, y) => this.chaussee(x, y) });
+      const pts = yield* construirePonts(hydro.pontsConstruits, d.o, { vieux: [...this.vieux.values()].flat(), sol: (x, y) => this.hauteur(x, y), chaussee: (x, y) => this.chaussee(x, y) });
       groupe.add(pts);
     }
+    // textures envoyées une à une, matériaux compilés en arrière-plan : la dalle n'apparaît qu'une fois prête, sans à-coup
+    const textures = [ortho, masque, eau, fosses, ...E.textures]; if (texSignal) textures.push(texSignal);
+    if (this.rendu) {
+      for (const x of textures) { yield; this.rendu.initTexture(x); }
+      yield;
+      let pret = false;
+      this.rendu.compileAsync(groupe, this.camera, this.scene).catch(() => {}).then(() => { pret = true; });
+      for (const t0 = performance.now(); !pret && performance.now() - t0 < 15000;) yield "attendre";
+    }
+    d.charge = false;
+    if (d.liberee || d.voulu !== 0) { d.groupe0 = groupe; d.textures0 = textures; this.vider0(d); return; }      // le joueur est reparti entre-temps
     this.vider0(d);
     d.groupe0 = groupe;
-    for (const o of bats.children) if (o.userData.arete) liste.push({ o, x: d.o[0] + o.userData.arete[0], y: o.userData.arete[1], z: -d.o[1] + o.userData.arete[2], min: 0, max: 60 });
+    for (const o of bats.children) if (o.userData.arete) liste.push({ o, x: d.o[0] + o.userData.arete[0], y: o.userData.arete[1], z: -d.o[1] + o.userData.arete[2], min: 0, max: o.userData.arete[3] || 60 });
     d.suivi = suivre(liste);
     d.herbe = null;
     d.textures0 = [ortho, masque, eau, fosses, ...E.textures];

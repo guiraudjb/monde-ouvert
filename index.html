@@ -20,7 +20,27 @@
   #barres span { display: inline-block; width: 58px; }
   #vie-g { background: #c9d2dc !important; }
   #vie-e { background: #6fa8d8 !important; }
-  #viseur.lunette { width: 88vh; height: 88vh; margin: -44vh; border-radius: 50%; background: linear-gradient(#111, #111) 50% 50% / 1px 100% no-repeat, linear-gradient(#111, #111) 50% 50% / 100% 1px no-repeat; border: 2px solid #000; box-shadow: 0 0 0 100vmax #000; box-sizing: border-box; }
+  #viseur.cache { opacity: 0; }
+  #viseur.lunette { width: 90vh; height: 90vh; margin: -45vh; border-radius: 50%; border: 0; box-shadow: 0 0 0 200vmax #050607, inset 0 0 9vh 2vh #000c, inset 0 0 0 .5vh #0a0b0d; background:
+    radial-gradient(circle, #ff3a24 0 .22vh, transparent .3vh), linear-gradient(#0b0c0e, #0b0c0e) 50% 50% / 1.5px 26% no-repeat, linear-gradient(#0b0c0e, #0b0c0e) 50% 50% / 26% 1.5px no-repeat,
+    linear-gradient(#0b0c0e, #0b0c0e) 0 50% / 37% .55vh no-repeat, linear-gradient(#0b0c0e, #0b0c0e) 100% 50% / 37% .55vh no-repeat, linear-gradient(#0b0c0e, #0b0c0e) 50% 100% / .55vh 37% no-repeat,
+    repeating-linear-gradient(90deg, #0b0c0e 0 1.5px, transparent 1.5px 3.25vh) 50% 50% / 26vh 1.1vh no-repeat, repeating-linear-gradient(#0b0c0e 0 1.5px, transparent 1.5px 3.25vh) 50% 50% / 1.1vh 26vh no-repeat, radial-gradient(circle at 34% 26%, #bcd8ff1c, transparent 45%); }
+  #reticule { position: fixed; left: 50%; top: 50%; pointer-events: none; --g: 8px; --o: 0; }
+  #reticule i { position: absolute; background: #fff; box-shadow: 0 0 2px #000, 0 0 1px #000; opacity: var(--o); width: 2px; height: 9px; margin: -4.5px -1px; transition: transform .05s linear; }
+  #reticule i:nth-child(1) { transform: translateY(calc(-1 * var(--g) - 5px)); } #reticule i:nth-child(2) { transform: translateY(calc(var(--g) + 5px)); }
+  #reticule i:nth-child(3) { transform: translateX(calc(-1 * var(--g) - 5px)) rotate(90deg); } #reticule i:nth-child(4) { transform: translateX(calc(var(--g) + 5px)) rotate(90deg); }
+  #reticule b { position: absolute; width: 2px; height: 2px; margin: -1px; background: #fff; box-shadow: 0 0 2px #000; opacity: var(--o); }
+  #reticule svg { position: absolute; width: 40px; height: 40px; transform: translate(-50%, -50%); fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; opacity: 0; filter: drop-shadow(0 0 1px #000); }
+  #reticule span { display: none; position: absolute; left: 15vh; top: 6vh; font: 600 2vh monospace; color: #ff5a40; white-space: nowrap; } #reticule.lunette span { display: block; }
+  #viseur.canon { width: 26px; height: 26px; margin: -14px; background: none; border: 2px solid #ffd75a; box-shadow: 0 0 3px #000, inset 0 0 3px #000; }
+  #reticule.tourelle span { display: block; left: 26px; top: 14px; font-size: 15px; text-shadow: 0 0 3px #000; }
+  #militaire { position: fixed; left: 50%; top: 50%; pointer-events: none; z-index: 4; }
+  #militaire b { position: absolute; left: 0; top: -39vh; transform: translateX(-50%); white-space: nowrap; font: 700 20px system-ui; letter-spacing: .06em; color: #ff5a40; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+  #militaire i { position: absolute; display: none; } #militaire i.vu { display: block; }
+  #militaire u { position: absolute; left: -13px; top: -19vh; width: 0; height: 0; border: 13px solid transparent; border-bottom: 20px solid #ffbe3c; border-top: 0; filter: drop-shadow(0 0 2px #000); } #militaire i.grave u { border-bottom-color: #ff3a24; }
+  body.tele #militaire b { font-size: 32px; }
+  body:not(.enligne) .si-ligne { display: none; }
+  body.tele #reticule i { width: 3px; height: 14px; margin: -7px -1.5px; }
   #viseur.arme { width: 18px; height: 18px; margin: -10px; background: radial-gradient(circle, #ff6a4a 0 2px, transparent 2.5px); border: 1px solid #fffa; }
   #ips { font-size: 12px; opacity: .7; margin-top: 2px; }
   #carnet { top: 12px; right: 12px; width: 290px; max-height: 52vh; overflow: auto; font-size: 13px; }
@@ -48,6 +68,23 @@
   kbd { background: #34414d; border-radius: 4px; padding: 1px 6px; font-size: 13px; }
   #grande { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
   #source { position: fixed; left: 12px; bottom: 8px; font-size: 11px; opacity: .75; }
+  .manette, body.tele .clavier { display: none; }
+  body.tele .manette { display: block; }
+  #codes { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, 94vw); max-height: 90vh; overflow: auto; font-size: 14px; z-index: 25; background: rgba(18, 24, 30, .95); }
+  #codes h3 { margin: 4px 0 10px; } #codes .grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } #codes .choix { padding: 6px 10px; border-radius: 6px; cursor: pointer; background: #ffffff0d; }
+  #codes .ici { background: #2f6f8f; } #codes .actif b { color: #8be36f; } #codes i { float: right; font-style: normal; color: #ffd75a; letter-spacing: .15em; } #codes .code { color: #ffd75a; } #codes small { display: block; opacity: .75; margin-top: 10px; }
+  body.tele #codes { width: 1500px; font-size: 21px; }
+  #enligne { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 86vh; overflow: auto; font-size: 17px; z-index: 25; background: rgba(18, 24, 30, .94); }
+  #enligne h3 { margin: 4px 0 10px; } #enligne .titre { color: #ffe6a8; padding: 4px 10px 10px; } #enligne small { opacity: .75; display: block; margin-top: 10px; }
+  #enligne .choix { padding: 8px 10px; border-radius: 6px; cursor: pointer; } #enligne .choix.ici { background: #2f6f8f; } #enligne .code { font-family: monospace; font-size: 1.25em; letter-spacing: .1em; } #enligne .code.ici { background: #ffd75a; color: #111; }
+  body.tele #enligne { font-size: 26px; width: 900px; }
+  #manette { left: 50%; top: 30%; transform: translateX(-50%); font-size: 24px; text-align: center; line-height: 1.6; z-index: 30; display: none; }
+  /* télévision : lisible à trois mètres, rien de superflu, pas de flou d'arrière-plan (coûteux) */
+  body.tele .panneau { backdrop-filter: none; background: rgba(18, 24, 30, .84); }
+  body.tele #haut, body.tele #mini, body.tele #invite, body.tele #dialogue, body.tele #toast { zoom: 1.45; }
+  body.tele #haut { top: 24px; left: 24px; } body.tele #mini { right: 24px; bottom: 24px; }
+  body.tele #carnet { display: none; }
+  body.tele #aide .boite { max-width: 1100px; font-size: 24px; }
 </style>
 </head>
 <body>
@@ -66,17 +103,25 @@
   bâtiments, routes, places, cimetières et calvaires de la BD TOPO, photo aérienne (IGN), monuments historiques (base Mérimée).
   Départ : plage de Lacanau-Océan.
   Rendez-vous à la mairie de chaque commune et approchez-vous des lieux pour remplir le carnet.</p>
+  <div class="clavier">
   <p><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches : marcher · souris : regarder · <kbd>Maj</kbd> : courir · <kbd>Espace</kbd> : sauter<br>
   <kbd>V</kbd> : voiture de rallye (kit car type 306 Maxi, moto de cross hors piste, Espace = saut), boîte séquentielle 6 rapports (<kbd>Z</kbd> gaz, <kbd>S</kbd> frein, <kbd>Q</kbd>/<kbd>D</kbd> volant,
   <kbd>E</kbd>/<kbd>C</kbd> monter/descendre un rapport, <kbd>B</kbd> boîte auto/manuelle, <kbd>Espace</kbd> frein à main, <kbd>X</kbd> vue, souris : regarder autour ; à l'eau elle devient bateau de course)<br> · <kbd>R</kbd> : avion de chasse (<kbd>Z</kbd>/<kbd>S</kbd> piquer/cabrer, <kbd>Q</kbd>/<kbd>D</kbd> roulis, <kbd>A</kbd>/<kbd>E</kbd> lacet, <kbd>Maj</kbd>/<kbd>Espace</kbd> ou molette : gaz, <kbd>G</kbd> train, <kbd>X</kbd> vue)<br> · <kbd>H</kbd> : hélicoptère (<kbd>Z</kbd>/<kbd>S</kbd> avancer/reculer, <kbd>Q</kbd>/<kbd>D</kbd> pencher, <kbd>A</kbd>/<kbd>E</kbd> pivoter, <kbd>Maj</kbd> monter, <kbd>Espace</kbd> descendre, <kbd>X</kbd> vue)<br> · <kbd>F</kbd> : voler (<kbd>Espace</kbd> monter, <kbd>C</kbd> descendre)<br>
   <kbd>T</kbd> : parler aux habitants et goûter les spécialités du coin (étal près de la mairie) · <kbd>Entrée</kbd> : prendre ou quitter un véhicule croisé (voitures, tracteurs, vélos, bateaux, ULM, montgolfières)<br>
-  <kbd>U</kbd> ou molette au volant : station de radio · Armes, <kbd>1</kbd> à <kbd>9</kbd>, <kbd>0</kbd>, touche suivante, ou molette : poings (arme rangée), batte, pistolet, fusil à pompe, mitraillette, fusil d'assaut, fusil de précision, mitrailleuse rotative, grenades, Molotov, bazooka · clic gauche : tirer · clic droit : viser<br>
+  <kbd>U</kbd> ou molette au volant : station de radio · Armes, <kbd>1</kbd> à <kbd>9</kbd>, <kbd>0</kbd>, touche suivante, ou molette : poings (arme rangée), batte, pistolet, fusil à pompe, mitraillette, fusil d'assaut, fusil de précision, mitrailleuse rotative, grenades, Molotov, bazooka · clic gauche : tirer · clic droit : viser (<kbd>Maj</kbd> retient le souffle à la lunette) · <kbd>X</kbd> : recharger<br>
   Océan : on nage, on parle aux gens de la plage (<kbd>T</kbd>), on prend surf, jet-ski, zodiac ou voilier (<kbd>Entrée</kbd>) · Moto hors piste : <kbd>Espace</kbd> maintenu puis relâché pour les sauts géants<br>
   Croix vertes : pharmacies, à pied, pour se soigner et emporter des trousses (<kbd>G</kbd>) · gilets pare-balles devant les gendarmeries et commissariats, ou laissés par les agents à terre · les deux sont sur la carte<br>
   Avion et hélicoptère : <kbd>1</kbd> canon, <kbd>2</kbd> roquettes, <kbd>3</kbd> missiles guidés · les forces de l'ordre tirent sur un individu armé ; plus la violence dure, plus elles sont nombreuses, jusqu'à l'armée<br>
   <kbd>M</kbd> : carte du territoire (molette : zoom, glisser : se déplacer, double-clic : s'y rendre) · <kbd>N</kbd> : commune la plus proche à découvrir<br>
-  <kbd>O</kbd>/<kbd>P</kbd> : heure du jour · <kbd>K</kbd> : qualité de l'image (économe, équilibrée, haute) · <kbd>Maj</kbd>+<kbd>R</kbd> : remettre le carnet à zéro · <kbd>Échap</kbd> : pause</p>
-  <p><b>Cliquer pour jouer</b></p>
+  <span class="si-ligne"><kbd>I</kbd> : jouer en ligne avec des amis · </span><kbd>Y</kbd> : codes de triche · <kbd>O</kbd>/<kbd>P</kbd> : heure du jour · <kbd>K</kbd> : qualité de l'image (économe, équilibrée, haute) · <kbd>Maj</kbd>+<kbd>R</kbd> : remettre le carnet à zéro · <kbd>Échap</kbd> : pause</p>
+  </div>
+  <div class="manette"><p><b>À la manette</b><br>
+  <b>À pied</b> : stick gauche marcher (clic : courir), stick droit regarder, A sauter, X recharger ou parler, B se soigner, Y prendre un véhicule, gâchette droite tirer, gauche viser, LB/RB changer d'arme<br>
+  <b>Croix</b> : haut voiture de rallye, gauche avion, droite hélicoptère, bas commune la plus proche<br>
+  <b>Au volant</b> : gâchette droite accélérer, gauche freiner, A frein à main, X changer de vue, LB/RB rapports, B tirer, Y descendre, croix à droite radio<br>
+  <b>En vol</b> : stick gauche piloter, gâchettes gaz ou altitude, LB/RB palonnier, B tirer, A train, Y quitter<br>
+  <b>Select</b> : carte · <b>Start</b> : cette page<span class="si-ligne"> · <b>Start puis X</b> : jouer en ligne</span> · <b>Start puis Y</b> : codes de triche</p></div>
+  <p><b>Cliquer, ou appuyer sur un bouton de la manette, pour jouer</b></p>
 </div></div>
 <div id="source">Données : IGN — LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO, registre parcellaire (Licence Ouverte Etalab 2.0) ; photos de rue : Panoramax (etalab 2.0) ; monuments historiques : base Mérimée, ministère de la Culture ; ruelles et commerces : © contributeurs OpenStreetMap (ODbL), Insee ; communes : geo.api.gouv.fr ; compétence police-gendarmerie : ministère de l'Intérieur ; pharmacies : FINESS, ministère de la Santé · prototype</div>
 <script type="module" src="js/main.js"></script>

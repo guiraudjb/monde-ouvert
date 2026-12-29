@@ -1,6 +1,7 @@
 // Autoradio : une station par entrée de radio/stations.json ([{ nom, titres: [{ titre, fichier, duree }] }]).
 // Comme une vraie émission, la station avance même quand on n'écoute pas : on reprend toujours « en direct ».
-// Une station « local » ne passe que les chansons du département traversé (toutes, s'il n'en a pas encore).
+// Une station « local » passe une chanson du département traversé sur trois, entre celles d'ailleurs ; en changeant de département, on
+// entend d'abord une chanson du pays. Jamais deux fois de suite le même titre.
 //   U ou molette au volant : station suivante, puis éteinte
 const CLE = "monde-radio-v1", SANS = new Set(["velo", "barque", "plate", "canoe", "voilier", "montgolfiere"]);
 
@@ -20,15 +21,27 @@ export class Radio {
     const n = this.stations.length + 1; this.i = (this.i + sens + n) % n;          // la dernière position éteint le poste
     localStorage.setItem(CLE, this.i); this.regler(true);
   }
-  regler(annonce = false) {
+  // ordre de passage : mélangé une fois pour toutes, le même pour tout le monde
+  programme(S) {
+    const cle = S.nom + (S.local ? this.ici : ""); this.ordres = this.ordres || new Map();
+    if (!this.ordres.has(cle)) {
+      let g = 47; const melange = (l) => { l = [...l]; for (let k = l.length - 1; k > 0; k--) { g = (g * 16807) % 2147483647; const q = g % (k + 1); [l[k], l[q]] = [l[q], l[k]]; } return l; };
+      const coin = S.local ? melange(S.titres.filter((q) => q.dep === this.ici)) : [], reste = melange(S.titres.filter((q) => !coin.includes(q))), L = [];
+      reste.forEach((q, k) => { if (coin.length && k % 2 === 0) L.push(coin[(k / 2) % coin.length]); L.push(q); });
+      this.ordres.set(cle, L.length ? L : S.titres);
+    }
+    return this.ordres.get(cle);
+  }
+  regler(annonce = false, pays = false) {
     const S = this.stations[this.i];
     if (!S || !this.auVolant) { this.titre = null; this.son.pause(); if (annonce && this.auVolant && this.stations.length) this.toast("Radio éteinte"); return; }
-    const coin = S.local ? S.titres.filter((q) => q.dep === this.ici) : [], L = coin.length ? coin : S.titres;
+    const L = this.programme(S);
     let t = (Date.now() / 1000) % L.reduce((s, q) => s + q.duree, 0), k = 0;
     while (t >= L[k].duree && k < L.length - 1) t -= L[k++].duree;
-    const T = L[k];
-    if (annonce || this.titre !== T) this.jouer(T, t < T.duree - 1 ? t : 0);
-    else { this.son.currentTime = 0; this.son.play().catch(() => {}); }
+    let T = L[k];
+    if (pays) { const coin = S.titres.filter((q) => q.dep === this.ici && q !== this.dernier); if (coin.length) { T = coin[Math.floor(Math.random() * coin.length)]; t = 0; } }
+    if (T === this.dernier && !annonce) { T = L[(k + 1) % L.length]; t = 0; }          // fini un peu avant l'heure : on enchaîne, on ne répète pas
+    this.dernier = T; this.jouer(T, t < T.duree - 4 ? t : 0);
     if (annonce) this.toast(`♪ ${S.nom} — ${T.titre}`);
   }
   // titre chargé en entier : on peut commencer au milieu, quel que soit le serveur web
@@ -46,7 +59,7 @@ export class Radio {
     const v = this.equipe, p = this.pays();
     if (p && p !== this.ici) {            // on change de département : la station locale change de programme
       this.ici = p; const S = this.stations[this.i];
-      if (this.auVolant && S && S.local && this.titre && this.titre.dep !== p && S.titres.some((q) => q.dep === p)) this.regler(true);
+      if (this.auVolant && S && S.local && this.titre && this.titre.dep !== p && S.titres.some((q) => q.dep === p)) this.regler(true, true);
     }
     if (v !== this.auVolant) { this.auVolant = v; if (v) this.regler(true); }
     const but = v && this.stations[this.i] ? 0.5 : 0;

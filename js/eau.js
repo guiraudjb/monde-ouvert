@@ -207,7 +207,7 @@ function carteFlux(h, o, taille = 256) {
 // ------------------------------------------------------------------ maillages d'une dalle
 // d : dalle (d.h grille 251 x 251 au pas de 4 m, d.o coin) ; h : hydro de la dalle ; eau, routes : masques.
 // Renvoie { groupe, textures } (textures à libérer avec la dalle).
-export function construireEauDalle(d, h, eau, routes, N = 251, PAS = 4) {
+export function construireEauDalle(d, h, eau, routes, N = 251, PAS = 4, mer = null) {
   const groupe = new THREE.Group();
   const flux = carteFlux(h, d.o);
   const mat = creerMateriau(eau, routes, flux);
@@ -230,8 +230,11 @@ export function construireEauDalle(d, h, eau, routes, N = 251, PAS = 4) {
   const T = eau.image.width, pix = eau.image.getContext("2d").getImageData(0, 0, T, T).data;
   const r = T / 1000 * PAS;          // pixels par maille
   const M = N - 1, garde = new Uint8Array(M * M);
+  // sous la nappe de la mer (océan, estuaire), pas de seconde nappe posée sur le fond
+  const sousMer = (i, j) => { const k = j * N + i; return Math.max(d.h[k], d.h[k + 1], d.h[k + N], d.h[k + N + 1]) < mer.niveau && mer.estMer(o[0] + (i + 0.5) * PAS, o[1] + 1000 - (j + 0.5) * PAS); };
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
     let v = 0;
+    if (d.mer && sousMer(i, j)) continue;
     for (let jj = Math.floor(j * r) - 1; jj <= Math.ceil((j + 1) * r) && !v; jj++)
       for (let ii = Math.floor(i * r) - 1; ii <= Math.ceil((i + 1) * r); ii++) {
         if (ii < 0 || jj < 0 || ii >= T || jj >= T) continue;

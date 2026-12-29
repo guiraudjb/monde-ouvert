@@ -265,7 +265,7 @@ export class Vie {
     if (this.joueur.mode !== "pied") return null;
     let m = null, dm = 2.6;
     for (const v of this.vehicules) {
-      if (v.epave || v.type === "helicombat" || Math.abs(v.z - this.joueur.z) > 3.5) continue;
+      if (v.epave || v.type === "helicombat" || v.type === "drone" || Math.abs(v.z - this.joueur.z) > 3.5) continue;
       const d = Math.hypot(v.x - this.joueur.x, v.y - this.joueur.y) - (v.milieu === "eau" ? v.f.L + 3 : Math.min(3.5, v.f.L)); if (d < dm) { dm = d; m = v; }
     }
     return m;
@@ -423,7 +423,7 @@ export class Vie {
     if (J.mode === "pied") for (const v of this.vehicules) { const q = v.milieu !== "eau" && Math.abs(v.z - J.z) < 1.4 && v.repousser(J.x, J.y, 0.35); if (q && !J.dedans(q[0], q[1], 0.1)) [J.x, J.y] = q; }
     this.gens = enBas ? this.gens.filter((g) => this.majPnj(g, dt)) : [];
     if (!enBas && this.etal) { this.scene.remove(this.etal.objet); this.etal = null; }
-    this.foule.dessiner(this.gens, Math.round(J.x / 50) * 50, Math.round(J.y / 50) * 50);
+    const autres = this.enLigne ? this.enLigne.gens : []; this.foule.dessiner(autres.length ? this.gens.concat(autres) : this.gens, Math.round(J.x / 50) * 50, Math.round(J.y / 50) * 50);
     const L = this.locuteur;
     if (L && (performance.now() > this.finDialogue || Math.hypot(L.x - J.x, L.y - J.y) > 30)) { this.ui.dialogue.classList.remove("vu"); this.locuteur = null; }
   }

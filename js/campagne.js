@@ -316,7 +316,7 @@ function paver(contour, trous) {
 }
 
 // ------------------------------------------------------------------ construction d'une dalle
-export function construireCampagne(camp, terrain, o, liste = []) {
+export function* construireCampagne(camp, terrain, o, liste = []) {
   const groupe = new THREE.Group();
   if (!camp) return groupe;
   const [ox, oy] = o;
@@ -336,6 +336,7 @@ export function construireCampagne(camp, terrain, o, liste = []) {
     if (p.c === "jachere") { p.c = "prairie"; p.e = "jachere"; }
     const C = CULTURES[p.c];
     if (!C) continue;
+    yield;
     const ca = Math.cos(p.r), sa = Math.sin(p.r);
     const tnt = C.teintes[p.e] || [1, 1, 1];
     // légère variation par parcelle
@@ -384,6 +385,7 @@ export function construireCampagne(camp, terrain, o, liste = []) {
   for (const [cle, S] of parCulture) {
     const nom = cle.split("|")[0];
     if (!S.pos.length) continue;
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(S.pos, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(S.uv, 2));
@@ -414,8 +416,11 @@ export function construireCampagne(camp, terrain, o, liste = []) {
     m.receiveShadow = true;
     place(m, cle, 0, CULTURES[nom].h > 0.5 ? Infinity : 90);
   }
+  yield;
   if (vignes.length) groupe.add(construireVignes(vignes, Z, o));
+  yield;
   if (camp.b && camp.b.length) groupe.add(construireBottes(camp.b, Z, o));
+  yield;
   if (camp.f && camp.f.length) groupe.add(construireFosses(camp.f, Z, o));
   return groupe;
 }

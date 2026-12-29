@@ -3,7 +3,7 @@ import { preparerSources } from "./sources.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { etiquette, TEMPS } from "./monde.js";
 import { EAU, SimEau } from "./eau.js";
-import { Q, cleQualite, qualiteSuivante, Ciel, Effets, Cadence, majDetail } from "./rendu.js";
+import { Q, cleQualite, qualiteSuivante, Ciel, Effets, Cadence, majDetail, TELE } from "./rendu.js";
 import { Herbe } from "./herbe.js";
 import { Dalles } from "./dalles.js";
 import { Secteurs } from "./secteurs.js";
@@ -15,13 +15,16 @@ import { Joueur, MODES } from "./joueur.js";
 import { Voiture } from "./voiture.js";
 import { Avion, Helico } from "./aeronefs.js";
 import { GrandeCarte } from "./carte.js";
+import { Manette } from "./manette.js";
+import { EnLigne } from "./enligne.js";
+import { Codes } from "./codes.js";
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const statut = (t) => { const e = $("chargement-texte"); if (e) e.textContent = t; };
 const BASE = "data/territoire/";
 
-const renderer = new THREE.WebGLRenderer({ antialias: !Q.post && !params.has("sansaa"), powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ antialias: !Q.post && !Q.sansAA && !params.has("sansaa"), powerPreference: "high-performance" });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;
@@ -37,13 +40,14 @@ const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 90
 preparerOrigine(scene, camera);
 addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  cadence.redimensionner();
   renderer.setSize(innerWidth, innerHeight);
 });
 
 // ---------------------------------------------------------------- ciel et lumière
 const ciel = new Ciel(renderer, scene);
 const effets = Q.post ? new Effets(renderer) : null;
-scene.fog = new THREE.FogExp2(0xcfd9e0, 0.00034);
+scene.fog = new THREE.FogExp2(0xcfd9e0, Q.loin ? 0.00056 : 0.00034);
 const hemi = new THREE.HemisphereLight(0xdfe9f3, 0x5a5a40, 1.1);
 scene.add(hemi);
 const soleil = new THREE.DirectionalLight(0xfff1d6, 2.2);
@@ -206,11 +210,12 @@ function rueProche(x, y) {
 
 // ---------------------------------------------------------------- joueur et départ
 const joueur = new Joueur(camera, dalles);
+Object.assign(dalles, { rendu: renderer, camera });
 joueur.voiture = new Voiture(scene, joueur.mondeVoiture());
 joueur.avion = new Avion(scene, joueur.mondeVoiture());
 joueur.helico = new Helico(scene, joueur.mondeVoiture());
 joueur.onInfo = (t) => toast(t);
-const AIDES = { terre: "Z/S avancer, reculer · Q/D tourner · Espace freiner · X vue", surf: "Z ramer, Q/D diriger · dos à la vague, elle vous emporte · X vue", eau: "Z/S avancer, reculer · Q/D barre · X vue", ulm: "Maj gaz, Espace moins · S cabrer, Z piquer · Q/D virer · X vue", montgolfiere: "Maj chauffer, Espace descendre · le vent tourne avec l'altitude · X vue" };
+const AIDES = { char: "Z/S avancer, reculer · Q/D pivoter · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", blinde: "Z/S avancer, reculer · Q/D tourner · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", terre: "Z/S avancer, reculer · Q/D tourner · Espace freiner · X vue", surf: "Z ramer, Q/D diriger · dos à la vague, elle vous emporte · X vue", eau: "Z/S avancer, reculer · Q/D barre · X vue", ulm: "Maj gaz, Espace moins · S cabrer, Z piquer · Q/D virer · X vue", montgolfiere: "Maj chauffer, Espace descendre · le vent tourne avec l'altitude · X vue" };
 joueur.onMode = (m) => toast(m === "vehicule" ? `Vous prenez ${MODES.vehicule.nom}` : m.startsWith("en_chute:") ? m.slice(9) : m === "en_bateau" ? "À l'eau : bateau de course !" : m === "en_moto" ? "Hors piste : moto de cross !" : m === "en_voiture" ? "Sur la route : voiture"
   : m === "boite_auto" ? "Boîte automatique" : m === "boite_manuelle" ? "Boîte manuelle"
   : `Mode : ${MODES[m].nom}${m === "voiture" ? (joueur.voiture.auto ? " (boîte auto, B)" : " (boîte manuelle, B)")
@@ -249,6 +254,8 @@ function dessinerMini(ctx, taille, rayonM) {
     ctx.beginPath(); ctx.arc(px, py, 2.5, 0, 7); ctx.fill();
   }
   if (grandeCarte.soins) grandeCarte.soins.dessiner(ctx, ver, [X0, Y0, X1, Y1], 5);
+  if (grandeCarte.enLigne) grandeCarte.enLigne.dessiner(ctx, ver, [X0, Y0, X1, Y1], 5);
+  if (vie.incidents) vie.incidents.armee.dessiner(ctx, ver, 4);
   const [jx, jy] = ver(joueur.x, joueur.y);
   ctx.translate(jx, jy); ctx.rotate(joueur.cap);
   ctx.fillStyle = "#e33"; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
@@ -265,22 +272,30 @@ const grandeCarte = new GrandeCarte({
     if (!detail) toast("Zone sans détail pour l'instant : relief et photo seulement");
     joueur.allerA(x, y);
     fermerCarte();
-    document.body.requestPointerLock();
+    capturer();
   },
 });
 function fermerCarte() { $("carte").classList.remove("vu"); grandeCarte.fermer(); }
 
 // ---------------------------------------------------------------- interface
 const aide = $("aide");
-aide.addEventListener("click", () => document.body.requestPointerLock());
+if (TELE || params.has("tele")) document.body.classList.add("tele");
+// capture de la souris : inutile à la manette, et absente de certains navigateurs de télévision
+function capturer() {
+  if (manette.active) return;
+  if (!document.body.requestPointerLock) { aide.classList.remove("vu"); return; }
+  const r = document.body.requestPointerLock(); if (r && r.catch) r.catch(() => {});
+}
+aide.addEventListener("click", capturer);
 document.addEventListener("pointerlockchange", () => {
-  aide.classList.toggle("vu", document.pointerLockElement !== document.body && !$("carte").classList.contains("vu"));
+  aide.classList.toggle("vu", document.pointerLockElement !== document.body && !$("carte").classList.contains("vu") && !(vie.enLigne && vie.enLigne.ouvert) && !(vie.codes && vie.codes.ouvert));
 });
 addEventListener("keydown", (e) => {
+  if ((e.code === "Enter" || e.keyCode === 13) && aide.classList.contains("vu") && !joueur.attente) { aide.classList.remove("vu"); capturer(); }      // touche OK d'une télécommande
   if (e.code === "KeyM") {
     const vu = $("carte").classList.toggle("vu");
-    if (vu) { joueur.touches && joueur.touches.clear(); document.exitPointerLock(); grandeCarte.ouvrir(); }
-    else { grandeCarte.fermer(); document.body.requestPointerLock(); }
+    if (vu) { joueur.touches && joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); grandeCarte.ouvrir(); }
+    else { grandeCarte.fermer(); capturer(); }
   }
   if (e.code === "KeyP") { heure = Math.min(21, heure + 0.5); regleHeure(); }
   if (e.code === "KeyO") { heure = Math.max(5, heure - 0.5); regleHeure(); }
@@ -325,10 +340,16 @@ function majEau(dt) {
 }
 window.__simEau = simEau;
 
-const horloge = new THREE.Clock();
+const horloge = new THREE.Clock(), tailleVue = new THREE.Vector2();
 const herbe = new Herbe(scene, dalles);
 const vie = new Vie({ scene, dalles, secteurs, joueur, camera, infos: { communeEn, communes: () => communes, proches: () => proches, rue: (x, y) => capitale(rueProche(x, y)), toast, heure: () => heure } });
 grandeCarte.soins = vie.soins; grandeCarte.commerces = vie.enseignes;
+const enLigne = new EnLigne({ scene, joueur, vie, toast });
+grandeCarte.enLigne = vie.enLigne = enLigne;
+const codes = new Codes({ joueur, vie, toast });
+vie.codes = codes; codes.auFermer = () => capturer();
+const manette = new Manette({ codes, enLigne, joueur, vie, carte: grandeCarte, aide: $("aide"), toast, surCarte: () => dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" })) });
+vie.manette = manette;
 const radio = new Radio(joueur, toast, () => vie.terroir && cleTerroir(vie.terroir));
 let acc = 0, premier = true;
 function boucle() {
@@ -337,10 +358,14 @@ function boucle() {
   EAU.temps.value += dt;
   majEau(dt);
   secteurs.maj(joueur.x, joueur.y);
+  dalles.patient = !!joueur.attente;
   dalles.maj(joueur.x, joueur.y);
   dalles.mer.maj(dt, camera.position.x, -camera.position.z, camera.position.y);
+  manette.maj(dt);
+  codes.maj(dt);
   joueur.maj(dt);
   if (joueur.vehicule) joueur.vehicule.aide = AIDES[joueur.vehicule.type] || AIDES[joueur.vehicule.milieu];
+  enLigne.maj(dt);
   vie.maj(dt);
   radio.maj(dt);
   // vue imposée (contrôle visuel) : window.__vue = { x, y, z, cx, cy, cz } dans le repère du jeu
@@ -378,6 +403,8 @@ function boucle() {
   }
   if (performance.now() > toastFin) $("toast").classList.remove("vu");
   if (effets) effets.rendre(scene, camera); else renderer.render(scene, camera);
+  vie.armes.jour = ciel.u.jour.value;
+  vie.armes.mains.cacher = !!window.__vue; vie.armes.mains.dessiner(renderer, renderer.getSize(tailleVue));
   cadence.image(!joueur.attente && document.visibilityState === "visible" && !dalles.file.length);
   acc += dt;
   if (acc > 0.5) {
@@ -400,4 +427,5 @@ function boucle() {
   requestAnimationFrame(boucle);
 }
 boucle();
-window.__jeu = { vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };
+enLigne.auFermer = () => capturer();
+window.__jeu = { codes, enLigne, manette, vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };

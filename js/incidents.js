@@ -6,6 +6,7 @@
 // Les secours et les patrouilles viennent par les routes (Reseau) et ne connaissent que les dalles chargées.
 import { Trajet, Reseau, Parcours, Vehicule, ROULABLE } from "./vehicules.js";
 import { Q } from "./rendu.js";
+import { Armee } from "./armee.js";
 
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 const SEME = 280, OUBLI_S = 35, FUITE = 70;      // m pour semer, s avant l'abandon des recherches, m d'éloignement = délit de fuite
@@ -19,7 +20,7 @@ const J_pied = (J) => J.mode === "pied";
 export class Incidents {
   constructor(vie) {
     this.vie = vie; this.liste = []; this.patrouilles = []; this.niveau = 0; this.casses = []; this.chocs = new Map(); this.passe = null; this.cache = 0; this.pris = 0; this.violence = 0;
-    this.ui = document.getElementById("recherche");
+    this.ui = document.getElementById("recherche"); this.armee = new Armee(this);
     fetch("data/territoire/ordre.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((o) => { if (o) o.hopitaux = o.hopitaux.filter(([n]) => SOINS.test(n) && !PAS_SOINS.test(n)); this.ordre = o; if (o) this.vie.soins.services(o); }).catch(() => {});
   }
   get J() { return this.vie.joueur; }
@@ -141,9 +142,10 @@ export class Incidents {
     if (this.casses.length >= 4) { this.casses = []; this.crime("dégradations en série", 1); }
   }
   crime(motif, niveau) {
+    if (this.vie.codes && this.vie.codes.a("calme")) return;
     const S = this.service(), avant = this.niveau;
     this.niveau = Math.max(this.niveau, niveau, this.niveau && this.niveau < 3 ? this.niveau + 1 : 0); this.cache = 0; this.motif = motif; this.renfort = Math.min(this.renfort ?? 5, 5);
-    if (this.niveau === 6 && avant < 6) { this.renfort = 2; this.vie.infos.toast("L'ARMÉE INTERVIENT ! Blindés, char et hélicoptère sont en route"); }
+    if (this.niveau === 6) { if (avant < 6) this.armee.connu = { x: this.J.x, y: this.J.y, z: this.J.z, t: 0 }; }          // annoncée par la première vague
     else if (this.niveau > 3 && this.niveau !== avant) this.vie.infos.toast("La gendarmerie mobile arrive en renfort !");
     else if (this.niveau !== avant) this.vie.infos.toast(`${motif[0].toUpperCase() + motif.slice(1)} : ${S.corps} est prévenue (${S.unite})`);
   }
@@ -153,84 +155,42 @@ export class Incidents {
     const n = this.violence >= 16 ? 6 : this.violence >= 10 ? 5 : this.violence >= 5 ? 4 : mini;
     if (n > this.niveau) this.crime(motif, n);
   }
-  // prochain véhicule à envoyer
-  renforcer(S) {
-    if (this.niveau >= 6) {
-      const n = (t) => this.patrouilles.filter((p) => p.v.type === t).length;
-      return !n("helicombat") ? "helicombat" : !n("char") ? "char" : "blinde";
-    }
-    return this.niveau >= 4 && Math.random() < 0.7 ? "fourgon" : S.type;
-  }
-  // hélicoptère de combat : tourne autour du joueur, mitraille et tire des missiles qu'on peut esquiver
-  piloter(p, dt) {
-    const v = p.v, J = this.J, A = this.vie.armes; p.t = (p.t || 0) + dt;
-    if (p.part) { v.z += 9 * dt; v.x += Math.sin(v.cap) * 40 * dt; v.y += Math.cos(v.cap) * 40 * dt; v.appliquer(); return p.t < p.part; }
-    const a = p.t * 0.22, haut = J.mode === "avion" ? 60 : 32, s = this.vie.monde.marche(v.x, v.y), bx = J.x + Math.sin(a) * 62, by = J.y + Math.cos(a) * 62, bz = Math.max(J.z + haut, (Number.isNaN(s) ? J.z : s) + 28);
-    const dx = bx - v.x, dy = by - v.y, L = Math.hypot(dx, dy) || 1, vit = Math.min(55, L * 0.9);
-    p.vx = (p.vx || 0) + ((dx / L) * vit - (p.vx || 0)) * Math.min(1, dt * 1.2); p.vy = (p.vy || 0) + ((dy / L) * vit - (p.vy || 0)) * Math.min(1, dt * 1.2);
-    v.x += p.vx * dt; v.y += p.vy * dt; v.z += Math.max(-9, Math.min(9, bz - v.z)) * dt; v.auSol = false;
-    const cap = Math.atan2(J.x - v.x, J.y - v.y), e = Math.atan2(Math.sin(cap - v.cap), Math.cos(cap - v.cap)); v.cap += e * Math.min(1, dt * 2);
-    v.assiette = -0.12; v.roulis = Math.max(-0.3, Math.min(0.3, (p.vx * Math.cos(v.cap) - p.vy * Math.sin(v.cap)) * 0.015)); v.appliquer();
-    const d = Math.hypot(J.x - v.x, J.y - v.y);
-    if ((p.guet = (p.guet || 0) - dt) < 0) { p.guet = 0.5; p.voit = d < 260 && J.mode !== "vol" && A.voit(v); }
-    if (!p.voit) return true;
-    v.militaire = true; if (p.t % 5 < 2.2) A.tirAgent(v, dt, 0.4);
-    if ((p.missile = (p.missile ?? 7) - dt) < 0 && d > 25) { p.missile = 11; this.missile([v.x, v.y, v.z + 0.6], J.mode === "avion" ? 300 : J.mode === "helico" ? 90 : 55, v); }
-    return true;
-  }
+  // prochain véhicule de police ou de gendarmerie ; l'armée a sa propre organisation (armee.js)
+  renforcer(S) { return this.niveau >= 4 && Math.random() < 0.7 ? "fourgon" : S.type; }
   missile(p, vit, source, virage = 0.7) {
     const J = this.J, w = [J.x - p[0], J.y - p[1], J.z + 0.8 - p[2]], L = Math.hypot(...w);
     this.vie.armes.lancer(p, w.map((q) => q / L), { vit, virage, cible: J, R: 6, F: 0.7, moi: false, source });
-    if (J.mode !== "pied") this.vie.infos.toast("Missile ! Virez !");
-  }
-  // char : il s'arrête à vue et tire un obus toutes les cinq secondes
-  canonner(p, dt, d) {
-    const v = p.v, J = this.J, A = this.vie.armes, c = Math.atan2(J.x - v.x, J.y - v.y), but = v.cap - c, r = v.tourelle.rotation;
-    r.y += Math.atan2(Math.sin(but - r.y), Math.cos(but - r.y)) * Math.min(1, dt * 1.8);
-    if ((p.guet = (p.guet || 0) - dt) < 0) { p.guet = 0.5; p.voit = d < 160 && J.mode !== "vol" && A.voit(v); }
-    p.obus = (p.obus ?? 2.5) - dt;
-    if (p.voit && p.obus < 0 && d > 10) {
-      p.obus = 5; const e = 2.2 + d * 0.02, o = [v.x + Math.sin(c) * 5.4, v.y + Math.cos(c) * 5.4, v.z + 1.8], w = [J.x + (Math.random() - 0.5) * e * 2 - o[0], J.y + (Math.random() - 0.5) * e * 2 - o[1], J.z + 0.3 - o[2]], L = Math.hypot(...w);
-      A.lancer(o, w.map((q) => q / L), { vit: 85, R: 6, F: 0.8, moi: false, source: v }); A.bruit([380, 0.8, 1], d);
-    }
-    return p.voit && d < 75;
   }
   majPoursuite(dt) {
     const vie = this.vie, J = this.J, S = this.service();
     this.patrouilles = this.patrouilles.filter((p) => { if (p.fini || p.v.epave) return false; if (p.v.perdu || !vie.vehicules.includes(p.v) || p.v.actif) { for (const g of p.agents) g.parti = true; return false; } return true; });
     if (!this.niveau) { if (this.patrouilles.length) this.lever(); return; }
     // renforts : autant de patrouilles que le niveau de recherche
-    if ((this.renfort -= dt) < 0) {
+    if (this.niveau >= 6) this.armee.maj(dt);
+    else if ((this.renfort -= dt) < 0) {
       this.renfort = [9, 9, 9, 8, 6, 4, 4][this.niveau];
       if (this.patrouilles.length < Math.min([0, 1, 2, 3, 5, 7, 8][this.niveau], [5, 7, 8][Q.rang])) {
-        const type = this.renforcer(S), air = type === "helicombat";
-        let v;
-        if (air) { const a = Math.random() * 6.283; v = vie.ajouterVehicule(type, J.x + Math.sin(a) * 380, J.y + Math.cos(a) * 380, a + Math.PI); v.z = Math.max(v.z, J.z) + 70; v.occupe = v.mission = true; }
-        else v = this.envoyer(type, J.x, J.y, 200, 480);
-        if (air) { const p = { v, agents: [], air: true }; v.commande = (dt) => this.piloter(p, dt); this.patrouilles.push(p); }
-        else if (v) { v.cible = J; const p = { v, agents: [], plan: 3, bute: 0 }; v.commande = (dt) => this.conduire(p, dt); this.patrouilles.push(p); }
+        const v = this.envoyer(this.renforcer(S), J.x, J.y, 200, 480);
+        if (v) { v.cible = J; const p = { v, agents: [], plan: 3, bute: 0 }; v.commande = (dt) => this.conduire(p, dt); this.patrouilles.push(p); }
       }
     }
-    // chasseur trop rapide pour eux : missiles sol-air
-    if (this.niveau >= 6 && J.mode === "avion" && (this.solair = (this.solair ?? 6) - dt) < 0) { this.solair = 12; const a = J.cap + 1.2 * (Math.random() < 0.5 ? -1 : 1), x = J.x + Math.sin(a) * 700, y = J.y + Math.cos(a) * 700, s = vie.monde.marche(x, y); if (!Number.isNaN(s)) this.missile([x, y, s + 3], 310, null, 0.55); }
-    let vu = false;
+    let vu = this.niveau >= 6 && this.armee.vu;
     for (const p of this.patrouilles) {
       const d = Math.hypot(p.v.x - J.x, p.v.y - J.y);
-      if (d < SEME && Math.abs(J.z - p.v.z) < (this.niveau >= 6 ? 500 : 60)) vu = true;
+      if (!p.armee && d < SEME && Math.abs(J.z - p.v.z) < 60) vu = true;
       p.agents = p.agents.filter((g) => vie.gens.includes(g));
       for (const g of p.agents) if (!g.sol && Math.hypot(g.x - J.x, g.y - J.y) < (J.mode === "pied" ? 1.4 : 3.2) && Math.abs(J.vitesse || 0) < 2 && J.mode !== "vol") this.pris += dt * 2;
     }
     this.pris = Math.max(0, this.pris - dt);
     if (this.pris > 1) return this.arreter(S);
     this.cache = vu ? 0 : this.cache + dt;
-    if (this.cache > OUBLI_S + (this.niveau > 3 ? 25 : 0)) { vie.infos.toast(`Vous avez semé ${S.corps}. Recherches abandonnées.`); this.lever(); }
+    if (this.cache > (this.niveau >= 6 ? 45 : OUBLI_S + (this.niveau > 3 ? 25 : 0))) { vie.infos.toast(`Vous avez semé ${this.niveau >= 6 ? "l'armée" : S.corps}. Recherches abandonnées.`); this.lever(); }
   }
   // conduite d'une patrouille : par les routes, puis droit sur le joueur ; à l'arrêt, les agents descendent
   conduire(p, dt) {
     const v = p.v, J = this.J, d = Math.hypot(v.x - J.x, v.y - J.y), lent = Math.abs(J.vitesse || 0) < 3 || J.mode === "pied", arme = this.vie.armes.menace && J.mode !== "vol";
     if (p.agents.length) {
       const tombe = p.agents.some((g) => g.sol); p.agents = p.agents.filter((g) => !g.sol);
-      if (v.type === "blinde" && arme) { v.militaire = true; if ((p.guet = (p.guet || 0) - dt) < 0) { p.guet = 0.5; p.voit = d < 120 && this.vie.armes.voit(v); } if (p.voit) this.vie.armes.tirAgent(v, dt, 2.5); }
       if (!p.agents.length && tombe) {          // équipage hors de combat : la voiture reste sur place
         p.fini = true; Object.assign(v, { commande: null, occupe: false, urgence: false, mission: false, cible: null, u: 0 });
         return true;
@@ -239,10 +199,9 @@ export class Incidents {
       if (d > 45 || (!lent && d > (arme ? 30 : 12))) { for (const g of p.agents) g.parti = true; p.agents = []; }      // on remonte et on repart
       return true;
     }
-    if (v.type === "char" && this.canonner(p, dt, d)) { v.majSurface(dt, false, Math.abs(v.u) > 0.5, 0, Math.abs(v.u) > 0.5); return true; }
     const vol = J.mode === "avion" || J.mode === "helico";
     if (arme && lent && d < 30 && Math.abs(v.u) >= 6) { v.majSurface(dt, false, true, 0, true); return true; }
-    if (v.type !== "char" && ((d < (arme ? 27 : 13) && lent) || (vol && arme && d < 90 && J.z - v.z < 160)) && Math.abs(v.u) < 6) {
+    if (((d < (arme ? 27 : 13) && lent) || (vol && arme && d < 90 && J.z - v.z < 160)) && Math.abs(v.u) < 6) {
       const S = this.service(), police = v.type === "police", tenue = { haut: police ? 0x1a2036 : 0x5f86b5, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a }, soldat = v.type === "blinde";
       if (soldat) Object.assign(tenue, { haut: 0x5b6142, bas: 0x4a5036, couvre: 0x4a5036 });
       p.agents = (soldat || v.type === "fourgon" ? [[-1, 0], [1, 0], [-1, 1.6], [1, 1.6]] : [[-1, 0], [1, 0]]).map(([c, r]) => this.equipier(v, c, tenue, soldat ? ["soldat", "soldate"] : S.agent, r)).filter(Boolean);
@@ -251,8 +210,19 @@ export class Incidents {
       if (p.agents[0]) this.vie.dire(p.agents[0], soldat ? "Armée française ! À terre, tout de suite !" : arme ? `${police ? "Police" : "Gendarmerie"} nationale ! Lâchez votre arme !` : hasard([`${police ? "Police" : "Gendarmerie"} nationale ! Ne bougez plus !`, "Coupez le contact et descendez !", "Vos papiers, s'il vous plaît. Doucement."]));
       return true;
     }
-    if ((p.plan += dt) > 2.5) { p.plan = 0; const c = d > 45 && new Reseau(this.vie.dalles, J.x, J.y).depuis(v.x, v.y); v.route = c ? new Trajet(c) : null; }
-    if (d > 45 && v.route && !v.route.fini) { v.vCroisiere = 24; return v.suivreRoute(dt, this.vie.gene(v)); }
+    return this.rouler(p, dt, J);
+  }
+  // un seul calcul du réseau routier pour tous les poursuivants, refait quand la cible a bougé ou que d'autres dalles sont arrivées
+  reseauVers(x, y) {
+    const n = this.vie.dalles.d.size, R = this.reseaux = (this.reseaux || []).filter((r) => r.n === n); let r = R.find((r) => Math.hypot(r.x - x, r.y - y) < 20);
+    if (!r) { r = { x, y, n, R: new Reseau(this.vie.dalles, x, y) }; R.push(r); if (R.length > 6) R.shift(); }
+    return r.R;
+  }
+  // par les routes, puis droit sur la cible (le joueur, ou l'endroit où on le cherche)
+  rouler(p, dt, J) {
+    const v = p.v, d = Math.hypot(v.x - J.x, v.y - J.y);
+    if ((p.plan += dt) > 2.5) { p.plan = 0; const c = d > 45 && this.reseauVers(J.x, J.y).depuis(v.x, v.y); v.route = c ? new Trajet(c) : null; }
+    if (d > 45 && v.route && !v.route.fini) { v.vCroisiere = Math.min(24, v.f.v); return v.suivreRoute(dt, this.vie.gene(v)); }
     // à vue : on vise le joueur ; bloqué, on recule en braquant
     const e = Math.atan2(Math.sin(Math.atan2(J.x - v.x, J.y - v.y) - v.cap), Math.cos(Math.atan2(J.x - v.x, J.y - v.y) - v.cap));
     p.bute = Math.abs(v.u) < 0.6 ? p.bute + dt : Math.max(0, p.bute - dt);
@@ -280,7 +250,7 @@ export class Incidents {
   lever() {
     this.niveau = 0; this.pris = 0; this.cache = 0; this.renfort = 5; this.violence = 0;
     for (const p of this.patrouilles) { for (const g of p.agents) g.parti = true; if (p.air) p.part = (p.t || 0) + 14; else this.rentrer(p.v); }
-    this.patrouilles = [];
+    this.patrouilles = []; this.armee.lever();
   }
   arreter(S) {
     const J = this.J, lieu = this.proche(S.police ? "polices" : "gendarmeries", J.x, J.y), motif = this.motif;
@@ -320,13 +290,19 @@ export class Incidents {
     if (!moi) return;
     const ms = Math.sin(moi.cap), mc = Math.cos(moi.cap);
     for (const v of vie.vehicules) {
-      if (v === this.J.vehicule || v.milieu === "eau" || Math.abs(v.z - moi.z) > 1.6 || Math.hypot(v.x - moi.x, v.y - moi.y) > moi.L + v.f.L + 1.5) continue;
+      if (v === this.J.vehicule || v.aplati || v.milieu === "eau" || Math.abs(v.z - moi.z) > 1.6 || Math.hypot(v.x - moi.x, v.y - moi.y) > moi.L + v.f.L + 1.5) continue;
       let q = null, px = 0, py = 0;
       for (const [a, b] of [[moi.L, 0], [moi.L, moi.l], [moi.L, -moi.l], [-moi.L, 0], [-moi.L, moi.l], [-moi.L, -moi.l], [0, moi.l], [0, -moi.l]]) {
         px = moi.x + ms * a + mc * b; py = moi.y + mc * a - ms * b;
         if ((q = v.repousser(px, py, 0))) break;
       }
       if (!q) continue;
+      // monster truck, char, bulldozer : la voiture finit en crêpe
+      if (moi.V.f && moi.V.f.ecrase >= (v.f.masse || 400) && !moi.V.bond && Math.abs(moi.u) > 1.5 && v.milieu === "terre") {
+        const service = v.f.service; Object.assign(v, { aplati: true, epave: true, u: 0, route: null, commande: null, glisse: null, urgence: false });
+        if (v.occupe) { v.occupe = false; const [x, y] = v.sortie(), g = vie.creerPnj(x, y, "promeneur", { pause: 10, cap: v.cap }); if (g && vie.dire) vie.dire(g, "Ma voiture !"); }
+        v.objet.scale.set(1.12, 0.3, 1.06); this.crime("véhicule écrasé", service ? 3 : 1); moi.V.u *= 0.9; continue;
+      }
       const rx = ms * moi.u - Math.sin(v.cap) * v.u, ry = mc * moi.u - Math.cos(v.cap) * v.u, rel = Math.hypot(rx, ry), M = v.f.masse || 400, part = moi.masse / (moi.masse + M);
       // on se dégage de l'autre, chacun selon sa masse
       const ex = q[0] - px, ey = q[1] - py;
@@ -355,7 +331,7 @@ export class Incidents {
     const J = this.J, E = J.engin(), moi = this.corps(), u = moi ? Math.abs(moi.u) : 0, crash = !!(E && E.crash);
     // le conducteur et la voiture encaissent selon la vitesse perdue d'un coup
     const perdu = this.passe && moi && this.passe.V === moi.V ? this.passe.u - u : 0;
-    if (perdu > 4) { const nu = moi.masse < 300 ? 2.2 : 1; this.vie.armes.blesser((perdu - 3.5) * 2.8 * nu, true); this.vie.armes.abimerEngin((perdu - 3) * 5); }
+    if (perdu > 4) { const nu = moi.V.f && moi.V.f.glisseMur ? 0.15 : moi.masse < 300 ? 2.2 : 1; this.vie.armes.blesser((perdu - 3.5) * 2.8 * nu, true); this.vie.armes.abimerEngin((perdu - 3) * 5 * Math.min(1, nu)); }
     if (this.passe && moi && this.passe.V === moi.V && this.passe.u - u > 10 && !this.chocs.size) { this.accident(J.x, J.y); this.vie.infos.toast("Choc violent ! Un témoin appelle les secours."); }
     if (crash && !this.crash) { this.accident(J.x, J.y); this.vie.armes.blesser(65, true); }
     this.crash = crash; this.passe = moi ? { u, V: moi.V } : null;
@@ -366,9 +342,9 @@ export class Incidents {
   maj(dt) {
     this.heurter(); this.sortieDeRoute();
     this.liste = this.liste.filter((a) => this.majAccident(a, dt));
-    this.majPoursuite(dt);
+    this.majPoursuite(dt); this.armee.image(dt);
     this.sirene();
-    const t = this.niveau ? `${"★".repeat(this.niveau)} Recherché par ${this.service().corps}${this.cache > 3 ? ` · hors de vue ${Math.round(OUBLI_S - this.cache)} s` : ""}` : "";
+    const t = this.niveau >= 6 ? `★★★★★★ ${this.armee.etat()}` : this.niveau ? `${"★".repeat(this.niveau)} Recherché par ${this.service().corps}${this.cache > 3 ? ` · hors de vue ${Math.round(OUBLI_S - this.cache)} s` : ""}` : "";
     if (t !== this.texte) { this.texte = t; this.ui.textContent = t; }
   }
   // sirène deux tons du véhicule en urgence le plus proche (police 435/580 Hz, gendarmerie 435/732, pompiers 435/488)
@@ -387,5 +363,5 @@ export class Incidents {
     if (v) S.o.frequency.setValueAtTime(v.f.sirene[Math.floor(T / 0.55) % 2], T);
     S.g.gain.setTargetAtTime(v ? 0.05 * (1 - dm / 400) ** 2 : 0, T, 0.1);
   }
-  vider() { this.liste = []; this.patrouilles = []; this.niveau = 0; this.cache = this.pris = 0; this.sirene(); }
+  vider() { this.armee.lever(); this.liste = []; this.patrouilles = []; this.niveau = 0; this.cache = this.pris = 0; this.sirene(); }
 }

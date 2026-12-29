@@ -38,6 +38,10 @@ export class Joueur {
     addEventListener("blur", () => this.touches.clear());
     addEventListener("mousemove", (e) => {
       if (document.pointerLockElement !== document.body) return;
+      const E = this.engin();
+      if (E && E.tourelle) {                            // la souris vise, la caisse suit le clavier
+        const k = 0.0022 * (this.finesse || 1); E.visAz += e.movementX * k; E.visEl = Math.max(-0.4, Math.min(1.1, E.visEl - e.movementY * k)); return;
+      }
       if (this.mode === "voiture" || this.engin()) {   // en voiture ou en vol piloté, la souris fait seulement tourner le regard
         this.regard = Math.max(-2.6, Math.min(2.6, (this.regard || 0) + e.movementX * 0.003));
         this.dernierRegard = performance.now();
@@ -146,6 +150,7 @@ export class Joueur {
       if (!Number.isNaN(s)) this.z = s;
       if (this.dedans(this.x, this.y)) this.placer(this.x, this.y);
     }
+    if (m === "pied" && this.dedans(this.x, this.y, RAYON)) this.placer(this.x, this.y);      // jamais descendu dans un mur
     this.mode = m; this.vz = 0; this.vitesse = 0;
     this.onMode && this.onMode(m);
   }
@@ -156,17 +161,54 @@ export class Joueur {
     this.x = x; this.y = y;
   }
 
+  // le point est-il enfermé (cour, puits entre des murs) ? On explore à pied, de proche en proche, jusqu'à une voie ou 45 m.
+  // vus : cases déjà reconnues comme fermées, partagées entre plusieurs essais
+  enferme(x, y, vus = new Set()) {
+    const P = 0.8, M = this.monde, i0 = Math.round(x / P), j0 = Math.round(y / P), c0 = i0 + "," + j0;
+    if (vus.has(c0)) return true;
+    const file = [[i0, j0]], ici = new Set([c0]);
+    for (let k = 0; k < file.length && k < 14000; k++) {
+      const [i, j] = file[k], px = i * P, py = j * P;
+      if (Math.hypot(px - x, py - y) > 45 || (M.chaussee && !Number.isNaN(M.chaussee(px, py)))) return false;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const c = i + a + "," + (j + b);
+        if (ici.has(c)) continue;
+        ici.add(c);
+        if (!this.dedans((i + a) * P, (j + b) * P, RAYON + 0.05)) file.push([i + a, j + b]);
+      }
+    }
+    for (const c of ici) vus.add(c);
+    return true;
+  }
+
   placer(x, y, cap = this.cap) {
-    const libre = (px, py) => !this.dedans(px, py, RAYON + 0.3);
+    const M = this.monde, vus = new Set(), sec = !(M.dansEau && M.dansEau(x, y));
+    const libre = (px, py) => !Number.isNaN(M.marche(px, py)) && !this.dedans(px, py, RAYON + 0.3) && !(sec && M.dansEau && M.dansEau(px, py)) && !this.enferme(px, py, vus);
     let trouve = libre(x, y) ? [x, y] : null;
     for (let r = 1; !trouve && r < 200; r += 1)
       for (let a = 0; a < 6.283 && !trouve; a += 0.6 / r)
         if (libre(x + r * Math.cos(a), y + r * Math.sin(a))) trouve = [x + r * Math.cos(a), y + r * Math.sin(a)];
     [this.x, this.y] = trouve || [x, y];
     this.cap = cap;
-    const s = this.monde.marche(this.x, this.y);
+    const s = M.marche(this.x, this.y);
     this.z = Number.isNaN(s) ? this.z : s;
-    this.vz = 0;
+    this.vz = 0; this.bloque = 0;
+  }
+
+  // contrôle permanent à pied : jamais dans un mur ni sous le sol ; bloqué 2,5 s dans un endroit sans issue, on est remis dehors
+  controler(dt, veut, ax, ay) {
+    if (this.mode !== "pied") return;
+    const sol = this.monde.marche(this.x, this.y);
+    if (!Number.isFinite(this.x + this.y + this.z) || (!Number.isNaN(sol) && this.z < sol - 3)) { if (!Number.isFinite(this.x + this.y)) { this.x = ax; this.y = ay; } this.placer(this.x, this.y); return; }
+    if (this.dedans(this.x, this.y, 0, this.z)) { this.placer(this.x, this.y); return; }
+    if (!this.ancre || Math.hypot(this.x - this.ancre[0], this.y - this.ancre[1]) > 6) { this.ancre = [this.x, this.y]; this.bloque = 0; return; }
+    if (veut) this.bloque = (this.bloque || 0) + dt;
+    if (this.bloque > 2.5) {
+      this.bloque = 0;
+      if (!this.enferme(this.x, this.y)) return;
+      this.placer(this.x, this.y); this.ancre = null;
+      if (this.onInfo) this.onInfo("Endroit sans issue : retour dans la rue");
+    }
   }
 
   dedans(x, y, marge = 0, z = -Infinity) {
@@ -240,8 +282,8 @@ export class Joueur {
       V.camera(this.camera, dt, this.regard || 0, this.tangage);
       return;
     }
-    const av = (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0) - (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0);
-    const lat = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("KeyQ") || T.has("ArrowLeft") ? 1 : 0);
+    const av = (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0) - (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0) || T.av || 0;
+    const lat = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("KeyQ") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const course = T.has("ShiftLeft") || T.has("ShiftRight");
     let dx, dy, v;
     if (this.mode === "voiture") {
@@ -254,18 +296,18 @@ export class Joueur {
     } else {
       if (T.has("KeyJ")) this.cap -= dt * 1.8;
       if (T.has("KeyL")) this.cap += dt * 1.8;
-      v = course ? M.vite : M.v;
+      v = (course ? M.vite : M.v) * (this.mode === "pied" ? this.rapide || 1 : 1);
       dx = Math.sin(this.cap) * av + Math.cos(this.cap) * lat;
       dy = Math.cos(this.cap) * av - Math.sin(this.cap) * lat;
       const L = Math.hypot(dx, dy);
-      if (L > 0) { dx /= L; dy /= L; } else v = 0;
+      if (L > 0) { dx /= L; dy /= L; v *= Math.min(1, L); } else v = 0;       // stick à demi : on marche lentement
     }
     // dans l'eau : on avance moins vite (à pied comme en voiture)
     this.dansEau = this.mode !== "vol" && this.monde.dansEau && this.monde.dansEau(this.x, this.y) &&
       (this.z - this.monde.hauteur(this.x, this.y) < 0.4 || this.monde.dansMer(this.x, this.y));
     if (this.dansEau) v *= this.mode === "voiture" ? 0.4 : 0.5;
     const rayon = this.mode === "voiture" ? 1.0 : RAYON;
-    const pas = Math.max(1, Math.ceil(Math.abs(v * dt) / 0.25));
+    const pas = Math.max(1, Math.ceil(Math.abs(v * dt) / 0.25)), avant = [this.x, this.y];
     for (let s = 0; s < pas; s++) {
       const ax = this.x, ay = this.y;
       this.x += (dx * v * dt) / pas; this.y += (dy * v * dt) / pas;
@@ -273,6 +315,7 @@ export class Joueur {
       this.degager(rayon);
       if (this.dedans(this.x, this.y, 0, this.z)) { this.x = ax; this.y = ay; this.vitesse = 0; }
     }
+    this.controler(dt, v !== 0, ...avant);
     const sol = this.monde.marche(this.x, this.y);
     if (this.mode === "vol") {
       const m = (T.has("Space") ? 1 : 0) - (T.has("KeyC") || T.has("ControlLeft") ? 1 : 0);
@@ -280,7 +323,7 @@ export class Joueur {
     } else if (!Number.isNaN(sol)) {
       if (this.mode === "voiture") { this.z += (sol - this.z) * Math.min(1, dt * 12); }
       else {
-        this.vz -= GRAVITE * dt;
+        this.vz -= GRAVITE * (this.gravite || 1) * dt;
         this.z += this.vz * dt;
         if (this.z <= sol) { if (this.vz < -11 && this.onChute) this.onChute(-this.vz); this.z = sol; this.vz = 0; this.auSol = true; }
       }

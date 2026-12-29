@@ -4,6 +4,7 @@
 // chargée à la demande. Étiquettes sans chevauchement : communes par ordre de population, puis lieux remarquables
 // et lieux-dits quand on est assez près. Commerces (enseignes.js) : stations-service, puis points par famille, noms au zoom fort,
 // détail au survol ; un clic sur la légende masque ou montre une famille.
+import { densiteMax } from "./rendu.js";
 import { photoDalle, photoSocle, carteSecteur } from "./sources.js";
 
 export class GrandeCarte {
@@ -31,7 +32,7 @@ export class GrandeCarte {
   }
   fermer() { this.ouverte = false; }
   redim() {
-    const r = devicePixelRatio || 1;
+    const r = densiteMax(9);
     this.r = r;
     this.canvas.width = Math.round(innerWidth * r); this.canvas.height = Math.round(innerHeight * r);
   }
@@ -70,7 +71,7 @@ export class GrandeCarte {
     let glisse = null;
     cv.addEventListener("pointerdown", (e) => { glisse = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
     cv.addEventListener("pointermove", (e) => {
-      const [px, py] = pos(e); this.souris = [px, py];
+      const [px, py] = pos(e); this.souris = [px, py]; this.mire = false;
       if (glisse) { this.deplacer((e.clientX - glisse.x) * this.r, (e.clientY - glisse.y) * this.r); glisse = { x: e.clientX, y: e.clientY }; }
       else this.redessiner();
     });
@@ -137,7 +138,7 @@ export class GrandeCarte {
   }
 
   dessiner() {
-    const g = this.ctx, W = this.canvas.width, H = this.canvas.height, r = this.r, C = this.C, e = this.ech;
+    const g = this.ctx, W = this.canvas.width, H = this.canvas.height, r = this.r * (document.body.classList.contains("tele") ? 1.5 : 1), C = this.C, e = this.ech;
     g.fillStyle = "#1d2622"; g.fillRect(0, 0, W, H);
     g.imageSmoothingQuality = "high";
     const [mx0, my1] = this.versMonde(0, 0), [mx1, my0] = this.versMonde(W, H);
@@ -262,6 +263,7 @@ export class GrandeCarte {
         g.globalAlpha = 1; this.zones.push([lx, y, lx + 168 * r, y + hl, k]);
       });
     }
+    if (this.enLigne) this.enLigne.dessiner(g, (x, y) => this.versEcran(x, y), [mx0, my0, mx1, my1], 6 * r, true);
     // commerce sous la souris
     if (this.souris && magasins.length) {
       const [sx, sy] = this.souris; let m = null, dm = 9 * r;
@@ -272,8 +274,12 @@ export class GrandeCarte {
         g.fillStyle = "rgba(10,14,18,.92)"; g.fillRect(x, y, l, 25 * r); g.fillStyle = this.commerces.couleur(m[2]); g.fillRect(x, y, 4 * r, 25 * r); g.fillStyle = "#fff"; g.fillText(t, x + 10 * r, y + 17 * r);
       }
     }
+    if (this.mire) {       // manette : viseur au centre de la carte
+      const x = W / 2, y = H / 2; g.lineWidth = 3 * r; g.strokeStyle = "#ffd75a"; g.beginPath(); g.arc(x, y, 13 * r, 0, 7);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * 8 * r, y + b * 8 * r); g.lineTo(x + a * 22 * r, y + b * 22 * r); } g.stroke();
+    }
     // aide et position sous la souris
-    const aide = "molette ou +/− : zoom · glisser ou flèches : se déplacer · C : recentrer · double-clic : s'y rendre · M : fermer";
+    const aide = this.mire ? "stick gauche ou croix : se déplacer · gâchettes ou stick droit : zoom · A : s'y rendre · Y : recentrer · B : fermer" : "molette ou +/− : zoom · glisser ou flèches : se déplacer · C : recentrer · double-clic : s'y rendre · M : fermer";
     g.font = `${13 * r}px system-ui`;
     const la = g.measureText(aide).width;
     g.fillStyle = "rgba(10,14,18,.75)"; g.fillRect(W / 2 - la / 2 - 12 * r, 10 * r, la + 24 * r, 28 * r);

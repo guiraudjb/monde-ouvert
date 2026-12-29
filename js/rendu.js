@@ -5,6 +5,7 @@ import * as THREE from "../vendor/three.module.min.js";
 // ------------------------------------------------------------------ qualité
 // ?qualite=econome|equilibre|haute (ou touche K) ; sinon d'après la carte graphique
 export const NIVEAUX = {
+  tele:      { rang: 0, nom: "télé",       pbr: false, relief: false, post: false, ombres: 1024, demiOmbre: 45, ombresToutes: 4, couches: 0.4, herbe: 300, prMin: 0.4, prMax: 1, hauteurMax: 720, feuillu: 25, facteur: 0.5, loin: 3, prDebut: 0.55, photo: 1024, sansAA: true },
   econome:   { rang: 0, nom: "économe",    pbr: false, relief: false, post: false, ombres: 1024, demiOmbre: 55, ombresToutes: 3, couches: 0.55, herbe: 1200, prMin: 0.5, prMax: 1, feuillu: 45, facteur: 0.7 },
   equilibre: { rang: 1, nom: "équilibrée", pbr: true,  relief: true,  post: false, ombres: 2048, demiOmbre: 70, ombresToutes: 2, couches: 0.8,  herbe: 3000, prMin: 0.5, prMax: 1.25, feuillu: 70, facteur: 1 },
   haute:     { rang: 2, nom: "haute",      pbr: true,  relief: true,  post: true,  ombres: 4096, demiOmbre: 90, ombresToutes: 1, couches: 1,    herbe: 7000, prMin: 0.8, prMax: 2, feuillu: 120, facteur: 1.6 },
@@ -19,11 +20,13 @@ function carteGraphique() {
   } catch { return ""; }
 }
 export const CARTE = carteGraphique();
+export const TELE = /Tizen|Web0S|webOS|SMART-?TV|Smart TV|HbbTV|NetCast|VIDAA|BRAVIA|GoogleTV|Google TV|Android TV|AFT[A-Z]|CrKey|PhilipsTV|Philips/i.test(navigator.userAgent);
 function choisir() {
   const u = new URLSearchParams(location.search).get("qualite");
   if (NIVEAUX[u]) return u;
   const s = localStorage.getItem(CLE_Q);
   if (NIVEAUX[s]) return s;
+  if (TELE) return "tele";
   if (/SwiftShader|llvmpipe|Intel.*(HD|UHD) Graphics|Mali|Adreno/i.test(CARTE)) return "econome";
   if (/NVIDIA|GeForce|RTX|Radeon RX|Arc\b/i.test(CARTE)) return "haute";
   return "equilibre";
@@ -290,8 +293,10 @@ export class Effets {
 }
 
 // ------------------------------------------------------------------ résolution ajustée pour viser 60 images/s
+// densité maximale : plafond de la qualité, et 720 lignes au plus sur une télévision, quelle que soit la définition qu'elle annonce
+export const densiteMax = (max = Q.prMax) => Math.min(devicePixelRatio, max, Q.hauteurMax ? Q.hauteurMax / Math.max(1, innerHeight) : 9);
 export class Cadence {
-  constructor(renderer) { this.r = renderer; this.pr = Math.min(devicePixelRatio, Q.prMax); this.max = this.pr; this.t = performance.now(); this.n = 0; this.ips = 0; renderer.setPixelRatio(this.pr); this.fixe = new URLSearchParams(location.search).has("fixe"); }
+  constructor(renderer) { this.r = renderer; this.max = densiteMax(); this.pr = Math.min(this.max, Q.prDebut || 9); this.t = performance.now(); this.n = 0; this.ips = 0; renderer.setPixelRatio(this.pr); this.fixe = new URLSearchParams(location.search).has("fixe"); }
   image(actif) {
     this.n++;
     const t = performance.now(), dt = t - this.t;
@@ -308,6 +313,7 @@ export class Cadence {
       this.regler(Math.max(Q.prMin, this.pr * Math.max(0.75, Math.sqrt(this.ips / 58))));
     } else if (this.ips > 58 && this.pr < this.max - 0.01) { this.regler(Math.min(this.max, this.pr * 1.12)); this.repos = t + 6000; }
   }
+  redimensionner() { this.max = densiteMax(); if (this.pr > this.max) this.regler(this.max); }
   regler(v) { this.pr = v; this.r.setPixelRatio(v); this.t = performance.now(); this.n = 0;
   }
 }

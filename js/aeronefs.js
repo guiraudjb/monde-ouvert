@@ -67,7 +67,7 @@ function derive(contour, ep) {
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.25, flatShading: true, side: THREE.DoubleSide, ...o });
 
 // ------------------------------------------------------------------ modèle : avion de chasse delta-canard
-function construireAvion() {
+export function construireAvion() {
   const avion = new THREE.Group();
   const gris = mat(0x7b828a, { roughness: 0.6 }), fonce = mat(0x555b62), noir = mat(0x1a1c1f, { roughness: 0.8 });
   const vitre = mat(0x2a3a3a, { roughness: 0.05, metalness: 0.7, transparent: true, opacity: 0.8 });
@@ -410,8 +410,8 @@ export class Avion extends Aeronef {
   maj(dt, T) {
     if (this.majCrash(dt)) return this.dessiner(dt);
     const A = AVION, m = A.masse;
-    const pull = (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0) - (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0);
-    const roul = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0);
+    const pull = (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0) - (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0) || -(T.av || 0);
+    const roul = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const lac = (T.has("KeyE") ? 1 : 0) - (T.has("KeyQ") ? 1 : 0);
     const plus = T.has("ShiftLeft") || T.has("ShiftRight"), moins = T.has("Space");
     this.gaz = THREE.MathUtils.clamp(this.gaz + ((plus ? 1 : 0) - (moins ? 1 : 0)) * dt * 0.45, 0, 1);
@@ -568,8 +568,8 @@ export class Helico extends Aeronef {
   maj(dt, T) {
     if (this.majCrash(dt)) return this.dessiner(dt);
     const m = HELICO.masse;
-    const avant = (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0) - (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0);
-    const cote = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0);
+    const avant = (T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") ? 1 : 0) - (T.has("KeyS") || T.has("ArrowDown") ? 1 : 0) || T.av || 0;
+    const cote = (T.has("KeyD") || T.has("ArrowRight") ? 1 : 0) - (T.has("KeyA") || T.has("ArrowLeft") ? 1 : 0) || T.dir || 0;
     const pal = (T.has("KeyE") ? 1 : 0) - (T.has("KeyQ") ? 1 : 0);
     const monte = T.has("ShiftLeft") || T.has("ShiftRight") ? 1 : 0, descend = T.has("Space") ? 1 : 0;
     // rotor : régime de vol dès que le pilote est à bord

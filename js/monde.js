@@ -99,11 +99,13 @@ export function masqueEau(h, o, taille = 512) {
   const X = (x) => (x - o[0]) * px, Y = (y) => (1000 - (y - o[1])) * px;
   const trace = (pts) => pts.forEach(([x, y], k) => (k ? g.lineTo : g.moveTo).call(g, X(x), Y(y)));
   if (h) {
+    const B = [[1, 0, 20 - o[0]], [-1, 0, o[0] + 1020], [0, 1, 20 - o[1]], [0, -1, o[1] + 1020]];
+    const decouper = (r) => { for (const [a, b, c] of B) { const s = []; for (let i = 0; i < r.length; i++) { const u = r[i], v = r[(i + 1) % r.length], du = a * u[0] + b * u[1] + c, dv = a * v[0] + b * v[1] + c; if (du >= 0) s.push(u); if (du >= 0 !== dv >= 0) { const t = du / (du - dv); s.push([u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1])]); } } r = s; if (!r.length) break; } return r; };
     for (const sf of h.surfaces) {
       g.fillStyle = sf.lac ? "rgb(0,0,255)" : "rgb(255,0,0)";
       g.beginPath();
-      trace(sf.r); g.closePath();
-      for (const t of sf.trous) { trace(t); g.closePath(); }
+      trace(decouper(sf.r)); g.closePath();
+      for (const t of sf.trous) { trace(decouper(t)); g.closePath(); }
       g.fill("evenodd");
     }
     for (const c of h.cours) {
@@ -601,7 +603,7 @@ function modeleArbre() {
   return ARBRE;
 }
 // arbres : Float32 (x, y, hauteur) * n, repère du jeu ; géométrie relative au coin o de la dalle
-export function construireArbres(arbres, terrain, o = [0, 0], liste = []) {
+export function* construireArbres(arbres, terrain, o = [0, 0], liste = []) {
   const n = arbres.length / 3, groupe = new THREE.Group();
   if (!n) return groupe;
   const M = modeleArbre(), blocs = new Map();
@@ -618,10 +620,11 @@ export function construireArbres(arbres, terrain, o = [0, 0], liste = []) {
   groupe.userData.arbre = (k) => place.get(k);
   for (const [cle, ks] of blocs) {
     const [bi, bj] = cle.split(",").map(Number), pres = new THREE.InstancedMesh(M.pres, M.mat, ks.length), fut = new THREE.InstancedMesh(M.fut, M.tronc, ks.length);
-    let zs = 0;
+    let zs = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    yield;
     ks.forEach((k, r) => {
       const x = arbres[3 * k], y = arbres[3 * k + 1], h = arbres[3 * k + 2], sol = terrain.hauteur(x, y);
-      zs += sol / ks.length;
+      zs += sol / ks.length; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); z0 = Math.min(z0, sol); z1 = Math.max(z1, sol + h);
       const rayon = Math.min(Math.max(0.24 * h + 1.0, 1.5), 6), hh = Math.max(h * 0.34, rayon * 0.8);
       q.setFromAxisAngle(axe, alea() * 6.28);
       p.set(x - o[0], sol + h - hh, o[1] - y); s.set(rayon * (0.95 + alea() * 0.3), hh * 1.08, rayon * (0.95 + alea() * 0.3));
@@ -636,8 +639,9 @@ export function construireArbres(arbres, terrain, o = [0, 0], liste = []) {
     pres.castShadow = moyen.castShadow = fut.castShadow = true;
     pres.receiveShadow = fut.receiveShadow = true;
     const F = Q.feuillu / Q.facteur, X = o[0] + (bi + 0.5) * BLOC, Zc = -(o[1] + (bj + 0.5) * BLOC);
+    const boule = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2 - o[0], (z0 + z1) / 2, o[1] - (y0 + y1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 9);
     for (const [m, min, max] of [[pres, 0, F], [moyen, F, 260], [loin, 260, 620], [horizon, 620, Infinity], [fut, 0, 260]]) {
-      m.visible = false; m.computeBoundingSphere(); groupe.add(m);
+      m.visible = false; m.boundingSphere = boule; groupe.add(m);
       liste.push({ o: m, x: X, y: zs, z: Zc, min, max });
     }
   }
@@ -737,11 +741,12 @@ function voutes(pos, idx, pts, w, sol, o) {
   }
 }
 
-export function construirePonts(ponts, o = [0, 0], opts = {}) {
+export function* construirePonts(ponts, o = [0, 0], opts = {}) {
   const groupe = new THREE.Group();
   const pierre = { pos: [], idx: [] }, goudron = { pos: [], idx: [] }, autre = { pos: [], idx: [] };
   const vieux = opts.vieux || [];
   for (const p of ponts) {
+    yield;
     const pts = p.p.map(([x, y, z]) => [x - o[0], y - o[1], z]);
     if (pts.length < 2) continue;
     const l = p.l / 2;
