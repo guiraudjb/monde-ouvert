@@ -660,7 +660,7 @@ export function construireMaisons(bat, maisons, terrain, o = [0, 0], rues = [], 
       tri(Rv, [dessus[0], dessus[2], dessus[3]], [[0, 0], [0, 0], [0, 0]], rive);
     }
 
-    collisions.push({ r, faite: M.z, e: M.e, zref, halle: halles.has(n), fenetres: avecFen, minx: Math.min(...r.map((p) => p[0])), maxx: Math.max(...r.map((p) => p[0])),
+    collisions.push({ r, faite: M.z, e: M.e, zref, halle: halles.has(n), hangar: !avecFen && !["pierre", "taille", "enduit", "brique"].includes(M.m), minx: Math.min(...r.map((p) => p[0])), maxx: Math.max(...r.map((p) => p[0])),
       miny: Math.min(...r.map((p) => p[1])), maxy: Math.max(...r.map((p) => p[1])) });
   }
 

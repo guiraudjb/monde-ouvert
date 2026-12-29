@@ -95,7 +95,7 @@ export class Enseignes {
     const choix = [];
     for (const b of bats) {
       if (p.x < b.minx - PORTEE || p.x > b.maxx + PORTEE || p.y < b.miny - PORTEE || p.y > b.maxy + PORTEE || b.e - b.zref < 2.3) continue;
-      const dans = contient(b.r, p.x, p.y), grand = GRANDS.has(genre) && !b.fenetres && (b.maxx - b.minx) * (b.maxy - b.miny) > 500;
+      const dans = contient(b.r, p.x, p.y), grand = GRANDS.has(genre) && b.hangar && (b.maxx - b.minx) * (b.maxy - b.miny) > 500;
       for (let i = 0; i < b.r.length; i++) {
         const [xa, ya] = b.r[i], [xb, yb] = b.r[(i + 1) % b.r.length], L = Math.hypot(xb - xa, yb - ya); if (L < 2.2) continue;
         const ux = (xb - xa) / L, uy = (yb - ya) / L, nx = uy, ny = -ux, large = grand && L >= 10, w = Math.min(large ? 8 : 4, L - 0.2);
