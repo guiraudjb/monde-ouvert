@@ -22,11 +22,12 @@ export class Codes {
     addEventListener("keydown", (e) => this.clavier(e), true);
     addEventListener("keyup", (e) => { if (this.ouvert) e.stopImmediatePropagation(); }, true);
   }
-  a(effet) { return this.actifs.has(effet); }
+  a(effet) { return this.joueur.enCourse ? effet === "calme" || effet === "immortel" : this.actifs.has(effet); }      // en course : ni police, ni dégâts, ni triche
 
   lancer([code, , nom, quoi]) {
     const J = this.joueur, A = this.vie.armes, I = this.vie.incidents;
     if (J.attente) return;
+    if (J.enCourse || J.fige) { this.toast("Pas de code pendant une course"); return; }
     if (FICHES[quoi]) return this.vehicule(quoi);
     if (DUREES.has(quoi)) {
       const on = !this.actifs.has(quoi); if (on) this.actifs.add(quoi); else this.actifs.delete(quoi);

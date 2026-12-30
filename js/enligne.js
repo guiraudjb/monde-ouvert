@@ -6,6 +6,8 @@ import { etiquette } from "./monde.js";
 import { Vehicule, FICHES } from "./vehicules.js";
 import { construireModele, construireMoto, construireBateau } from "./voiture.js";
 import { construireAvion, construireHelico } from "./aeronefs.js";
+import { Course, chrono, jeton, longueur } from "./course.js";
+import { CIRCUITS } from "./circuits.js";
 
 const SERVEUR = "wss://monde-ouvert-enligne.guiraudjb.workers.dev/ws";
 const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
@@ -22,6 +24,7 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, "YXZ");
 export class EnLigne {
   constructor({ scene, joueur, vie, toast }) {
     Object.assign(this, { scene, joueur, vie, toast, autres: new Map(), gens: [], salon: "", public: false, salons: [], enligne: 0, ping: 0, etat: "hors ligne", ouvert: false, i: 0, code: "", lieu: 0, envoi: 0 });
+    this.course = new Course({ scene, joueur, vie, toast, enLigne: this }); this.page = "";
     try { this.nom = localStorage.getItem(CLE); } catch { /* stockage refusé */ }
     this.nom ||= `${hasard(SURNOMS)} ${10 + Math.floor(Math.random() * 90)}`;
     this.boite = document.createElement("div"); this.boite.id = "enligne"; this.boite.className = "panneau"; document.body.append(this.boite);
@@ -40,7 +43,7 @@ export class EnLigne {
   // ---------------------------------------------------------------- liaison
   // La liaison ne vit que menu ouvert ou dans un salon. « demande » : ce qu'on enverra dès qu'elle est établie.
   demander(o) { this.demande = o; if (this.ws && this.ws.readyState === 1) this.saluer(); else if (!this.ws) this.lier(); this.afficher(); }
-  saluer() { this.envoyer({ t: "nom", nom: this.nom }); if (this.demande) { this.envoyer(this.demande); this.demande = null; } }
+  saluer() { this.envoyer({ t: "nom", nom: this.nom }); this.envoyer({ t: "jeton", j: jeton() }); if (this.demande) { this.envoyer(this.demande); this.demande = null; } }
   envoyer(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); }
   lier() {
     clearTimeout(this.rappel); this.etat = "connexion…";
@@ -58,18 +61,20 @@ export class EnLigne {
       this.afficher();
     };
   }
-  couper() { clearTimeout(this.rappel); const ws = this.ws; this.ws = null; if (ws) ws.close(); this.vider(); this.demande = null; this.salon = ""; this.salons = []; this.essais = 0; this.etat = "hors ligne"; this.afficher(); }
+  couper() { clearTimeout(this.rappel); const ws = this.ws; this.ws = null; if (ws) ws.close(); this.vider(); this.demande = null; this.apres = null; this.salon = ""; this.salons = []; this.essais = 0; this.etat = "hors ligne"; this.afficher(); }
   quitter() { this.envoyer({ t: "quitter" }); }
-  vider() { for (const a of this.autres.values()) this.effacer(a); this.autres.clear(); this.gens = []; }
+  vider() { if (this.course) this.course.coupure(); for (const a of this.autres.values()) this.effacer(a); this.autres.clear(); this.gens = []; }
   recevoir(o) {
     if (o.t === "hall") { this.enligne = o.enligne; this.salons = o.salons; }
     else if (o.t === "pong") { this.enligne = o.enligne; this.ping = Math.max(1, Math.round((performance.now() - o.h) / 2)); }
     else if (o.t === "erreur") { this.toast(o.m); if (!this.ouvert && !this.salon) this.couper(); }
+    else if (this.course.recevoir(o)) { /* course */ }
     else if (o.t === "seul") { this.vider(); this.salon = ""; this.toast("Vous jouez seul"); }
     else if (o.t === "la") {
-      this.vider(); this.salon = o.code; this.public = o.public; this.dernier = null; this.essais = 0; this.i = 1;
+      this.vider(); this.id = o.id; this.salon = o.code; this.public = o.public; this.dernier = null; this.essais = 0; this.i = 1;
       for (const [id, nom, e] of o.j) { this.arrivee(id, nom); if (e) this.position(id, e); }
       const n = o.j.length; this.toast(`Salon ${o.code} : ${n ? `${n + 1} joueurs. Touche I : en rejoindre un` : "vous êtes le premier"}`);
+      if (this.apres) { this.envoyer(this.apres); this.apres = null; }
     } else if (o.t === "arrive") { this.arrivee(o.id, o.nom); this.toast(`${o.nom} arrive`); this.dernier = null; }
     else if (o.t === "part") { const a = this.autres.get(o.id); if (a) { this.effacer(a); this.autres.delete(o.id); this.toast(`${a.nom} est parti`); } }
     else if (o.t === "e") { for (const [id, ...e] of o.l) this.position(id, e); return; }
@@ -120,6 +125,7 @@ export class EnLigne {
   }
 
   maj(dt) {
+    this.course.maj();
     const J = this.joueur, t = performance.now();
     if (this.invite && !J.attente) { const s = this.invite; this.invite = ""; this.demander({ t: "rejoindre", code: s }); }
     if (this.salon && this.ws && this.ws.readyState === 1 && !J.attente && t - this.envoi > 100) {
@@ -150,6 +156,7 @@ export class EnLigne {
   }
   // points sur la mini-carte et la grande carte
   dessiner(g, ver, [x0, y0, x1, y1], e, noms) {
+    this.course.dessiner(g, ver, e);
     for (const a of this.autres.values()) {
       if (a.x === undefined || a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       const [x, y] = ver(a.x, a.y);
@@ -160,11 +167,43 @@ export class EnLigne {
   signe(n) { if (!this.salon || !this.ws || this.ws.readyState !== 1) { this.toast("Pas de joueur en ligne : ouvrez le menu « En ligne »"); return; } this.ws.send(JSON.stringify({ t: "s", n })); this.toast(`Vous : ${SIGNES[n]}`); }
 
   // ---------------------------------------------------------------- menu : clavier, souris, manette, télécommande
+  // pages des courses : liste des circuits, puis meilleurs temps d'un circuit ; classement des pilotes
+  lignesCourses() {
+    const K = this.course, l = [], c = CIRCUITS.find((q) => q.id === this.page), P = K.classement, T = K.temps, sur = (s) => String(s).replace(/[<>&]/g, "");
+    if (this.page === "circuits") {
+      l.push(["Courses : choisissez un circuit", null]);
+      for (const q of CIRCUITS) l.push([`${q.nom} <small>${longueur(q)}</small>`, () => this.ouvrirPage(q.id)]);
+      l.push(["Classement des pilotes", () => this.ouvrirPage("pilotes")]);
+    } else if (this.page === "pilotes") {
+      l.push(["Classement des pilotes (points gagnés à plusieurs)", null]);
+      if (P) { P.top.forEach(([n, e, k, v], i) => l.push([`${i + 1}. ${sur(n)} · <b>${+e}</b> pts · ${+v} victoire${v > 1 ? "s" : ""} en ${+k}`, null])); l.push([P.top.length ? (P.moi ? `Vous : ${P.moi[0]}${P.moi[0] === 1 ? "er" : "e"}, ${P.moi[1]} pts` : "Vous n'êtes pas encore classé") : "Aucune course à plusieurs pour l'instant", null]); }
+    } else {
+      l.push([`${c.nom} · ${longueur(c)}`, null]);
+      l.push([this.salon && this.autres.size ? "Proposer la course au salon" : "Courir contre la montre", () => this.courir(c.id)]);
+      if (T && T.c === c.id) { T.top.forEach(([n, ms], i) => l.push([`${i + 1}. ${sur(n)} · <b>${chrono(ms)}</b>`, null])); l.push([T.top.length ? (T.moi ? `Vous : ${T.moi[0]}${T.moi[0] === 1 ? "er" : "e"}, ${chrono(T.moi[1])}` : "Vous n'avez pas encore de temps") : "Aucun temps : à vous d'ouvrir", null]); }
+    }
+    l.push(["Retour", () => this.reculer()]);
+    return l;
+  }
+  ouvrirPage(p) { this.page = p; this.i = 1; if (p === "pilotes") this.envoyer({ t: "pilotes" }); else if (p !== "circuits") this.envoyer({ t: "temps", c: p }); this.afficher(); }
+  reculer() { this.page = this.page === "circuits" ? "" : "circuits"; this.i = 1; this.afficher(); }
+  courir(c) {
+    if (this.course.etat || this.course.appel) { this.toast("Une course est déjà en cours"); return; }
+    if (this.salon) this.envoyer({ t: "course", c }); else { this.apres = { t: "course", c }; this.demander({ t: "creer", public: false }); }
+    this.fermer();
+  }
   lignes() {
-    const l = [];
+    if (this.page) return this.lignesCourses();
+    const l = [], K = this.course;
     if (this.salon) {
       l.push([`Salon ${this.public ? "public" : "privé"} <b class="code">${this.salon}</b>${this.ping ? ` · ${this.ping} ms` : ""} · ${this.autres.size + 1} joueur${this.autres.size ? "s" : ""}`, null]);
-      for (const a of this.autres.values()) l.push([`Rejoindre <span style="color:${a.couleur}">${a.nom.replace(/[<>&]/g, "")}</span>${a.x === undefined ? "" : ` · ${(Math.hypot(a.x - this.joueur.x, a.y - this.joueur.y) / 1000).toFixed(1)} km`}`, () => { if (a.x !== undefined) { if (this.joueur.mode !== "pied") this.joueur.changerMode("pied"); this.joueur.allerA(a.x + 3, a.y + 2); this.fermer(); } }]);
+      if (K.etat) l.push(["Abandonner la course", () => { K.abandonner(); this.fermer(); }]);
+      else if (K.appel) {
+        if (!K.appel.moi) l.push([`Participer : ${K.appel.c.nom}`, () => { this.envoyer({ t: "inscrire" }); this.fermer(); }]);
+        else if (K.appel.id === this.id) l.push(["Donner le départ maintenant", () => { this.envoyer({ t: "partir" }); this.fermer(); }]);
+        if (K.appel.moi) l.push(["Ne plus participer", () => { this.envoyer({ t: "abandon" }); this.fermer(); }]);
+      } else l.push(["Courses et meilleurs temps", () => this.ouvrirPage("circuits")]);
+      if (!K.etat) for (const a of this.autres.values()) l.push([`Rejoindre <span style="color:${a.couleur}">${a.nom.replace(/[<>&]/g, "")}</span>${a.x === undefined ? "" : ` · ${(Math.hypot(a.x - this.joueur.x, a.y - this.joueur.y) / 1000).toFixed(1)} km`}`, () => { if (a.x !== undefined) { if (this.joueur.mode !== "pied") this.joueur.changerMode("pied"); this.joueur.allerA(a.x + 3, a.y + 2); this.fermer(); } }]);
       SIGNES.slice(0, 6).forEach((s, n) => l.push([`Dire « ${s} »`, () => { this.signe(n); this.fermer(); }]));
       l.push(["Copier le lien d'invitation", () => this.copier()]);
       l.push(["Quitter le salon", () => this.quitter()]);
@@ -172,6 +211,7 @@ export class EnLigne {
       l.push([this.ws && this.ws.readyState === 1 ? `Connecté · ${this.enligne} joueur${this.enligne > 1 ? "s" : ""} en ligne${this.ping ? ` · ${this.ping} ms` : ""}` : `État : ${this.etat}`, null]);
       l.push([`Pseudo : ◄ <b>${this.nom.replace(/[<>&]/g, "")}</b> ►`, () => this.renommer(1), "nom"]);
       l.push(["Partie rapide", () => this.demander({ t: "rapide" })]);
+      l.push(["Courses et meilleurs temps", () => this.ouvrirPage("circuits")]);
       l.push(["Créer un salon privé", () => this.demander({ t: "creer", public: false })]);
       l.push(["Créer un salon public", () => this.demander({ t: "creer", public: true })]);
       l.push([`Rejoindre avec un code : ${Array.from({ length: 4 }, (_, k) => `<b class="code${this.edite && k === this.lieu ? " ici" : ""}">${this.code[k] || "·"}</b>`).join(" ")}`, () => { if (/^.{4}$/.test(this.code) && !this.code.includes("·")) { this.edite = false; this.demander({ t: "rejoindre", code: this.code }); } else { this.edite = true; this.code ||= "A···"; this.lieu = 0; } }, "code"]);
@@ -188,12 +228,12 @@ export class EnLigne {
     p.then(() => this.toast("Lien copié"), () => this.toast(`Code à donner : ${this.salon}`));
   }
   ouvrir() {
-    this.ouvert = true; if (!this.ws) { this.essais = 0; this.lier(); } this.edite = false; this.i = 1; this.joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById("aide").classList.remove("vu"); this.afficher(); }
-  fermer() { this.ouvert = false; this.edite = false; if (!this.salon && !this.demande) this.couper(); this.afficher(); if (this.auFermer) this.auFermer(); }
+    this.ouvert = true; this.page = ""; if (!this.ws) { this.essais = 0; this.lier(); } this.edite = false; this.i = 1; this.joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById("aide").classList.remove("vu"); this.afficher(); }
+  fermer() { this.ouvert = false; this.edite = false; if (!this.salon && !this.demande && !this.apres) this.couper(); this.afficher(); if (this.auFermer) this.auFermer(); }
   afficher() {
     this.boite.style.display = this.ouvert ? "block" : "none";
     if (!this.ouvert) return;
-    const l = this.lignes(); this.i = Math.max(1, Math.min(l.length - 1, this.i));
+    const l = this.lignes(); this.i = Math.max(1, Math.min(l.length - 1, this.i)); while (!l[this.i][1]) this.i = this.i + 1 < l.length ? this.i + 1 : 1;
     this.boite.innerHTML = `<h3>Jouer en ligne</h3>${l.map(([t, f], k) => `<div class="${f ? "choix" : "titre"}${f && k === this.i ? " ici" : ""}" data-k="${k}">${t}</div>`).join("")}<small>${this.edite ? "Haut et bas : lettre · gauche et droite : place · valider : rejoindre" : "Haut et bas : choisir · Entrée ou A : valider · Échap ou B : fermer"}</small>`;
     for (const e of this.boite.querySelectorAll(".choix")) e.onclick = () => { this.i = +e.dataset.k; this.commande("valider"); };
   }
@@ -206,8 +246,8 @@ export class EnLigne {
       else if (c === "retour") this.edite = false;
       this.code = m.join("");
       if (c === "valider") { if (!this.code.includes("·")) { this.edite = false; this.demander({ t: "rejoindre", code: this.code }); } else this.lieu = m.indexOf("·"); }
-    } else if (c === "haut" || c === "bas") this.i = 1 + ((this.i - 1 + (c === "bas" ? 1 : l.length - 2)) % (l.length - 1));
-    else if (c === "retour") return this.fermer();
+    } else if (c === "haut" || c === "bas") { do this.i = (this.i + (c === "bas" ? 1 : l.length - 1)) % l.length; while (!l[this.i][1]); }
+    else if (c === "retour") return this.page ? this.reculer() : this.fermer();
     else if (c === "valider") L[1]();
     else if (L[2] === "nom") this.renommer(c === "droite" ? 1 : -1);
     this.afficher();

@@ -2,6 +2,7 @@
 // monde : { marche(x, y) -> altitude (sol ou pont) ou NaN si la dalle n'est pas chargée, batimentsPres(x, y) -> [{ r, faite, minx… }] }
 import * as THREE from "../vendor/three.module.min.js";
 
+const FREIN = new Set(["Space"]);      // sur la grille de départ d'une course
 const RAYON = 0.35, GRAVITE = 22;
 export const MODES = {
   pied: { nom: "à pied", v: 2.8, vite: 7, yeux: 1.65 },
@@ -60,6 +61,7 @@ export class Joueur {
   }
   // prendre les commandes d'un véhicule emprunté
   prendre(V) {
+    if (this.enCourse) return this.changerMode("vehicule");
     if (this.mode !== "pied") this.changerMode("pied");
     this.vehicule = V; V.allumer(true);
     V.surInfo = (t) => this.onInfo && this.onInfo(t);
@@ -103,6 +105,8 @@ export class Joueur {
   }
 
   changerMode(m) {
+    if (this.enCourse && m !== "voiture") { if (this.onInfo) this.onInfo("Course en cours : pour abandonner, touche I"); return; }
+    if (this.enCourse) return;
     // quitter un aéronef : posé, il reste garé ; en vol, on redescend au sol et il disparaît
     const E = this.engin();
     if (E && m !== this.mode) {
@@ -157,6 +161,7 @@ export class Joueur {
 
   // téléportation : attend que la dalle soit chargée, puis cherche un point libre
   allerA(x, y, cap = this.cap) {
+    if (this.enCourse) return;
     this.attente = { x, y, cap };
     this.x = x; this.y = y;
   }
@@ -274,7 +279,7 @@ export class Joueur {
     }
     if (this.mode === "voiture" && this.voiture) {
       const V = this.voiture;
-      V.maj(dt, T);
+      V.maj(dt, this.fige ? FREIN : T);
       this.x = V.x; this.y = V.y; this.z = V.z; this.cap = V.cap; this.vitesse = V.u;
       this.dansEau = V.surf === "eau";
       // le regard revient doucement derrière la voiture

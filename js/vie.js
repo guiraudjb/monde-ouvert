@@ -149,6 +149,7 @@ export class Vie {
     return g;
   }
   peupler() {
+    if (this.joueur.enCourse) return;
     const { x, y } = this.joueur, nuit = this.infos.heure() < 7 || this.infos.heure() > 20.5;
     // densité : maisons à moins de 60 m, population de la commune
     const vues = new Set();
@@ -304,6 +305,7 @@ export class Vie {
     return v;
   }
   circuler() {
+    if (this.joueur.enCourse) return;
     const { x, y } = this.joueur, T = this.terroir, n = { terre: 0, eau: 0, air: 0, gare: 0, pose: 0, eau0: 0 };
     if (!T) return;
     for (const v of this.vehicules) { if (v === this.joueur.vehicule || v.mission) continue; n[v.milieu]++; if (!v.occupe) n[v.milieu === "terre" ? "gare" : v.milieu === "air" ? "pose" : "eau0"]++; }

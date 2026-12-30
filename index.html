@@ -88,6 +88,12 @@
   #enligne { display: none; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: 86vh; overflow: auto; font-size: 17px; z-index: 25; background: rgba(18, 24, 30, .94); }
   #enligne h3 { margin: 4px 0 10px; } #enligne .titre { color: #ffe6a8; padding: 4px 10px 10px; } #enligne small { opacity: .75; display: block; margin-top: 10px; }
   #enligne .choix { padding: 8px 10px; border-radius: 6px; cursor: pointer; } #enligne .choix.ici { background: #2f6f8f; } #enligne .code { font-family: monospace; font-size: 1.25em; letter-spacing: .1em; } #enligne .code.ici { background: #ffd75a; color: #111; }
+  #enligne .choix small { display: inline; margin: 0 0 0 6px; }
+  #course { display: none; left: 50%; top: 12px; transform: translateX(-50%); min-width: 230px; text-align: center; font-size: 15px; z-index: 12; pointer-events: none; }
+  #course h3 { margin: 0 0 4px; font-size: 24px; font-variant-numeric: tabular-nums; } #course div { text-align: left; } #course .moi { color: #ffd75a; } #course em { display: block; color: #8be36f; font-style: normal; font-weight: 700; margin-top: 6px; }
+  body.en-course #carnet { display: none; }
+  #decompte { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font: 800 110px system-ui; color: #ffd23a; text-shadow: 0 4px 18px #000b; z-index: 13; pointer-events: none; }
+  body.tele #course { font-size: 24px; } body.tele #course h3 { font-size: 38px; }
   body.tele #enligne { font-size: 26px; width: 900px; }
   #manette { left: 50%; top: 30%; transform: translateX(-50%); font-size: 24px; text-align: center; line-height: 1.6; z-index: 30; display: none; }
   /* télévision : lisible à trois mètres, rien de superflu, pas de flou d'arrière-plan (coûteux) */
@@ -125,14 +131,14 @@
   Croix vertes : pharmacies, à pied, pour se soigner et emporter des trousses (<kbd>G</kbd>) · gilets pare-balles devant les gendarmeries et commissariats, ou laissés par les agents à terre · les deux sont sur la carte<br>
   Avion et hélicoptère : <kbd>1</kbd> canon, <kbd>2</kbd> roquettes, <kbd>3</kbd> missiles guidés · les forces de l'ordre tirent sur un individu armé ; plus la violence dure, plus elles sont nombreuses, jusqu'à l'armée<br>
   <kbd>M</kbd> : carte du territoire (molette : zoom, glisser : se déplacer, double-clic : s'y rendre) · <kbd>N</kbd> : commune la plus proche à découvrir<br>
-  <span class="si-ligne"><kbd>I</kbd> : jouer en ligne avec des amis · </span><kbd>Y</kbd> : codes de triche · <kbd>O</kbd>/<kbd>P</kbd> : heure du jour · <kbd>K</kbd> : qualité de l'image (économe, équilibrée, haute) · <kbd>Maj</kbd>+<kbd>R</kbd> : remettre le carnet à zéro · <kbd>Échap</kbd> : pause</p>
+  <span class="si-ligne"><kbd>I</kbd> : jouer en ligne avec des amis, courses et meilleurs temps · </span><kbd>Y</kbd> : codes de triche · <kbd>O</kbd>/<kbd>P</kbd> : heure du jour · <kbd>K</kbd> : qualité de l'image (économe, équilibrée, haute) · <kbd>Maj</kbd>+<kbd>R</kbd> : remettre le carnet à zéro · <kbd>Échap</kbd> : pause</p>
   </div>
   <div class="manette"><p><b>À la manette</b><br>
   <b>À pied</b> : stick gauche marcher (clic : courir), stick droit regarder, A sauter, X recharger ou parler, B se soigner, Y prendre un véhicule, gâchette droite tirer, gauche viser, LB/RB changer d'arme<br>
   <b>Croix</b> : haut voiture de rallye, gauche avion, droite hélicoptère, bas commune la plus proche<br>
   <b>Au volant</b> : gâchette droite accélérer, gauche freiner, A frein à main, X changer de vue, LB/RB rapports, B tirer, Y descendre, croix à droite radio<br>
   <b>En vol</b> : stick gauche piloter, gâchettes gaz ou altitude, LB/RB palonnier, B tirer, A train, Y quitter<br>
-  <b>Select</b> : carte · <b>Start</b> : cette page<span class="si-ligne"> · <b>Start puis X</b> : jouer en ligne</span> · <b>Start puis Y</b> : codes de triche</p></div>
+  <b>Select</b> : carte · <b>Start</b> : cette page<span class="si-ligne"> · <b>Start puis X</b> : jouer en ligne, courses (croix en bas : revenir en piste)</span> · <b>Start puis Y</b> : codes de triche</p></div>
   <p><b>Cliquer, ou appuyer sur un bouton de la manette, pour jouer</b></p>
 </div></div>
 <div id="source">Données : IGN — LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO, registre parcellaire (Licence Ouverte Etalab 2.0) ; photos de rue : Panoramax (etalab 2.0) ; monuments historiques : base Mérimée, ministère de la Culture ; ruelles et commerces : © contributeurs OpenStreetMap (ODbL), Insee ; communes : geo.api.gouv.fr ; compétence police-gendarmerie : ministère de l'Intérieur ; pharmacies : FINESS, ministère de la Santé · prototype</div>

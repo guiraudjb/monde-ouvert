@@ -202,7 +202,7 @@ export class Cinema {
 
   // ---------------------------------------------------------------- accident : ralenti autour du choc, puis on reprend la main
   accident(kmh, caserne) {
-    if (this.actif || performance.now() - this.dernier < REPOS) return false;
+    if (this.actif || this.J.enCourse || performance.now() - this.dernier < REPOS) return false;
     this.dernier = performance.now(); const J = this.J, pied = J.mode === "pied"; let a = 0, moi = null;
     const c = () => [J.x, J.y, J.z + 0.9], r = J.mode === "avion" || J.mode === "helico" ? 24 : pied ? 5 : 8.5, h = r * 0.32;
     this.lancer("accident", [{ d: 3.2, v: 0.22, debut: () => {
