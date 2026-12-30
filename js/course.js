@@ -82,13 +82,15 @@ export class Course {
     const J = this.J; if (this.vie.cinema && this.vie.cinema.actif) return;
     if (this.etat === "attente") { J.enCourse = false; if (J.mode !== "pied") J.changerMode("pied"); J.allerA(...this.place); this.etat = "chargement"; return; }
     if (J.attente) return;
-    J.changerMode("voiture"); J.voiture.placer(...this.place); J.voiture.camInit = false; J.enCourse = true; this.vie.vider(); this.monter();
+    J.changerMode("voiture"); this.poserVoiture(Infinity, ...this.place);      // la grille peut être sur un pont
+    J.voiture.camInit = false; J.enCourse = true; this.vie.vider(); this.zPorte = J.voiture.z; this.monter();
     this.etat = "grille"; this.enLigne.envoyer({ t: "pret" });
   }
+  poserVoiture(z, x, y, cap) { const J = this.J, V = J.voiture; this.vie.dalles.aAltitude(z, () => V.placer(x, y, cap)); J.x = x; J.y = y; J.z = V.z; }
   liberer() { this.etat = null; document.body.classList.remove("en-course"); this.J.fige = false; this.J.enCourse = false; this.gros.textContent = ""; this.demonter(); this.boite.style.display = "none"; }
   remettre() {
     const t = performance.now(); if (this.fini || t < (this.repit || 0)) return; this.repit = t + 1500;
-    const [x, y, cap] = this.porte(this.n - 1); this.J.voiture.placer(x, y, cap); this.avant = null; this.toast("Voiture remise à la dernière porte");
+    const [x, y, cap] = this.porte(this.n - 1); this.poserVoiture(this.zPorte + 1, x, y, cap); this.avant = null; this.toast("Voiture remise à la dernière porte");
   }
   abandonner() { this.enLigne.envoyer({ t: "abandon" }); if (this.etat) this.liberer(); }
 
@@ -167,7 +169,7 @@ export class Course {
     const moi = this.pilotes.get(this.id); if (moi) { moi.n = this.n; moi.ms = ms; }
     if (this.n === this.N) { this.fini = ms; this.J.enCourse = false; this.gros.textContent = chrono(ms); for (const f of this.fleches) f.visible = false; for (const A of this.arches) A.visible = false; return; }
     if (this.C.tours > 1 && this.n % this.nb === 0) this.toast(this.n / this.nb === this.C.tours - 1 ? "Dernier tour" : `Tour ${this.n / this.nb + 1}`);
-    this.n++; this.placerArches();
+    this.zPorte = V.z; this.n++; this.placerArches();
   }
   // classement en direct : portes franchies, puis distance à la porte suivante
   ordre() {

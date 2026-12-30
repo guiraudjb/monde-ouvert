@@ -140,6 +140,9 @@ export class Dalles {
     return z;
   }
 
+  // « ref » : altitude de celui qui demande (voir aAltitude). Un tablier ne porte que celui qui est déjà à sa hauteur :
+  // on reste sur un pont haut (Ré, viaducs) et on passe sous un pont bas. Sans altitude connue : tout tablier à moins de 8 m du sol.
+  aAltitude(z, faire) { const a = this.ref; this.ref = z; try { return faire(); } finally { this.ref = a; } }
   marche(x, y) {
     const z = this.marcheSol(x, y);
     return z < this.mer.niveau && this.mer.estMer(x, y) ? Math.max(z, this.mer.pied(x, y)) : z;       // en mer, on nage
@@ -155,6 +158,7 @@ export class Dalles {
     if (!this.hydro) return z;
     const h = this.hydro.get(this.cle(x, y));
     if (!h) return z;
+    const haut = this.ref === undefined ? NaN : this.ref + 1.5;
     for (const p of h.ponts) {
       const P = p.p, demi = p.l / 2 + 0.2;
       for (let k = 0; k < P.length - 1; k++) {
@@ -162,7 +166,7 @@ export class Dalles {
         const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / L2));
         if (Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy) > demi) continue;
         const zp = a[2] + t * (b[2] - a[2]) + 0.03;
-        if (zp > z && zp < z + 8) z = zp;
+        if (zp > z && (haut === haut ? zp < haut : zp < z + 8)) z = zp;
       }
     }
     return z;

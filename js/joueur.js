@@ -89,6 +89,7 @@ export class Joueur {
   mondeVoiture() {
     return {
       marche: (x, y) => this.monde.marche(x, y),
+      aAltitude: (z, faire) => this.monde.aAltitude(z, faire),
       niveauEau: (x, y) => (this.monde.niveauEau ? this.monde.niveauEau(x, y) : NaN),
       dansEau: (x, y) => this.monde.dansEau && this.monde.dansEau(x, y),
       dansMer: (x, y) => this.monde.dansMer(x, y), mer: this.monde.mer,
@@ -264,9 +265,12 @@ export class Joueur {
       this.x = a.x; this.y = a.y;
       if (!this.monde.pret(a.x, a.y)) { this.poser(); return; }
       this.attente = null;
-      this.placer(a.x, a.y, a.cap);
-      if (this.mode === "voiture" && this.voiture) this.voiture.placer(this.x, this.y, this.cap);
-      if (this.engin()) this.engin().placer(this.x, this.y, this.cap);
+      this.monde.aAltitude(undefined, () => {            // on arrive d'ailleurs : l'ancienne altitude ne dit rien
+        this.placer(a.x, a.y, a.cap);
+        if (this.mode === "voiture" && this.voiture) this.voiture.placer(this.x, this.y, this.cap);
+        if (this.engin()) this.engin().placer(this.x, this.y, this.cap);
+      });
+      return;
     }
     const T = this.touches, M = MODES[this.mode];
     if (this.engin()) {

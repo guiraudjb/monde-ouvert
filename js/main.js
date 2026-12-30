@@ -370,10 +370,10 @@ function boucle() {
   dalles.mer.maj(dt, camera.position.x, -camera.position.z, camera.position.y);
   if (cinema.actif) manetteCinema(); else { boutonA = true; manette.maj(dt); }
   codes.maj(dt);
-  joueur.maj(dt);
+  dalles.aAltitude(joueur.z, () => joueur.maj(dt));
   if (joueur.vehicule) joueur.vehicule.aide = AIDES[joueur.vehicule.type] || AIDES[joueur.vehicule.milieu];
-  enLigne.maj(dt);
-  vie.maj(dt);
+  dalles.aAltitude(joueur.z + 3, () => enLigne.maj(dt));
+  dalles.aAltitude(joueur.z, () => vie.maj(dt));
   radio.maj(dt);
   cinema.maj(reel);
   // vue imposée (contrôle visuel) : window.__vue = { x, y, z, cx, cy, cz } dans le repère du jeu

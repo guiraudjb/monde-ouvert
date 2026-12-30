@@ -607,7 +607,8 @@ export class Vehicule {
   }
 
   // ---------------------------------------------------------------- conduite seule
-  majSeul(dt, gene) {
+  majSeul(dt, gene) { return this.monde.aAltitude(this.z, () => this.conduire(dt, gene)); }      // sur un pont haut, on y reste
+  conduire(dt, gene) {
     this.t += dt;
     if (this.glisse) return this.glisser(dt);
     if (this.commande) return this.commande(dt);
