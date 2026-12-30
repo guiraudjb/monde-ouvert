@@ -575,6 +575,7 @@ export class Voiture {
   maj(dt, T) {
     let F = this.F;
     this.temps += dt;
+    if (!(this.chute > 0)) this.sortirDuMur(dt, T.has("KeyW") || T.has("KeyZ") || T.has("ArrowUp") || T.gaz > 0.3, T.has("KeyS") || T.has("ArrowDown") || T.frein > 0.3);
     // passage voiture <-> bateau
     if (!this.bateau) {
       this.tEau = !this.enLair && this.surface() === "eau" ? this.tEau + dt : 0;
@@ -677,18 +678,23 @@ export class Voiture {
       this.w += (mz / F.inertie) * h;
       if (Math.abs(this.u) < 1) { this.s *= Math.exp(-h * 8); this.w *= Math.exp(-h * 8); }
       if (this.enLair) this.w *= Math.exp(-h * 0.5);
+      const cap0 = this.cap;
       this.cap += this.w * h;
       // déplacement
       const sx = Math.sin(this.cap), sy = Math.cos(this.cap), rx = Math.cos(this.cap), ry = -Math.sin(this.cap);
-      const nx = this.x + (sx * this.u + rx * this.s) * h, ny = this.y + (sy * this.u + ry * this.s) * h;
+      let nx = this.x + (sx * this.u + rx * this.s) * h, ny = this.y + (sy * this.u + ry * this.s) * h;
       this.percuter(nx, ny);
-      const sol = this.monde.marche(nx, ny);
+      let sol = this.monde.marche(nx, ny);
       if (Number.isNaN(sol) || this.heurte(nx, ny)) {
-        // choc contre un mur : rebond amorti
-        this.choc = Math.max(this.choc || 0, Math.min(Math.hypot(this.u, this.s) / 15, 1));
-        this.u *= -0.25; this.s *= -0.25; this.w *= 0.3;
-        cri = 1;
-        continue;
+        const g = this.glisser(nx - this.x, ny - this.y, cap0, h);
+        if (!g) {      // choc de face : rebond amorti ; la caisse garde son cap d'avant (sinon un coin entrerait dans le mur)
+          this.cap = cap0;
+          this.choc = Math.max(this.choc || 0, Math.min(Math.hypot(this.u, this.s) / 15, 1));
+          this.u *= -0.25; this.s *= -0.25; this.w *= 0.3;
+          cri = 1;
+          continue;
+        }
+        [nx, ny] = g; sol = this.monde.marche(nx, ny); cri = Math.max(cri, 0.5);
       }
       const arbre = this.arbre(nx, ny);
       if (arbre && !this.arbre(this.x, this.y)) {     // déjà contre un tronc (posée dessus) : on peut se dégager
@@ -873,6 +879,7 @@ export class Voiture {
         continue;
       }
       this.cap += this.w * h;
+      if (this.heurte(nx, ny)) this.cap -= this.w * h;      // pas de rotation dans un mur
       this.x = nx; this.y = ny;
       // ---- vertical
       if (this.enLair) {
@@ -976,13 +983,14 @@ export class Voiture {
       this.s += -this.w * u * h;
       this.s *= Math.exp(-h / 0.55);
       gerbe = Math.max(gerbe, Math.abs(this.s) / 6);
+      const cap0 = this.cap;
       this.cap += this.w * h;
       const sx = Math.sin(this.cap), sy = Math.cos(this.cap), rx = Math.cos(this.cap), ry = -Math.sin(this.cap);
       const nx = this.x + (sx * this.u + rx * this.s) * h, ny = this.y + (sy * this.u + ry * this.s) * h;
       const sol = this.monde.marche(nx, ny);
       if (Number.isNaN(sol) || this.heurte(nx, ny) || (this.arbre(nx, ny) && !this.arbre(this.x, this.y))) {
         this.choc = Math.max(this.choc || 0, Math.min(Math.hypot(this.u, this.s) / 12, 1));
-        this.u *= -0.2; this.s *= -0.2; this.w *= 0.3;
+        this.u *= -0.2; this.s *= -0.2; this.w *= 0.3; this.cap = cap0;
         continue;
       }
       this.x = nx; this.y = ny;
@@ -1065,6 +1073,45 @@ export class Voiture {
     if (v < 1.2 || !this.monde.percuter) return;
     const k = this.monde.percuter(x, y, this.cap, this.F.demiL, this.F.demiW, v, this.F.masse, true) / v;
     if (k < 1) { this.u *= k; this.s *= k; this.choc = Math.max(this.choc || 0, 0.25 + (1 - k)); }
+  }
+
+  // le long d'un mur : le déplacement est dévié au plus près de sa direction et la caisse s'aligne peu à peu ; null si rien ne passe
+  glisser(dx, dy, cap0, h) {
+    const q = Math.hypot(dx, dy); if (q < 1e-7) return null;
+    const a0 = Math.atan2(dx, dy), v = Math.hypot(this.u, this.s), sens = this.u < 0 ? -1 : 1;
+    for (const e of [0.06, 0.15, 0.3, 0.5, 0.75]) for (const c of [1, -1]) for (const tour of [Math.min(0.02, q * 0.35), 0]) {
+      const a = a0 + c * e, r = q * Math.cos(e), x = this.x + Math.sin(a) * r, y = this.y + Math.cos(a) * r;
+      this.cap = cap0 + c * tour;
+      if (this.heurte(x, y) || Number.isNaN(this.monde.marche(x, y))) continue;
+      const t = this.temps;
+      if (t - (this.tMur ?? -9) > 0.35) { this.choc = Math.max(this.choc || 0, Math.min(v * Math.sin(e) / 10, 1)); this.u *= 1 - 0.5 * Math.sin(e); }
+      this.tMur = t; this.u *= Math.exp(-h * (0.5 + 2.5 * e)); this.s *= Math.exp(-h * 6); this.w *= Math.exp(-h * 8);
+      return [x, y];
+    }
+    this.cap = cap0; return null;
+  }
+
+  // caisse déjà dans un mur (changement d'engin, décor chargé après coup, téléportation) : sortie au plus près.
+  // Coincée malgré tout (avant et arrière essayés pendant 3 s sans bouger) : remise sur la route la plus proche.
+  sortirDuMur(dt, avant, arriere) {
+    if (this.heurte(this.x, this.y)) {
+      const x0 = this.x, y0 = this.y, c0 = this.cap; let ok = false;
+      for (let r = 0.15; r < 7 && !ok; r += r < 1.5 ? 0.15 : 0.4) for (let k = 0; k < 16 && !ok; k++) {
+        const a = c0 + k * Math.PI / 8, x = x0 + Math.sin(a) * r, y = y0 + Math.cos(a) * r;
+        for (const t of [0, 0.25, -0.25]) { this.cap = c0 + t; if (!this.heurte(x, y) && !Number.isNaN(this.monde.marche(x, y)) && !this.arbre(x, y)) { this.x = x; this.y = y; ok = true; break; } }
+      }
+      if (ok) { this.u *= 0.3; this.s = this.w = 0; if (!this.enLair) this.z = this.monde.marche(this.x, this.y); }
+      else { this.cap = c0; if (!this.remettreSurRoute()) return; }
+    }
+    const B = this.blocage ||= { x: this.x, y: this.y, av: 0, ar: 0 };
+    if (Math.hypot(this.x - B.x, this.y - B.y) > 1.5) { this.blocage = null; return; }
+    if (avant) B.av += dt; if (arriere) B.ar += dt;
+    if (B.av > 0.7 && B.ar > 0.7 && B.av + B.ar > 3) { this.blocage = null; this.remettreSurRoute(); }
+  }
+  remettreSurRoute() {
+    const R = this.monde.routePres && this.monde.routePres(this.x, this.y, 150); if (!R) return false;
+    this.monde.aAltitude(R[3] + 1, () => this.placer(R[0], R[1], Math.cos(R[2] - this.cap) < 0 ? R[2] + Math.PI : R[2]));
+    this.blocage = null; this.monde.info && this.monde.info("Véhicule coincé : remis sur la route"); return true;
   }
 
   heurte(x, y) {

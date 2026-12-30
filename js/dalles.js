@@ -140,6 +140,21 @@ export class Dalles {
     return z;
   }
 
+  // point de route le plus proche (goudron ou gravier) : [x, y, cap, altitude], ou null
+  routePres(x, y, R = 150) {
+    let m = null;
+    for (let r = 0, n = Math.ceil(R / CASE); r <= n && !(m && m[4] < (r - 1) * CASE); r++)
+      for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        for (const [ax, ay, az, bx, by, bz, demi, , type] of this.chaussees.get((Math.floor(x / CASE) + i) + "," + (Math.floor(y / CASE) + j)) || []) {
+          if (demi < 1.4 || (type !== "goudron" && type !== "gravier")) continue;
+          const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(x - px, y - py);
+          if (d < R && (!m || d < m[4])) m = [px, py, Math.atan2(dx, dy), az + t * (bz - az), d];
+        }
+      }
+    return m;
+  }
+
   // « ref » : altitude de celui qui demande (voir aAltitude). Un tablier ne porte que celui qui est déjà à sa hauteur :
   // on reste sur un pont haut (Ré, viaducs) et on passe sous un pont bas. Sans altitude connue : tout tablier à moins de 8 m du sol.
   aAltitude(z, faire) { const a = this.ref; this.ref = z; try { return faire(); } finally { this.ref = a; } }

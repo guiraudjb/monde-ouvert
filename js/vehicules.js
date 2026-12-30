@@ -444,9 +444,28 @@ export class Vehicule {
     if (this.u > vmax) this.u -= (this.u - vmax) * Math.min(1, dt * 1.5);
     // braquage : rayon de la fiche à basse vitesse, puis limité par l'adhérence (6 m/s² de côté)
     this.volant = (this.volant || 0) + (lat - (this.volant || 0)) * Math.min(1, dt * (eau ? 2 : 6));
-    const w = Math.min(Math.abs(this.u) / F.rayon, eau ? 0.9 : 6 / Math.max(1, Math.abs(this.u)));
+    const w = Math.min(Math.abs(this.u) / F.rayon, eau ? 0.9 : 6 / Math.max(1, Math.abs(this.u))), cap0 = this.cap, libre = !this.coince(this.x, this.y);
     this.cap += this.volant * w * Math.sign(this.u || 1) * dt;
+    if (libre && this.coince(this.x, this.y)) this.cap = cap0;      // on ne tourne pas dans un mur
+    // coincé : gaz ou marche arrière sans effet pendant une seconde
+    this.tCoince = !libre && (av || ar) ? (this.tCoince || 0) + dt : 0;
+    if (this.tCoince > 1) { this.tCoince = 0; this.sortirDuMur(); }
     this.avancer(this.u * dt, dt);
+  }
+
+  // déjà dans un mur ou un tronc (centre, avant ou arrière) : sortie au plus près, sinon retour sur la route
+  coince(x, y) {
+    const dx = Math.sin(this.cap), dy = Math.cos(this.cap), l = this.f.l * 0.8;
+    for (const L of [this.f.L, -this.f.L]) for (const t of [0, l, -l]) if (this.bloque(x + dx * L + dy * t, y + dy * L - dx * t)) return true;
+    return this.bloque(x, y);
+  }
+  sortirDuMur(route = false) {
+    if (!route) for (let r = 0.2; r < 9; r += r < 1.6 ? 0.2 : 0.5) for (let k = 0; k < 16; k++) {
+      const a = this.cap + k * Math.PI / 8, x = this.x + Math.sin(a) * r, y = this.y + Math.cos(a) * r;
+      if (!this.coince(x, y)) { this.x = x; this.y = y; this.u = 0; return; }
+    }
+    const R = this.monde.routePres && this.f.milieu !== "eau" && this.monde.routePres(this.x, this.y, 150);
+    if (R) { this.monde.aAltitude(R[3] + 1, () => this.placer(R[0], R[1], R[2])); this.surInfo && this.surInfo("Véhicule coincé : remis sur la route"); }
   }
 
   avancer(d, dt) {

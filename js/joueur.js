@@ -97,6 +97,8 @@ export class Joueur {
       dedansBatiment: (x, y, z) => this.dedans(x, y, 0, z),
       arbresPres: (x, y) => (this.monde.arbresPres ? this.monde.arbresPres(x, y) : []),
       toit: (x, y) => this.toit(x, y),
+      info: (t) => this.onInfo && this.onInfo(t),
+      routePres: (x, y, r) => this.monde.routePres && this.monde.routePres(x, y, r),
       percuter: (x, y, cap, L, l, v, masse, moi) => {      // vitesse restante ; onCasse(élément, cap, vitesse, le joueur ?)
         const r = this.monde.percuter(x, y, cap, L, l, v, masse);
         for (const el of r.casses) if (this.onCasse) this.onCasse(el, cap, v, moi);

@@ -306,6 +306,9 @@ addEventListener("keydown", (e) => {
     u.searchParams.delete("qualite"); u.searchParams.set("x", joueur.x.toFixed(1)); u.searchParams.set("y", joueur.y.toFixed(1)); u.searchParams.set("cap", joueur.cap.toFixed(2)); u.searchParams.set("heure", heure);
     location.href = u;
   }
+  if (e.code === "Backspace" && !joueur.enCourse && !enLigne.ouvert) {      // véhicule coincé ou retourné : retour sur la route la plus proche
+    e.preventDefault(); if (joueur.mode === "voiture") joueur.voiture.remettreSurRoute(); else if (joueur.mode === "vehicule" && joueur.vehicule.f.milieu !== "eau") joueur.vehicule.sortirDuMur(true);
+  }
   if (e.code === "KeyN") {
     const reste = communes.filter((c) => !communesVues.has(c.insee));
     if (reste.length) {
