@@ -164,6 +164,162 @@
     "fichier": "23_pate_aux_patates.mp3",
     "duree": 123.9,
     "dep": "23"
+   },
+   {
+    "titre": "Lamproie vampire",
+    "fichier": "33_lamproie_vampire.mp3",
+    "duree": 142.2,
+    "dep": "33"
+   },
+   {
+    "titre": "Le coin à cèpes",
+    "fichier": "33_le_coin_a_cepes.mp3",
+    "duree": 137.9,
+    "dep": "33"
+   },
+   {
+    "titre": "Faire chabrol",
+    "fichier": "24_faire_chabrol.mp3",
+    "duree": 94.5,
+    "dep": "24"
+   },
+   {
+    "titre": "La noix a la tête dure",
+    "fichier": "24_la_noix_a_la_tete_dure.mp3",
+    "duree": 155.7,
+    "dep": "24"
+   },
+   {
+    "titre": "Tourtière à cent couches",
+    "fichier": "47_tourtiere_a_cent_couches.mp3",
+    "duree": 100.8,
+    "dep": "47"
+   },
+   {
+    "titre": "Noisette de Cancon",
+    "fichier": "47_noisette_de_cancon.mp3",
+    "duree": 146.3,
+    "dep": "47"
+   },
+   {
+    "titre": "Échasses blindées",
+    "fichier": "40_echasses_blindees.mp3",
+    "duree": 109.7,
+    "dep": "40"
+   },
+   {
+    "titre": "Asperge des sables",
+    "fichier": "40_asperge_des_sables.mp3",
+    "duree": 126.6,
+    "dep": "40"
+   },
+   {
+    "titre": "Jambon de Bayonne, repos dix mois",
+    "fichier": "64b_jambon_de_bayonne_repos_dix_mois.mp3",
+    "duree": 135.9,
+    "dep": "64b"
+   },
+   {
+    "titre": "Axoa dans l'axe",
+    "fichier": "64b_axoa_dans_l_axe.mp3",
+    "duree": 147.1,
+    "dep": "64b"
+   },
+   {
+    "titre": "Poule au pot, braquage royal",
+    "fichier": "64_poule_au_pot_braquage_royal.mp3",
+    "duree": 139.6,
+    "dep": "64"
+   },
+   {
+    "titre": "Le sel de Salies",
+    "fichier": "64_le_sel_de_salies.mp3",
+    "duree": 112.9,
+    "dep": "64"
+   },
+   {
+    "titre": "Charentaises aux pieds",
+    "fichier": "16_charentaises_aux_pieds.mp3",
+    "duree": 106.0,
+    "dep": "16"
+   },
+   {
+    "titre": "Grillon pas chanteur",
+    "fichier": "16_grillon_pas_chanteur.mp3",
+    "duree": 169.3,
+    "dep": "16"
+   },
+   {
+    "titre": "Éclade, ça flambe",
+    "fichier": "17_eclade_ca_flambe.mp3",
+    "duree": 145.3,
+    "dep": "17"
+   },
+   {
+    "titre": "Fleur de sel, ma racaille",
+    "fichier": "17_fleur_de_sel_ma_racaille.mp3",
+    "duree": 137.5,
+    "dep": "17"
+   },
+   {
+    "titre": "Angélique verte",
+    "fichier": "79_angelique_verte.mp3",
+    "duree": 166.1,
+    "dep": "79"
+   },
+   {
+    "titre": "Beurre sur le beurre",
+    "fichier": "79_beurre_sur_le_beurre.mp3",
+    "duree": 104.9,
+    "dep": "79"
+   },
+   {
+    "titre": "Chabichou, bouc émissaire",
+    "fichier": "86_chabichou_bouc_emissaire.mp3",
+    "duree": 127.8,
+    "dep": "86"
+   },
+   {
+    "titre": "Macaron de Montmorillon",
+    "fichier": "86_macaron_de_montmorillon.mp3",
+    "duree": 137.5,
+    "dep": "86"
+   },
+   {
+    "titre": "Porcelaine de gangster",
+    "fichier": "87_porcelaine_de_gangster.mp3",
+    "duree": 111.9,
+    "dep": "87"
+   },
+   {
+    "titre": "Boudin aux châtaignes",
+    "fichier": "87_boudin_aux_chataignes.mp3",
+    "duree": 155.7,
+    "dep": "87"
+   },
+   {
+    "titre": "Tourtou fou",
+    "fichier": "19_tourtou_fou.mp3",
+    "duree": 165.5,
+    "dep": "19"
+   },
+   {
+    "titre": "La mique, ça cale",
+    "fichier": "19_la_mique_ca_cale.mp3",
+    "duree": 306.7,
+    "dep": "19"
+   },
+   {
+    "titre": "Fondu creusois",
+    "fichier": "23_fondu_creusois.mp3",
+    "duree": 194.9,
+    "dep": "23"
+   },
+   {
+    "titre": "Tapis d'Aubusson",
+    "fichier": "23_tapis_d_aubusson.mp3",
+    "duree": 141.4,
+    "dep": "23"
    }
   ]
  },
@@ -309,6 +465,136 @@
     "titre": "Pâté aux patates",
     "fichier": "23_pate_aux_patates.mp3",
     "duree": 123.9
+   },
+   {
+    "titre": "Lamproie vampire",
+    "fichier": "33_lamproie_vampire.mp3",
+    "duree": 142.2
+   },
+   {
+    "titre": "Le coin à cèpes",
+    "fichier": "33_le_coin_a_cepes.mp3",
+    "duree": 137.9
+   },
+   {
+    "titre": "Faire chabrol",
+    "fichier": "24_faire_chabrol.mp3",
+    "duree": 94.5
+   },
+   {
+    "titre": "La noix a la tête dure",
+    "fichier": "24_la_noix_a_la_tete_dure.mp3",
+    "duree": 155.7
+   },
+   {
+    "titre": "Tourtière à cent couches",
+    "fichier": "47_tourtiere_a_cent_couches.mp3",
+    "duree": 100.8
+   },
+   {
+    "titre": "Noisette de Cancon",
+    "fichier": "47_noisette_de_cancon.mp3",
+    "duree": 146.3
+   },
+   {
+    "titre": "Échasses blindées",
+    "fichier": "40_echasses_blindees.mp3",
+    "duree": 109.7
+   },
+   {
+    "titre": "Asperge des sables",
+    "fichier": "40_asperge_des_sables.mp3",
+    "duree": 126.6
+   },
+   {
+    "titre": "Jambon de Bayonne, repos dix mois",
+    "fichier": "64b_jambon_de_bayonne_repos_dix_mois.mp3",
+    "duree": 135.9
+   },
+   {
+    "titre": "Axoa dans l'axe",
+    "fichier": "64b_axoa_dans_l_axe.mp3",
+    "duree": 147.1
+   },
+   {
+    "titre": "Poule au pot, braquage royal",
+    "fichier": "64_poule_au_pot_braquage_royal.mp3",
+    "duree": 139.6
+   },
+   {
+    "titre": "Le sel de Salies",
+    "fichier": "64_le_sel_de_salies.mp3",
+    "duree": 112.9
+   },
+   {
+    "titre": "Charentaises aux pieds",
+    "fichier": "16_charentaises_aux_pieds.mp3",
+    "duree": 106.0
+   },
+   {
+    "titre": "Grillon pas chanteur",
+    "fichier": "16_grillon_pas_chanteur.mp3",
+    "duree": 169.3
+   },
+   {
+    "titre": "Éclade, ça flambe",
+    "fichier": "17_eclade_ca_flambe.mp3",
+    "duree": 145.3
+   },
+   {
+    "titre": "Fleur de sel, ma racaille",
+    "fichier": "17_fleur_de_sel_ma_racaille.mp3",
+    "duree": 137.5
+   },
+   {
+    "titre": "Angélique verte",
+    "fichier": "79_angelique_verte.mp3",
+    "duree": 166.1
+   },
+   {
+    "titre": "Beurre sur le beurre",
+    "fichier": "79_beurre_sur_le_beurre.mp3",
+    "duree": 104.9
+   },
+   {
+    "titre": "Chabichou, bouc émissaire",
+    "fichier": "86_chabichou_bouc_emissaire.mp3",
+    "duree": 127.8
+   },
+   {
+    "titre": "Macaron de Montmorillon",
+    "fichier": "86_macaron_de_montmorillon.mp3",
+    "duree": 137.5
+   },
+   {
+    "titre": "Porcelaine de gangster",
+    "fichier": "87_porcelaine_de_gangster.mp3",
+    "duree": 111.9
+   },
+   {
+    "titre": "Boudin aux châtaignes",
+    "fichier": "87_boudin_aux_chataignes.mp3",
+    "duree": 155.7
+   },
+   {
+    "titre": "Tourtou fou",
+    "fichier": "19_tourtou_fou.mp3",
+    "duree": 165.5
+   },
+   {
+    "titre": "La mique, ça cale",
+    "fichier": "19_la_mique_ca_cale.mp3",
+    "duree": 306.7
+   },
+   {
+    "titre": "Fondu creusois",
+    "fichier": "23_fondu_creusois.mp3",
+    "duree": 194.9
+   },
+   {
+    "titre": "Tapis d'Aubusson",
+    "fichier": "23_tapis_d_aubusson.mp3",
+    "duree": 141.4
    },
    {
     "titre": "Ouvre le soufflet (version longue)",
