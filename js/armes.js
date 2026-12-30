@@ -176,7 +176,7 @@ export class Armes {
   // cible la plus proche de l'axe de tir, dans un cône
   viser(o, d, cone, portee) {
     let m = cone, c = null;
-    for (const v of [...this.vie.gens.filter((g) => g.service && !g.sol), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave)]) {
+    for (const v of [...this.vie.gens.filter((g) => (g.service || g.combat) && !g.sol && !g.moi), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave)]) {
       const x = v.x - o[0], y = v.y - o[1], z = v.z + 1 - o[2], L = Math.hypot(x, y, z); if (L < 3 || L > portee) continue;
       let e = Math.acos(Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / L)); if (v.f && v.f.service) e *= 0.6;
       if (e < m) { m = e; c = { v, d: [x / L, y / L, z / L] }; }
@@ -287,7 +287,7 @@ export class Armes {
   alerter(x, y, rayon = 70) {
     let temoin = false;
     for (const g of this.vie.gens) if (!g.sol && !g.ordre && Math.hypot(g.x - x, g.y - y) < rayon) {
-      temoin = true;
+      temoin = true; if (this.vie.riposte.coupsDeFeu(g)) continue;
       if (!g.panique && performance.now() > (this.cri || 0)) { this.cri = performance.now() + 5000; this.vie.dire(g, hasard(["Ça tire ! Couchez-vous !", "Au secours ! Il est armé !", "Tous aux abris !"])); }
       g.panique = { t: 9, x, y }; g.parcours = null; g.avec = null; g.garde = true;
     }
@@ -309,7 +309,8 @@ export class Armes {
     g.pv = (g.pv ?? (g.militaire ? 60 : g.service ? 40 : 14)) - degats;
     const I = this.vie.incidents, arme = g.service && g.vise !== undefined;
     if (moi && (g.pv <= 0 || !I.niveau)) I.violer(arme ? poids * 1.5 : poids, arme ? "tirs sur les forces de l'ordre" : poids < 0.5 ? "bagarre" : "agression", poids < 0.5 ? 1 : 3);
-    if (g.pv > 0) { g.x += d[0] * 0.15; g.y += d[1] * 0.15; if (!g.ordre && !g.panique) { g.panique = { t: 7, x: this.J.x, y: this.J.y }; g.parcours = null; g.avec = null; } return; }
+    if (g.pv > 0) { g.x += d[0] * 0.15; g.y += d[1] * 0.15; if (moi && this.vie.riposte.agresser(g)) return; if (!g.ordre && !g.panique) { g.panique = { t: 7, x: this.J.x, y: this.J.y }; g.parcours = null; g.avec = null; } return; }
+    if (moi && !g.service) this.vie.riposte.temoins(g);
     g.sol = { vx: d[0] * 2, vy: d[1] * 2, vz: 1, h: 0, t: 0 }; g.couche = 0.05; g.parcours = null; g.panique = null; g.garde = true; g.vise = false;
     if (arme) this.vie.soins.laisser(g);
     if (!g.compte) { g.compte = true; g.grave = poids >= 0.5; I.accident(g.x, g.y, g); }
@@ -432,16 +433,17 @@ export class Armes {
   // direct : chute, choc… que le gilet n'arrête pas
   blesser(n, direct = false) {
     if (this.vie.codes && this.vie.codes.a("immortel")) return;
-    if (this.J.attente || n <= 0) return;
+    const C = this.vie.cinema; if (this.J.attente || n <= 0 || (C && C.actif)) return;
     if (!direct && this.gilet > 0) { const a = Math.min(this.gilet, n * 0.75); this.gilet -= a; n -= a; }
     this.sante -= n; this.repos = 6; this.ui.degats.style.opacity = Math.min(1, 0.35 + n / 60);
-    if (this.sante > 0) return;
+    const qui = this.agresseur; this.agresseur = null; if (this.sante > 0) return;
     const J = this.J, h = this.vie.incidents.proche("hopitaux", J.x, J.y), S = this.vie.incidents.niveau ? this.vie.incidents.service().corps : null;
     this.sante = 100; this.gilet = 0; this.i = 0; this.tenu = false; this.dernierTir = -1e9;
     if (J.mode !== "pied") J.changerMode("pied");
-    this.vie.incidents.lever();
-    this.vie.infos.toast(`Vous êtes à terre${S ? `, neutralisé par ${S}` : ""}. ${h ? `Soigné : ${h[0]}` : "Les secours vous remettent sur pied."}`);
-    if (h) J.allerA(h[1], h[2]);
+    this.vie.riposte.toutCesser();
+    const partir = () => { this.vie.incidents.lever(); if (!h) return null; J.allerA(h[1], h[2]); return [h[1], h[2]]; }, cause = qui ? `Mis au tapis par ${qui.nom}, ${qui.metier}` : S ? `Neutralisé par ${S}` : "Blessé";
+    const k = this.vie.incidents.proche("casernes", J.x, J.y);
+    if (C) C.mort({ cause, hopital: h && `Soigné : ${h[0]}`, caserne: k ? k[0] : "Les pompiers" }, partir); else partir();
   }
 
   // ---------------------------------------------------------------- tir d'un agent (appelé par incidents.js, toutes les images)

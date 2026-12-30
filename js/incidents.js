@@ -257,9 +257,11 @@ export class Incidents {
     const V = J.vehicule; this.vie.armes.i = 0; this.vie.armes.dernierTir = -1e9;
     if (J.mode !== "pied") J.changerMode("pied");
     if (V) V.perdu = true;
-    this.lever();
-    this.vie.infos.toast(`Interpellé par ${S.corps} : ${motif}. ${lieu ? `Vous ressortez libre devant : ${lieu[0]}` : "Vous repartez à pied."}`);
-    if (lieu && Math.hypot(lieu[1] - J.x, lieu[2] - J.y) < 40000) J.allerA(lieu[1], lieu[2]);
+    const pres = this.patrouilles.filter((p) => p.v && Math.hypot(p.v.x - J.x, p.v.y - J.y) < 45).map((p) => p.v);
+    this.lever(); this.vie.riposte.toutCesser();
+    for (const v of pres) v.perdu = true;                   // la scène a sa propre voiture, bien placée
+    const but = lieu && Math.hypot(lieu[1] - J.x, lieu[2] - J.y) < 40000 ? lieu : null, partir = () => { if (!but) return null; J.allerA(but[1], but[2]); return [but[1], but[2]]; };
+    if (this.vie.cinema) this.vie.cinema.arrestation({ ...S, motif: motif ? motif[0].toUpperCase() + motif.slice(1) : "", lieu: but && but[0] }, partir); else partir();
   }
 
   // ---------------------------------------------------------------- chocs entre véhicules, avec les piétons et contre le décor
@@ -277,7 +279,7 @@ export class Incidents {
     for (const c of roulants) {
       const s = Math.sin(c.cap), k = Math.cos(c.cap);
       for (const g of vie.gens) {
-        if (g.sol && g.sol.t < 1.5) continue;
+        if (g.moi || (g.sol && g.sol.t < 1.5)) continue;
         const dx = g.x - c.x, dy = g.y - c.y;
         if (Math.abs(dx * s + dy * k) > c.L + 0.2 || Math.abs(dx * k - dy * s) > c.l + 0.2 || Math.abs(g.z + g.saut - c.z) > 1.6) continue;
         this.renverser(g, s * c.u, k * c.u, c === moi, c.masse);
@@ -324,6 +326,7 @@ export class Incidents {
         a.fuite = fautif;
         vie.infos.toast("Accident ! Restez sur place, les secours arrivent.");
       }
+      if (rel > 13) this.choc = rel * 3.6;                 // cinématique, une fois les dégâts comptés (sortieDeRoute)
     }
   }
   // choc violent du joueur seul (mur, gros arbre, atterrissage manqué)
@@ -333,7 +336,9 @@ export class Incidents {
     const perdu = this.passe && moi && this.passe.V === moi.V ? this.passe.u - u : 0;
     if (perdu > 4) { const nu = moi.V.f && moi.V.f.glisseMur ? 0.15 : moi.masse < 300 ? 2.2 : 1; this.vie.armes.blesser((perdu - 3.5) * 2.8 * nu, true); this.vie.armes.abimerEngin((perdu - 3) * 5 * Math.min(1, nu)); }
     if (this.passe && moi && this.passe.V === moi.V && this.passe.u - u > 10 && !this.chocs.size) { this.accident(J.x, J.y); this.vie.infos.toast("Choc violent ! Un témoin appelle les secours."); }
-    if (crash && !this.crash) { this.accident(J.x, J.y); this.vie.armes.blesser(65, true); }
+    if (perdu > 13) this.choc = Math.max(this.choc || 0, this.passe.u * 3.6);
+    if (crash && !this.crash) { this.accident(J.x, J.y); this.vie.armes.blesser(65, true); this.choc = 1; }
+    if (this.choc) { const c = this.proche("casernes", J.x, J.y); if (this.vie.cinema) this.vie.cinema.accident(this.choc, c && c[0]); this.choc = 0; }
     this.crash = crash; this.passe = moi ? { u, V: moi.V } : null;
     for (const [v, t] of this.chocs) if (t < performance.now() - 1500) this.chocs.delete(v);
   }
@@ -342,7 +347,8 @@ export class Incidents {
   maj(dt) {
     this.heurter(); this.sortieDeRoute();
     this.liste = this.liste.filter((a) => this.majAccident(a, dt));
-    this.majPoursuite(dt); this.armee.image(dt);
+    if (!this.vie.cinema || !this.vie.cinema.actif) this.majPoursuite(dt);
+    this.armee.image(dt);
     this.sirene();
     const t = this.niveau >= 6 ? `★★★★★★ ${this.armee.etat()}` : this.niveau ? `${"★".repeat(this.niveau)} Recherché par ${this.service().corps}${this.cache > 3 ? ` · hors de vue ${Math.round(OUBLI_S - this.cache)} s` : ""}` : "";
     if (t !== this.texte) { this.texte = t; this.ui.textContent = t; }

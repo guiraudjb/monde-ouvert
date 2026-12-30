@@ -7,6 +7,7 @@ import { Forme, FICHES, Vehicule, Parcours, ROULABLE, OUBLI } from "./vehicules.
 import { Casse } from "./casse.js";
 import { Incidents } from "./incidents.js";
 import { Armes } from "./armes.js";
+import { Riposte } from "./riposte.js";
 import { Soins } from "./soins.js";
 import { Enseignes } from "./enseignes.js";
 import { Littoral, VUE_LITTORAL } from "./littoral.js";
@@ -29,6 +30,8 @@ const PIECES = {
   bras: () => new Forme().boite(0.1, 0.56, 0.12, 0xffffff, { y: -0.26 }),
   arme: () => new Forme().boite(0.045, 0.2, 0.05, 0x1b1d20, { y: -0.7, z: -0.01 }).boite(0.04, 0.05, 0.11, 0x1b1d20, { y: -0.6, z: 0.06 }),
   main: () => new Forme().boule(0.06, 0xffffff, { y: -0.58 }),
+  fusil: () => new Forme().boite(0.045, 0.035, 0.78, 0x23262b, { z: -0.47, y: 0.01 }).boite(0.05, 0.06, 0.26, 0x6b4326, { z: -0.2, y: -0.02 }).boite(0.045, 0.1, 0.34, 0x6b4326, { z: 0.16, y: -0.045 }),
+  fourche: () => new Forme().boite(0.035, 0.035, 1.35, 0x9a7446, { z: 0.1 }).boite(0.26, 0.03, 0.03, 0x6d7278, { z: -0.58 }).boite(0.02, 0.02, 0.3, 0x6d7278, { x: -0.12, z: -0.72 }).boite(0.02, 0.02, 0.3, 0x6d7278, { z: -0.72 }).boite(0.02, 0.02, 0.3, 0x6d7278, { x: 0.12, z: -0.72 }),
   jupe: () => new Forme().tube(0.2, 0.34, 0.55, 0xffffff, { y: 0.62 }, 10),
   cheveux: () => new Forme().boule(0.138, 0xffffff, { y: 1.62, z: 0.025 }),
   beret: () => new Forme().tube(0.19, 0.15, 0.06, 0xffffff, { y: 1.71, z: 0.02, rz: 0.12 }, 14),
@@ -72,9 +75,16 @@ class Foule {
       if (T.maillot !== undefined) mettre("maillot", T.maillot, 0, 0, 0, 0);
       if (T.jupe) mettre("jupe", T.bas, 0, 0, 0, 0);
       for (const s of [-1, 1]) {
-        mettre("jambe", T.jupe ? T.peau : T.bas, s * 0.1, 0.83, 0, g.assis ? 1.42 : pas * s);
-        const bras = s > 0 && geste ? geste : g.bras !== undefined ? g.bras : -pas * s * 0.8 + 0.05;
-        mettre("bras", T.bras ?? T.haut, s * 0.26, 1.38, 0, bras, s * 0.08); mettre("main", T.peau, s * 0.26, 1.38, 0, bras, s * 0.08);
+        mettre("jambe", T.jupe ? T.peau : T.bas, s * 0.1, 0.83, 0, g.assis ? 1.42 : g.genoux ? -1.02 : pas * s);
+        // mise en garde, arme à l'épaule (riposte.js) ou position imposée (cinema.js)
+        const coup = g.combat ? g.combat.geste : 0, tenu = g.outil && g.joue, garde = g.poings || tenu, ici = g.poings && g.combat && g.combat.cote === s ? coup : 0;
+        const bras = g.brasL ? g.brasL[s > 0 ? 1 : 0] : garde ? (tenu ? 1.42 - (s < 0 ? 0 : 0.25) : 1.72 - ici * 0.2) : s > 0 && geste ? geste : g.bras !== undefined ? g.bras : -pas * s * 0.8 + 0.05, rz = garde ? -s * (tenu ? 0.3 : 0.22) : s * 0.08, bz = -ici * 0.32;
+        mettre("bras", T.bras ?? T.haut, s * 0.26, 1.38, bz, bras, rz); mettre("main", T.peau, s * 0.26, 1.38, bz, bras, rz);
+      }
+      if (g.outil && !g.sol) {
+        const f = g.outil === "fusil", c = g.combat ? g.combat.geste : 0;
+        if (g.joue) mettre(g.outil, 0xffffff, 0.1, f ? 1.43 : 1.2, f ? -0.24 + c * 0.07 : -0.45 - c * 0.55, f ? c * 0.12 : 0);
+        else if (f) mettre("fusil", 0xffffff, -0.04, 1.12, 0.19, 1.45, 0.4); else mettre("fourche", 0xffffff, 0.34, 0.86, -0.06, 1.5);
       }
       if (g.vise) mettre("arme", 0xffffff, 0.26, 1.38, 0, 1.5, 0.08);
       mettre("cheveux", T.poil, 0, 0, 0, 0);
@@ -109,7 +119,7 @@ export class Vie {
     this.monde = joueur.mondeVoiture();
     this.foule = new Foule(scene); this.gens = []; this.vehicules = []; this.etal = null;
     this.acc = 0; this.accLent = 0; this.commune = null; this.terroir = null;
-    this.casse = new Casse(scene, this.monde); this.soins = new Soins(this); this.enseignes = new Enseignes(this); this.littoral = new Littoral(this); this.incidents = new Incidents(this); this.armes = new Armes(this, camera);
+    this.casse = new Casse(scene, this.monde); this.soins = new Soins(this); this.enseignes = new Enseignes(this); this.littoral = new Littoral(this); this.incidents = new Incidents(this); this.riposte = new Riposte(this); this.armes = new Armes(this, camera);
     joueur.onChute = (v) => { this.armes.blesser((v - 10) * 6, true); };
     joueur.onCasse = (el, cap, v, moi) => { const n = this.casse.detacher(el, cap, v); if (n && moi) this.incidents.degradation(n, el.x, el.y); };
     this.goutes = new Set(JSON.parse(localStorage.getItem(CLE) || "[]"));
@@ -154,7 +164,7 @@ export class Vie {
     if (Math.random() < 0.3 && ici + 2 <= this.voulus) {       // deux qui causent
       const a = this.creerPnj(px, py, "causeur", { cap }), b = this.creerPnj(px + Math.sin(cap) * 1.1, py + Math.cos(cap) * 1.1, "causeur", { cap: cap + Math.PI });
       if (a && b) { a.avec = b; b.avec = a; }
-    } else this.creerPnj(px, py, "promeneur", { parcours: P, cap });
+    } else { const g = this.creerPnj(px, py, "promeneur", { parcours: P, cap }); if (g) this.riposte.equiper(g, vues.size, this.commune ? this.commune.population : 500); }
   }
   majPnj(g, dt) {
     const J = this.joueur, dx = J.x - g.x, dy = J.y - g.y, d = Math.hypot(dx, dy);
@@ -162,8 +172,9 @@ export class Vie {
     if (d > (g.garde ? 380 : g.loisir ? VUE_LITTORAL : PNJ_MEURT) || g.parti) return false;
     const z = this.monde.marche(g.x, g.y);
     if (Number.isNaN(z)) return false;
-    if (g.sol) return this.incidents.majVictime(g, dt, z);
+    if (g.sol) { g.combat = null; g.joue = false; g.poings = 0; return this.incidents.majVictime(g, dt, z); }
     if (g.ordre) { g.u = 0; g.ordre(g, dt); g.phase += g.u * dt * 4.4; g.z += (z - g.z) * Math.min(1, dt * 12); return true; }
+    if (g.combat) { if (g.couche) g.couche = 0; return this.riposte.maj(g, dt, z); }
     if (g.panique) { if (g.couche) g.couche = 0; return this.armes.fuir(g, dt, z); }
     if (g.loisir) { g.u = 0; if (!g.loisir(g, dt, z)) return false; g.phase += g.u * dt * 4.4; if (!g.libre) g.z += (z - g.z) * Math.min(1, dt * 12); return true; }
     // un véhicule arrive vite : on saute de côté, si on l'a vu venir
@@ -226,7 +237,7 @@ export class Vie {
   gensProche() {
     if (this.joueur.mode !== "pied") return null;
     let m = null, dm = 3.2;
-    for (const g of this.gens) { if (g.sol || g.ordre || g.panique) continue; const d = Math.hypot(g.x - this.joueur.x, g.y - this.joueur.y); if (d < dm) { dm = d; m = g; } }
+    for (const g of this.gens) { if (g.sol || g.ordre || g.panique || g.combat) continue; const d = Math.hypot(g.x - this.joueur.x, g.y - this.joueur.y); if (d < dm) { dm = d; m = g; } }
     return m;
   }
   parler() {

@@ -18,6 +18,7 @@ import { GrandeCarte } from "./carte.js";
 import { Manette } from "./manette.js";
 import { EnLigne } from "./enligne.js";
 import { Codes } from "./codes.js";
+import { Cinema } from "./cinema.js";
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -350,10 +351,16 @@ const codes = new Codes({ joueur, vie, toast });
 vie.codes = codes; codes.auFermer = () => capturer();
 const manette = new Manette({ codes, enLigne, joueur, vie, carte: grandeCarte, aide: $("aide"), toast, surCarte: () => dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" })) });
 vie.manette = manette;
+const cinema = vie.cinema = new Cinema({ joueur, vie, camera, avant: () => { if ($("carte").classList.contains("vu")) { fermerCarte(); capturer(); } manette.relacher(); } });
+let boutonA = true;
+function manetteCinema() {       // pendant une cinématique, la manette ne sert qu'à passer
+  const p = manette.pad(), a = !!p && manette.valeur(p, "A", manette.reglages[p.id]) > 0.5;
+  if (a && !boutonA) cinema.passer(); boutonA = a; manette.attendre = true;
+}
 const radio = new Radio(joueur, toast, () => vie.terroir && cleTerroir(vie.terroir));
 let acc = 0, premier = true;
 function boucle() {
-  const dt = Math.min(horloge.getDelta(), 0.05);
+  const reel = horloge.getDelta(), dt = Math.min(reel, 0.05) * cinema.vitesse;
   TEMPS.value += dt;
   EAU.temps.value += dt;
   majEau(dt);
@@ -361,13 +368,14 @@ function boucle() {
   dalles.patient = !!joueur.attente;
   dalles.maj(joueur.x, joueur.y);
   dalles.mer.maj(dt, camera.position.x, -camera.position.z, camera.position.y);
-  manette.maj(dt);
+  if (cinema.actif) manetteCinema(); else { boutonA = true; manette.maj(dt); }
   codes.maj(dt);
   joueur.maj(dt);
   if (joueur.vehicule) joueur.vehicule.aide = AIDES[joueur.vehicule.type] || AIDES[joueur.vehicule.milieu];
   enLigne.maj(dt);
   vie.maj(dt);
   radio.maj(dt);
+  cinema.maj(reel);
   // vue imposée (contrôle visuel) : window.__vue = { x, y, z, cx, cy, cz } dans le repère du jeu
   if (window.__vue) { const v = window.__vue; camera.position.set(v.x, v.z, -v.y); camera.lookAt(v.cx, v.cz, -v.cy); }
   if (premier && !joueur.attente) {
@@ -404,7 +412,7 @@ function boucle() {
   if (performance.now() > toastFin) $("toast").classList.remove("vu");
   if (effets) effets.rendre(scene, camera); else renderer.render(scene, camera);
   vie.armes.jour = ciel.u.jour.value;
-  vie.armes.mains.cacher = !!window.__vue; vie.armes.mains.dessiner(renderer, renderer.getSize(tailleVue));
+  vie.armes.mains.cacher = !!window.__vue || !!cinema.actif; vie.armes.mains.dessiner(renderer, renderer.getSize(tailleVue));
   cadence.image(!joueur.attente && document.visibilityState === "visible" && !dalles.file.length);
   acc += dt;
   if (acc > 0.5) {
@@ -428,4 +436,4 @@ function boucle() {
 }
 boucle();
 enLigne.auFermer = () => capturer();
-window.__jeu = { codes, enLigne, manette, vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };
+window.__jeu = { cinema, codes, enLigne, manette, vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };
