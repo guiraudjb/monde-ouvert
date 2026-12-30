@@ -3,6 +3,7 @@
 //   N ou Retour arrière (croix bas à la manette) : remettre la voiture à la dernière porte. Pas de codes, de police ni de circulation pendant la course.
 import * as THREE from "../vendor/three.module.min.js";
 import { CIRCUITS } from "./circuits.js";
+import { pisteDe, centre, hors, construireBornage } from "./piste.js";
 
 const LARGE = 16, PAS = 5, CLE = "monde-jeton", FLECHES = 14;      // m : demi-largeur d'une porte, pas du tracé rééchantillonné
 export const chrono = (ms) => { const c = Math.floor(ms / 10); return `${Math.floor(c / 6000)}:${String(Math.floor(c / 100) % 60).padStart(2, "0")},${String(c % 100).padStart(2, "0")}`; };
@@ -31,11 +32,14 @@ export class Course {
   // ---------------------------------------------------------------- tracé
   preparer(c) {
     this.C = c; const s = [0]; for (let k = 1; k < c.p.length; k++) s.push(s[k - 1] + Math.hypot(c.p[k][0] - c.p[k - 1][0], c.p[k][1] - c.p[k - 1][1]));
-    this.L = s[s.length - 1]; this.s = s; this.nb = c.portes.length - 1; this.N = this.nb * Math.max(1, c.tours);
+    this.L = s[s.length - 1]; this.s = s; this.p = c.p;
+    // l'axe suivi (portes, flèches, grille) est le milieu de la piste élargie ; les distances restent celles du tracé
+    if (pisteDe(c.id)) { const n = Math.ceil(this.L / 4), S = [], P = []; for (let k = 0; k <= n; k++) { const d = this.L * k / n, [x, y] = this.en(Math.min(d, this.L - 0.01)); S.push(d); P.push(centre(c.id, x, y)); } this.s = S; this.p = P; }
+    this.nb = c.portes.length - 1; this.N = this.nb * Math.max(1, c.tours);
   }
   // point du tracé à la distance d : [x, y, cap]
   en(d) {
-    const { s, L, C } = this, p = C.p; if (C.tours) d = ((d % L) + L) % L; else d = Math.max(0, Math.min(L, d));
+    const { s, L, C, p } = this; if (C.tours) d = ((d % L) + L) % L; else d = Math.max(0, Math.min(L, d));
     let a = 1, b = s.length - 1; while (a < b) { const m = (a + b) >> 1; if (s[m] < d) a = m + 1; else b = m; }
     const t = (d - s[a - 1]) / (s[a] - s[a - 1] || 1), q = p[a - 1], r = p[a];
     return [q[0] + (r[0] - q[0]) * t, q[1] + (r[1] - q[1]) * t, Math.atan2(r[0] - q[0], r[1] - q[1])];
@@ -102,21 +106,24 @@ export class Course {
 
   // ---------------------------------------------------------------- portes et flèches
   monter() {
-    this.demonter(); const G = this.groupe = new THREE.Group(), mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, fog: false, depthWrite: false, side: THREE.DoubleSide });
+    this.demonter(); if (pisteDe(this.C.id)) { this.bornage = construireBornage(this.C.id); this.scene.add(this.bornage); this.J.bornes = (x, y) => hors(this.C.id, x, y); }
+    const G = this.groupe = new THREE.Group(), mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, toneMapped: false, fog: false, depthWrite: false, side: THREE.DoubleSide });
     const damier = document.createElement("canvas"); damier.width = 128; damier.height = 16; const g = damier.getContext("2d");
     for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#fff"; g.fillRect(i * 8, j * 8, 8, 8); }
     this.tex = new THREE.CanvasTexture(damier); this.tex.colorSpace = THREE.SRGBColorSpace;
-    const poteau = new THREE.CylinderGeometry(0.16, 0.16, 7, 8).translate(0, 3.5, 0), bande = new THREE.PlaneGeometry(12, 1.1).translate(0, 6.4, 0);
+    const poteau = new THREE.CylinderGeometry(0.16, 0.16, 7, 8).translate(0, 3.5, 0), bande = new THREE.PlaneGeometry(12.8, 1.1).translate(0, 6.4, 0);
     this.arches = [["#ffd23a", 0.92], ["#ffffff", 0.4]].map(([c, o]) => {
       const A = new THREE.Group(), m = mat(c, o), f = mat("#ffffff", 1); f.map = this.tex;
-      for (const x of [-6, 6]) { const p = new THREE.Mesh(poteau, m); p.position.x = x; A.add(p); }
+      for (const x of [-6.4, 6.4]) { const p = new THREE.Mesh(poteau, m); p.position.x = x; A.add(p); }
       const b = new THREE.Mesh(bande, m); A.add(b); A.userData = { b, m, f }; G.add(A); return A;
     });
     const fl = new THREE.BufferGeometry(); fl.setAttribute("position", new THREE.Float32BufferAttribute([-1.1, 0, 0.5, 0, 0, -0.9, 0, 0, -0.1, 0, 0, -0.9, 1.1, 0, 0.5, 0, 0, -0.1], 3));
     const mf = mat("#ffd23a", 0.75); this.fleches = Array.from({ length: FLECHES }, () => { const f = new THREE.Mesh(fl, mf); f.rotation.order = "YXZ"; G.add(f); return f; });
     this.scene.add(G); this.placerArches();
   }
-  demonter() { const G = this.groupe; if (!G) return; this.scene.remove(G); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); for (const A of this.arches) { A.userData.m.dispose(); A.userData.f.dispose(); } this.tex.dispose(); this.groupe = null; }
+  demonter() {
+    if (this.bornage) { this.scene.remove(this.bornage); this.bornage.traverse((o) => o.geometry && o.geometry.dispose()); this.bornage = null; this.J.bornes = null; }
+    const G = this.groupe; if (!G) return; this.scene.remove(G); G.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); for (const A of this.arches) { A.userData.m.dispose(); A.userData.f.dispose(); } this.tex.dispose(); this.groupe = null; }
   placerArches() {
     this.arches.forEach((A, k) => {
       const n = this.n + k; A.visible = n <= this.N; if (!A.visible) return;

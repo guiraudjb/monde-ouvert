@@ -8,6 +8,7 @@ import { construireModele, construireMoto, construireBateau } from "./voiture.js
 import { construireAvion, construireHelico } from "./aeronefs.js";
 import { Course, chrono, jeton, longueur } from "./course.js";
 import { CIRCUITS } from "./circuits.js";
+import { Combat } from "./combat.js";
 
 const SERVEUR = "wss://monde-ouvert-enligne.guiraudjb.workers.dev/ws";
 const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
@@ -24,7 +25,7 @@ const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, "YXZ");
 export class EnLigne {
   constructor({ scene, joueur, vie, toast }) {
     Object.assign(this, { scene, joueur, vie, toast, autres: new Map(), gens: [], salon: "", public: false, salons: [], enligne: 0, ping: 0, etat: "hors ligne", ouvert: false, i: 0, code: "", lieu: 0, envoi: 0 });
-    this.course = new Course({ scene, joueur, vie, toast, enLigne: this }); this.page = "";
+    this.course = new Course({ scene, joueur, vie, toast, enLigne: this }); this.combat = new Combat({ scene, joueur, vie, toast, enLigne: this }); this.page = "";
     try { this.nom = localStorage.getItem(CLE); } catch { /* stockage refusé */ }
     this.nom ||= `${hasard(SURNOMS)} ${10 + Math.floor(Math.random() * 90)}`;
     this.boite = document.createElement("div"); this.boite.id = "enligne"; this.boite.className = "panneau"; document.body.append(this.boite);
@@ -63,12 +64,12 @@ export class EnLigne {
   }
   couper() { clearTimeout(this.rappel); const ws = this.ws; this.ws = null; if (ws) ws.close(); this.vider(); this.demande = null; this.apres = null; this.salon = ""; this.salons = []; this.essais = 0; this.etat = "hors ligne"; this.afficher(); }
   quitter() { this.envoyer({ t: "quitter" }); }
-  vider() { if (this.course) this.course.coupure(); for (const a of this.autres.values()) this.effacer(a); this.autres.clear(); this.gens = []; }
+  vider() { if (this.course) this.course.coupure(); if (this.combat) this.combat.coupure(); for (const a of this.autres.values()) this.effacer(a); this.autres.clear(); this.gens = []; }
   recevoir(o) {
     if (o.t === "hall") { this.enligne = o.enligne; this.salons = o.salons; }
     else if (o.t === "pong") { this.enligne = o.enligne; this.ping = Math.max(1, Math.round((performance.now() - o.h) / 2)); }
     else if (o.t === "erreur") { this.toast(o.m); if (!this.ouvert && !this.salon) this.couper(); }
-    else if (this.course.recevoir(o)) { /* course */ }
+    else if (this.course.recevoir(o) || this.combat.recevoir(o)) { if (o.t === "f" || o.t === "pv") return; }
     else if (o.t === "seul") { this.vider(); this.salon = ""; this.toast("Vous jouez seul"); }
     else if (o.t === "la") {
       this.vider(); this.id = o.id; this.salon = o.code; this.public = o.public; this.dernier = null; this.essais = 0; this.i = 1;
@@ -87,9 +88,9 @@ export class EnLigne {
     a.g = { x: 0, y: 0, z: 0, cap: 0, u: 0, phase: 0, t: 0, saut: 0, geste: 0, taille: 1, tenue: { peau: [0xe3b592, 0xd9a47e, 0xb98058, 0x7a4e32][h % 4], haut: new THREE.Color(c).getHex(), bas: 0x2f3a4d, poil: [0x2a1d14, 0x5a3c22, 0x8a6a3a][h % 3], coiffe: ["beret", "casquette", "paille", ""][h % 4], basque: true } };
     this.autres.set(id, a); this.nommer(a, nom);
   }
-  nommer(a, texte) {
+  nommer(a, texte, couleur = a.couleur) {
     if (a.sp) { this.scene.remove(a.sp); a.sp.material.map.dispose(); a.sp.material.dispose(); }
-    a.sp = etiquette(texte, a.couleur, "rgba(10,14,18,.8)", 40); a.base = a.sp.scale.clone(); a.sp.visible = false; this.scene.add(a.sp);
+    a.sp = etiquette(texte, couleur, "rgba(10,14,18,.8)", 40); a.base = a.sp.scale.clone(); a.sp.visible = false; this.scene.add(a.sp);
   }
   effacer(a) {
     this.scene.remove(a.sp); a.sp.material.map.dispose(); a.sp.material.dispose();
@@ -106,7 +107,7 @@ export class EnLigne {
     else if (J.mode === "avion") { genre = 4; o = J.avion.objet; } else if (J.mode === "helico") { genre = 5; o = J.helico.objet; }
     else if (J.mode === "vehicule" && E) { genre = 6; o = E.objet; type = Math.max(0, TYPES.indexOf(E.type)); coul = +E.couleur || 0; }
     const r = (v, k = 100) => Math.round(v * k) / k;
-    if (!o) return [0, r(J.x), r(J.y), r(J.z), 0, r(-J.cap, 1000), 0, 0, 0, 0];
+    if (!o) return [0, r(J.x), r(J.y), r(J.z), 0, r(-J.cap, 1000), 0, 0, this.combat.actif ? this.vie.armes.i : 0, 0];      // en combat : l'arme en main
     _e.setFromQuaternion(o.quaternion, "YXZ");
     return [genre, r(o.position.x), r(-o.position.z), r(o.position.y), r(_e.x, 1000), r(_e.y, 1000), r(_e.z, 1000), r(J.vitesse || 0), type, coul];
   }
@@ -125,7 +126,7 @@ export class EnLigne {
   }
 
   maj(dt) {
-    this.course.maj();
+    this.course.maj(); this.combat.maj();
     const J = this.joueur, t = performance.now();
     if (this.invite && !J.attente) { const s = this.invite; this.invite = ""; this.demander({ t: "rejoindre", code: s }); }
     if (this.salon && this.ws && this.ws.readyState === 1 && !J.attente && t - this.envoi > 100) {
@@ -156,7 +157,7 @@ export class EnLigne {
   }
   // points sur la mini-carte et la grande carte
   dessiner(g, ver, [x0, y0, x1, y1], e, noms) {
-    this.course.dessiner(g, ver, e);
+    this.course.dessiner(g, ver, e); this.combat.dessiner(g, ver, e);
     for (const a of this.autres.values()) {
       if (a.x === undefined || a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue;
       const [x, y] = ver(a.x, a.y);
@@ -188,13 +189,14 @@ export class EnLigne {
   ouvrirPage(p) { this.page = p; this.i = 1; if (p === "pilotes") this.envoyer({ t: "pilotes" }); else if (p !== "circuits") this.envoyer({ t: "temps", c: p }); this.afficher(); }
   reculer() { this.page = this.page === "circuits" ? "" : "circuits"; this.i = 1; this.afficher(); }
   courir(c) {
+    if (this.combat.etat || this.combat.appel) { this.toast("Un combat est en cours"); return; }
     if (this.course.etat || this.course.appel) { this.toast("Une course est déjà en cours"); return; }
     if (this.salon) this.envoyer({ t: "course", c }); else { this.apres = { t: "course", c }; this.demander({ t: "creer", public: false }); }
     this.fermer();
   }
   lignes() {
     if (this.page) return this.lignesCourses();
-    const l = [], K = this.course;
+    const l = [], K = this.course, B = this.combat;
     if (this.salon) {
       l.push([`Salon ${this.public ? "public" : "privé"} <b class="code">${this.salon}</b>${this.ping ? ` · ${this.ping} ms` : ""} · ${this.autres.size + 1} joueur${this.autres.size ? "s" : ""}`, null]);
       if (K.etat) l.push(["Abandonner la course", () => { K.abandonner(); this.fermer(); }]);
@@ -202,8 +204,13 @@ export class EnLigne {
         if (!K.appel.moi) l.push([`Participer : ${K.appel.c.nom}`, () => { this.envoyer({ t: "inscrire" }); this.fermer(); }]);
         else if (K.appel.id === this.id) l.push(["Donner le départ maintenant", () => { this.envoyer({ t: "partir" }); this.fermer(); }]);
         if (K.appel.moi) l.push(["Ne plus participer", () => { this.envoyer({ t: "abandon" }); this.fermer(); }]);
-      } else l.push(["Courses et meilleurs temps", () => this.ouvrirPage("circuits")]);
-      if (!K.etat) for (const a of this.autres.values()) l.push([`Rejoindre <span style="color:${a.couleur}">${a.nom.replace(/[<>&]/g, "")}</span>${a.x === undefined ? "" : ` · ${(Math.hypot(a.x - this.joueur.x, a.y - this.joueur.y) / 1000).toFixed(1)} km`}`, () => { if (a.x !== undefined) { if (this.joueur.mode !== "pied") this.joueur.changerMode("pied"); this.joueur.allerA(a.x + 3, a.y + 2); this.fermer(); } }]);
+      } else if (!B.etat && !B.appel) l.push(["Courses et meilleurs temps", () => this.ouvrirPage("circuits")]);
+      if (B.etat) l.push(["Quitter le combat", () => { this.envoyer({ t: "deserter" }); this.fermer(); }]);
+      else if (B.appel) {
+        if (!B.appel.moi) l.push([`Participer au combat${B.appel.eq ? " en équipes" : ""}`, () => { this.envoyer({ t: "engager" }); this.fermer(); }]);
+        else { if (B.appel.id === this.id) l.push(["Lancer le combat maintenant", () => { this.envoyer({ t: "lancer" }); this.fermer(); }]); l.push(["Ne plus participer au combat", () => { this.envoyer({ t: "deserter" }); this.fermer(); }]); }
+      } else if (!K.etat && !K.appel && this.autres.size) for (const eq of [false, true]) l.push([`Proposer un combat : ${eq ? "deux équipes" : "chacun pour soi"}`, () => { B.proposer(eq); this.fermer(); }]);
+      if (!K.etat && !B.etat) for (const a of this.autres.values()) l.push([`Rejoindre <span style="color:${a.couleur}">${a.nom.replace(/[<>&]/g, "")}</span>${a.x === undefined ? "" : ` · ${(Math.hypot(a.x - this.joueur.x, a.y - this.joueur.y) / 1000).toFixed(1)} km`}`, () => { if (a.x !== undefined) { if (this.joueur.mode !== "pied") this.joueur.changerMode("pied"); this.joueur.allerA(a.x + 3, a.y + 2); this.fermer(); } }]);
       SIGNES.slice(0, 6).forEach((s, n) => l.push([`Dire « ${s} »`, () => { this.signe(n); this.fermer(); }]));
       l.push(["Copier le lien d'invitation", () => this.copier()]);
       l.push(["Quitter le salon", () => this.quitter()]);

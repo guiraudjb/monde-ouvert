@@ -9,6 +9,7 @@ import { construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
 import { construireTrottoirs } from "./bourg.js";
 import { construireRoutes, reliefChaussee, defautsChaussee, creuxChaussee } from "./routes.js";
+import { amenagerSol, degager, degagerPonts, pontsDePiste, construirePiste } from "./piste.js";
 import { construireSignalisation } from "./signalisation.js";
 import { construireEauDalle } from "./eau.js";
 import { Mer } from "./mer.js";
@@ -118,7 +119,7 @@ export class Dalles {
     };
     for (const c of h.cours) ranger(c, c.p, "cours", 10, false);
     for (const sf of h.surfaces) ranger(sf, sf.r, "surfaces", 0, false);
-    for (const p of h.ponts) ranger(p, p.p, "ponts", 5, true);
+    for (const p of [...degagerPonts(h.ponts), ...pontsDePiste()]) ranger(p, p.p, "ponts", 5, true);
   }
 
   // altitude où l'on marche ou roule : le sol, ou le tablier d'un pont
@@ -127,16 +128,18 @@ export class Dalles {
     this.revetement = null;
     const l = this.chaussees.get(Math.floor(x / CASE) + "," + Math.floor(y / CASE));
     if (!l) return NaN;
-    let z = NaN;
+    let z = NaN, zp = NaN, mp = Infinity;
     for (const [ax, ay, az, bx, by, bz, demi, , type, s0, lg, LT, m, D] of l) {
       const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
       const lat = Math.hypot(x - ax - t * dx, y - ay - t * dy);
       if (lat > demi) continue;
       let zr = az + t * (bz - az);
+      if (type === "piste") { if (lat < mp) { mp = lat; zp = zr; } continue; }      // piste : le tronçon le plus proche de l'axe, pas le plus haut
       if (type === "goudron") { const s = s0 + t * lg; zr += reliefChaussee(x, y, lat / demi, demi, Math.min(s, LT - s), m); if (D) zr -= creuxChaussee(D, x, y); }
       if (!(zr <= z)) { z = zr; this.revetement = type; }
     }
+    if (!Number.isNaN(zp) && !(z > zp + 3)) { z = zp; this.revetement = "goudron"; }
     return z;
   }
 
@@ -147,7 +150,7 @@ export class Dalles {
       for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
         for (const [ax, ay, az, bx, by, bz, demi, , type] of this.chaussees.get((Math.floor(x / CASE) + i) + "," + (Math.floor(y / CASE) + j)) || []) {
-          if (demi < 1.4 || (type !== "goudron" && type !== "gravier")) continue;
+          if (demi < 1.4 || (type !== "goudron" && type !== "gravier" && type !== "piste")) continue;
           const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(x - px, y - py);
           if (d < R && (!m || d < m[4])) m = [px, py, Math.atan2(dx, dy), az + t * (bz - az), d];
         }
@@ -433,6 +436,7 @@ export class Dalles {
         if (!r) throw new Error("terrain.bin absent");
         d.h = decoderTerrain(r);
         d.mer = this.mer.creuser(d.h, d.o, N, PAS);
+        amenagerSol(d.k, d.h, d.o, N, PAS);
       }
       const niveau = d.voulu;
       if (niveau === 1) {
@@ -601,6 +605,7 @@ export class Dalles {
     ortho.anisotropy = this.aniso;
     const groupe = new THREE.Group();
     groupe.position.set(d.o[0], 0, -d.o[1]);
+    ({ arbres, routes } = degager({ k: d.k, json, routes, arbres, campagne, signal, remarq }));
     // sol + routes peintes
     const masque = masqueRoutes(json.rues, d.o, 1024);
     yield;
@@ -710,9 +715,13 @@ export class Dalles {
     // voies : rubans lisses (matériaux partagés)
     if (routes) {
       groupe.add(yield* construireRoutes(routes, d.o));
+      const Pi = construirePiste(d.k, d.o); if (Pi.segs.length) groupe.add(Pi.groupe);
       // index des rubans : on roule sur la chaussée dessinée, pas sur la grille du sol
       d.cellsChaussee = new Set();
       yield;
+      for (const s of Pi.segs) for (let i = Math.floor((Math.min(s[0], s[3]) - s[6]) / CASE); i <= Math.floor((Math.max(s[0], s[3]) + s[6]) / CASE); i++) for (let j = Math.floor((Math.min(s[1], s[4]) - s[6]) / CASE); j <= Math.floor((Math.max(s[1], s[4]) + s[6]) / CASE); j++) {
+        const c = i + "," + j; if (!this.chaussees.has(c)) this.chaussees.set(c, []); this.chaussees.get(c).push(s); d.cellsChaussee.add(c);
+      }
       let nr = 0;
       for (const r of routes) {
         if (++nr % 25 === 0) yield;

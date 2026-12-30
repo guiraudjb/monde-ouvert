@@ -1117,7 +1117,8 @@ export class Voiture {
   heurte(x, y) {
     const sx = Math.sin(this.cap), sy = Math.cos(this.cap), rx = Math.cos(this.cap), ry = -Math.sin(this.cap);
     for (const [l, t] of this.F.coins) {
-      if (this.monde.dedansBatiment(x + sx * l + rx * t, y + sy * l + ry * t, this.z + 0.5)) return true;
+      const px = x + sx * l + rx * t, py = y + sy * l + ry * t;
+      if (this.monde.dedansBatiment(px, py, this.z + 0.5) || this.monde.horsPiste && this.monde.horsPiste(px, py)) return true;      // en course, les barrières
     }
     return false;
   }

@@ -112,6 +112,9 @@ export class Armes {
     this.i = i; this.rech = 0; this.attente = 0.25;
     if ((ARMES[i].pied || (ARMES[i].melee && i)) && this.J.mode !== "pied") this.vie.infos.toast(`${ARMES[i].nom} : à pied seulement`);
   }
+  remplir() { for (const a of ARMES) { a.reste = a.chargeur; a.pret = 0; } this.rech = 0; }
+  // coup de feu d'un autre joueur, selon la distance
+  entendre(i, d) { const a = i >= 20 ? BORD.char[(i - 20) % 2] : ARMES[i], s = a && a.son; if (s) this.bruit([s.f, s.d, s.v], d); }
   recharger(a) { if (a && a.chargeur && a.reste < a.chargeur && this.rech <= 0) { this.rech = a.recharge; this.finRech = 0; } }
 
   // contre-mesures (C) : fumigènes pour un blindé, leurres pour un appareil ; trois charges qui se refont
@@ -159,6 +162,7 @@ export class Armes {
       }
       if (a <= b) { t = a; quoi = "vehicule"; cible = v; }
     }
+    if (!sauf && this.combat && this.combat.actif) { const r = this.combat.ligne(o, d, t); if (r) { t = r.t; quoi = "joueur"; cible = r; } }      // combat en ligne
     const M = vie.monde;
     for (let k = Math.min(0.4, t * 0.5), saut = 0; k < t; k += 0.5 + saut) {
       const x = o[0] + d[0] * k, y = o[1] + d[1] * k, z = o[2] + d[2] * k, s = M.marche(x, y);
@@ -176,7 +180,7 @@ export class Armes {
   // cible la plus proche de l'axe de tir, dans un cône
   viser(o, d, cone, portee) {
     let m = cone, c = null;
-    for (const v of [...this.vie.gens.filter((g) => (g.service || g.combat) && !g.sol && !g.moi), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave)]) {
+    for (const v of [...this.vie.gens.filter((g) => (g.service || g.combat) && !g.sol && !g.moi), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave), ...(this.combat ? this.combat.cibles() : [])]) {
       const x = v.x - o[0], y = v.y - o[1], z = v.z + 1 - o[2], L = Math.hypot(x, y, z); if (L < 3 || L > portee) continue;
       let e = Math.acos(Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / L)); if (v.f && v.f.service) e *= 0.6;
       if (e < m) { m = e; c = { v, d: [x / L, y / L, z / L] }; }
@@ -210,6 +214,7 @@ export class Armes {
   disperser(d, e = 0) { d = d.map((q) => q + (Math.random() - 0.5) * 2 * e); const L = Math.hypot(...d); return d.map((q) => q / L); }
 
   tirer() {
+    if (this.combat && this.combat.mort) return false;
     const a = this.arme, J = this.J, pied = J.mode === "pied" && !this.bord, M = this.mains;
     if (a && a.parCartouche && this.rech > 0 && a.reste > 0) { this.rech = 0; this.finRech = 0; this.attente = Math.max(this.attente, 0.12); return false; }      // on interrompt le remplissage
     if (!a || this.attente > 0 || this.rech > 0 || (pied && (M.i !== this.i || M.leve < 0.75))) return false;
@@ -226,6 +231,7 @@ export class Armes {
       this.son("fouet"); if (r.quoi) this.bruit([a.poing ? 300 : 500, 0.12, 0.5], 0);
       if (r.quoi === "pnj") { this.toucher(r.cible, a.degats, d, true, a.poing ? 0.4 : 0.8); this.marquer(false); }
       else if (r.quoi === "vehicule") this.abimer(r.cible, a.poing ? 1 : 6, true);
+      else if (r.quoi === "joueur") { this.combat.toucher(r.cible.a, a.degats * 1.6, this.i); this.marquer(false); }
       return true;
     }
     if (pied) M.bouche(this.camera, _v); else _v.set(o[0] + d[0] * 1.2, o[2], -(o[1] + d[1] * 1.2));
@@ -237,14 +243,17 @@ export class Armes {
     J.tangage = Math.min(1.45, J.tangage + rv); if (pied) { J.cap += rl; this.reste[0] += rv * 0.75; this.reste[1] += rl * 0.75; this.rafale++; this.floraison = Math.min((a.fleur || 0) * 6, this.floraison + (a.fleur || 0)); }
     if (a.fusee) {
       const g = a.fusee.guide && this.viser(o, d, a.fusee.cone, a.fusee.guide);
+      if (this.combat) this.combat.tir(this.bord ? 20 + this.j : this.i, de, de.map((q, k) => q + d[k] * 4));
       this.lancer(de, d, { ...a.fusee, cible: g && g.v, moi: true });
       if (pied) for (let n = 0; n < 14; n++) this.fumee.emettre(b.x - d[0], b.y - d[2], b.z + d[1], -d[0] * 5 + Math.random() - 0.5, Math.random(), d[1] * 5 + Math.random() - 0.5, [0.7, 0.68, 0.65]);
-      if (a.fusee.guide) this.vie.infos.toast(g ? `Missile verrouillé : ${g.v.f ? g.v.f.nom : g.v.metier}` : "Missile tiré sans cible");
+      if (a.fusee.guide) this.vie.infos.toast(g ? `Missile verrouillé : ${g.v.f ? g.v.f.nom : g.v.metier || g.v.nom}` : "Missile tiré sans cible");
     } else {
       let touche = 0;
       for (let n = a.plombs || 1; n--;) {
         const e = a.plombs ? this.disperser(d, pied ? this.ecart(a) : a.disp) : d, r = this.ligne(o, e, a.portee);
         if (!a.plombs || n % 3 === 0) this.tracer(de, r.p);
+        if (this.combat && (!a.plombs || n === 0)) this.combat.tir(this.bord ? 20 + this.j : this.i, de, r.p);
+        if (r.quoi === "joueur") { this.combat.toucher(r.cible.a, a.degats * (r.cible.tete ? 2 : 1), this.bord ? 20 + this.j : this.i); this.impact(r.p, [1, 0.85, 0.4]); touche = Math.max(touche, 1); }
         if (r.quoi === "pnj") { const g = r.cible, tete = !g.sol && r.p[2] > g.z + g.saut + 1.5 * g.taille, debout = !g.sol; this.toucher(g, a.degats * (tete ? 2 : 1), e, true); if (debout) touche = Math.max(touche, g.sol ? 2 : 1); }
         else if (r.quoi === "vehicule") { const v = r.cible, avant = v.epave; this.abimer(v, a.degats * this.blindage(v, o[0], o[1], !a.perce), true); this.impact(r.p, [1, 0.85, 0.4]); touche = Math.max(touche, v.epave && !avant ? 2 : 1); }
         else if (r.quoi === "decor") { this.impact(r.p, [0.7, 0.66, 0.58]); this.trouer(r.p, e); }
@@ -338,11 +347,14 @@ export class Armes {
     this.explosion([v.x, v.y, v.z + 0.6], moi, v);
     if (moi) vie.incidents.violer(v.f.service ? 2 : 1, "véhicule détruit");
   }
-  explosion(p, moi, source = null, R = 7.5, F = 1) {
+  // vue : explosion d'un autre joueur en ligne, seulement à voir et à entendre
+  explosion(p, moi, source = null, R = 7.5, F = 1, vue = false) {
     const vie = this.vie, J = this.J, [x, y, z] = p;
     const m = new THREE.Mesh(this.geoBoule, new THREE.MeshBasicMaterial({ color: 0xffa030, transparent: true, depthWrite: false })); m.position.set(x, z, -y); this.scene.add(m); this.boules.push({ m, t: 0, R });
     for (let k = 0; k < 30 + R * 3; k++) { const a = Math.random() * 6.283, u = 2 + Math.random() * 7; this.fumee.emettre(x, z + Math.random(), -y, Math.cos(a) * u, 1 + Math.random() * 6, Math.sin(a) * u, k % 3 ? [0.95, 0.4 + Math.random() * 0.3, 0.1] : [0.16, 0.15, 0.14]); }
     this.bruit([420, 1.1, 1], Math.hypot(x - J.x, y - J.y));
+    if (moi && this.combat) this.combat.boum(p, R, F);
+    if (vue) return;
     const force = (q) => { const d = Math.hypot(q.x - x, q.y - y, (q.z - z) * 0.7); return d < R ? 1 - d / R : 0; };
     for (const g of [...vie.gens]) { const f = force(g); if (f > 0.05) { const a = Math.atan2(g.x - x, g.y - y); this.toucher(g, 20 + f * 100 * F, [Math.sin(a) * f * 3, Math.cos(a) * f * 3, 0], moi); } }
     for (const v of [...vie.vehicules]) {
@@ -407,8 +419,8 @@ export class Armes {
   majFeu(f, dt) {
     const [x, y, z] = f.p, J = this.J, R = 3.2;
     for (let k = 0; k < 2; k++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R; this.fumee.emettre(x + Math.cos(a) * r, z + 0.2, -(y + Math.sin(a) * r), 0, 1.6 + Math.random(), 0, Math.random() < 0.8 ? [1, 0.4 + Math.random() * 0.3, 0.1] : [0.15, 0.14, 0.13]); }
-    if ((f.a -= dt) < 0) {
-      f.a = 0.5;
+    if ((f.a -= dt) < 0 && !f.vu) {
+      f.a = 0.5; if (this.combat) { if (!f.dit) { f.dit = true; this.combat.boum(f.p, R, 1, true); } this.combat.bruler(f.p, R); }
       for (const g of [...this.vie.gens]) if (Math.hypot(g.x - x, g.y - y) < R) this.toucher(g, 9, [0, 0, 0], true);
       for (const v of [...this.vie.vehicules]) if (Math.hypot(v.x - x, v.y - y) < R + v.f.l && Math.abs(v.z - z) < 3) this.abimer(v, 12, true);
       if (J.mode === "pied" && Math.hypot(J.x - x, J.y - y) < R) this.blesser(7);
@@ -432,6 +444,7 @@ export class Armes {
   }
   // direct : chute, choc… que le gilet n'arrête pas
   blesser(n, direct = false) {
+    if (this.combat && this.combat.actif) return this.combat.subir(n);      // combat en ligne : la vie est tenue par le serveur
     if (this.vie.codes && this.vie.codes.a("immortel")) return;
     const C = this.vie.cinema; if (this.J.attente || n <= 0 || (C && C.actif)) return;
     if (!direct && this.gilet > 0) { const a = Math.min(this.gilet, n * 0.75); this.gilet -= a; n -= a; }
@@ -501,7 +514,7 @@ export class Armes {
 
   // ---------------------------------------------------------------- à chaque image
   maj(dt) {
-    const J = this.J, a = this.arme, I = this.vie.incidents;
+    const J = this.J, a = this.arme, I = this.vie.incidents, duel = !!this.combat && this.combat.actif; if (duel && this.combat.mort) this.tenu = false;
     this.attente -= dt;
     if (this.finRech > 0) this.finRech -= dt;
     if (this.rech > 0 && (this.rech -= dt) <= 0 && a) {
@@ -511,10 +524,10 @@ export class Armes {
     if (a && a.chargeur && a.reste <= 0 && this.rech <= 0 && this.attente <= 0 && !this.lances.length) this.recharger(a);
     const B = this.bord; if (B !== this.dernierBord) { this.dernierBord = B; this.j = 0; this.rech = 0; this.tenu = false; }
     if (this.tenu && a && a.auto) for (let n = 0; n < 4 && this.tirer(); n++);
-    if ((this.repos -= dt) < 0 && this.sante < 50) this.sante = Math.min(50, this.sante + dt * 5);        // au-delà : pharmacie ou trousse
+    if ((this.repos -= dt) < 0 && this.sante < 50 && !duel) this.sante = Math.min(50, this.sante + dt * 5);        // au-delà : pharmacie ou trousse
     if (this.ui.degats.style.opacity > 0) this.ui.degats.style.opacity = Math.max(0, this.ui.degats.style.opacity - dt * 1.2);
     // arme en main devant témoin
-    if (this.arme_ && J.mode === "pied" && !I.niveau) {
+    if (this.arme_ && J.mode === "pied" && !I.niveau && !duel) {
       const t = this.vie.gens.find((g) => !g.sol && !g.ordre && Math.hypot(g.x - J.x, g.y - J.y) < 18);
       this.vu = t ? this.vu + dt : Math.max(0, this.vu - dt);
       if (this.vu > 4) { this.vu = 0; this.vie.dire(t, "Il a une arme ! Appelez la gendarmerie !".replace("la gendarmerie", I.service().corps)); I.crime("individu armé", 1); }

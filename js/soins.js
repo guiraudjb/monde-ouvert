@@ -40,6 +40,7 @@ export class Soins {
   }
   panser() {
     const A = this.vie.armes, dire = this.vie.infos.toast;
+    if (this.vie.joueur.enCombat) return dire("Pas de trousse pendant un combat : une élimination rend 25 points de vie");
     if (A.sante >= 99.5) return dire("Vous êtes en pleine forme");
     if (!this.trousses) return dire(`Plus de trousse de soins. La plus proche : ${this.direction("pharmacie")}`);
     this.trousses--; A.sante = Math.min(100, A.sante + 50); dire(`Trousse de soins utilisée (${this.trousses} restante${this.trousses > 1 ? "s" : ""})`);

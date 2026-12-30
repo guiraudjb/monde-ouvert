@@ -97,6 +97,7 @@ export class Joueur {
       dedansBatiment: (x, y, z) => this.dedans(x, y, 0, z),
       arbresPres: (x, y) => (this.monde.arbresPres ? this.monde.arbresPres(x, y) : []),
       toit: (x, y) => this.toit(x, y),
+      horsPiste: (x, y) => this.enCourse && !!this.bornes && this.bornes(x, y),
       info: (t) => this.onInfo && this.onInfo(t),
       routePres: (x, y, r) => this.monde.routePres && this.monde.routePres(x, y, r),
       percuter: (x, y, cap, L, l, v, masse, moi) => {      // vitesse restante ; onCasse(élément, cap, vitesse, le joueur ?)
@@ -110,6 +111,7 @@ export class Joueur {
   changerMode(m) {
     if (this.enCourse && m !== "voiture") { if (this.onInfo) this.onInfo("Course en cours : pour abandonner, touche I"); return; }
     if (this.enCourse) return;
+    if (this.enCombat && (m === "avion" || m === "helico" || m === "vol")) { if (this.onInfo) this.onInfo("Combat : à pied ou au volant seulement"); return; }
     // quitter un aéronef : posé, il reste garé ; en vol, on redescend au sol et il disparaît
     const E = this.engin();
     if (E && m !== this.mode) {
@@ -274,7 +276,7 @@ export class Joueur {
       });
       return;
     }
-    const T = this.touches, M = MODES[this.mode];
+    const T = this.fige && this.mode === "pied" ? new Set() : this.touches, M = MODES[this.mode];
     if (this.engin()) {
       const A = this.engin();
       A.maj(dt, T);
