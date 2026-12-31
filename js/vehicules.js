@@ -6,6 +6,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere } from "./rendu.js";
 import { construireHelico } from "./aeronefs.js";
+import { DETAILLES, habiller, rouler } from "./modeles3d.js";
 
 // ------------------------------------------------------------------ modelage : une seule géométrie colorée par modèle
 export class Forme {
@@ -202,15 +203,15 @@ export const FICHES = {
   citadine: { nom: "la citadine", milieu: "terre", v: 36, acc: 5.5, rayon: 5.2, l: 0.85, L: 1.95, oeil: [-0.35, 1.15, 0.1], recul: 6, haut: 2.3, couleurs: C, ferme: true },
   deudeuche: { nom: "la vieille deudeuche", milieu: "terre", v: 27, acc: 2.6, rayon: 5, l: 0.8, L: 1.9, oeil: [-0.3, 1.25, 0.1], recul: 6, haut: 2.4, couleurs: [0x8fa07a, 0xb9b2a0, 0x9c3b30, 0x6f8ea0, 0xd9cfae], ferme: true, molle: 2.2 },
   fourgonnette: { nom: "la fourgonnette", milieu: "terre", v: 33, acc: 4, rayon: 5.6, l: 0.9, L: 2.1, oeil: [-0.35, 1.35, -0.4], recul: 6.6, haut: 2.7, couleurs: [0xe9e7e0, 0xe6c02c, 0x2c5c8a, 0xe9e7e0], ferme: true },
-  van: { nom: "le van de surfeurs", milieu: "terre", v: 28, acc: 3, rayon: 5.6, l: 0.9, L: 2.2, oeil: [-0.35, 1.5, -1.3], recul: 6.8, haut: 2.8, couleurs: [0x4f9a9a, 0xd9733c, 0x86a84a], ferme: true, molle: 1.6 },
+  van: { nom: "le van de surfeurs", milieu: "terre", v: 28, acc: 3, rayon: 5.6, l: 0.9, L: 2.28, oeil: [-0.35, 1.5, -1.3], recul: 6.8, haut: 2.8, couleurs: [0x4f9a9a, 0xd9733c, 0x86a84a], ferme: true, molle: 1.6 },
   camion: { nom: "le camion de livraison", milieu: "terre", v: 25, acc: 1.9, rayon: 8.5, l: 1.15, L: 3.5, oeil: [-0.5, 2.0, -2.7], recul: 11, haut: 4.4, couleurs: [0xb3261e, 0x1f4e8c, 0x2f6b46], ferme: true },
   tracteur: { nom: "le tracteur", milieu: "terre", v: 11.5, acc: 1.8, rayon: 4, l: 1.15, L: 1.8, oeil: [0, 2.0, 0.7], recul: 7, haut: 3.2, couleurs: [0x2f7a34, 0xb3261e, 0x2a5da0], ferme: true, toutTerrain: true },
   velo: { nom: "le vélo", milieu: "terre", v: 9.5, acc: 2.2, rayon: 2.2, l: 0.3, L: 0.85, oeil: [0, 1.62, 0.1], recul: 4, haut: 1.9, couleurs: C, assis: [0, 0.92, 0.25] },
-  police: { nom: "la voiture de police", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.85, L: 1.95, oeil: [-0.35, 1.15, 0.1], recul: 6, haut: 2.3, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 580] },
-  gendarmerie: { nom: "la voiture de gendarmerie", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.85, L: 1.95, oeil: [-0.35, 1.15, 0.1], recul: 6, haut: 2.3, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 732] },
-  fourgon: { nom: "le fourgon de gendarmerie mobile", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.0, L: 2.9, oeil: [-0.4, 1.7, -1.4], recul: 8, haut: 3.2, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.45, 2.52, -1.2], sirene: [435, 732] },
-  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 28, acc: 6.5, rayon: 6, l: 1.25, L: 3.3, oeil: [-0.4, 2.6, -1.4], recul: 9.5, haut: 4.2, glisseMur: true, tourelle: { y: 2.2, z: -0.3, cy: 0.27, cz: -0.6, long: 2.35, az: 2.8, el: 1.6, min: -0.18, max: 1.1, oeil: [0.1, 0.85, -0.6] }, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
-  char: { nom: "le char", milieu: "terre", v: 20, acc: 6.5, rayon: 5, l: 1.75, L: 3.5, oeil: [0, 3.1, 0.4], recul: 11.5, haut: 4.6, chenilles: true, glisseMur: true, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true, tourelle: { y: 1.4, z: 0.2, cy: 0.36, cz: -1.45, long: 4.85, az: 1.7, el: 0.9, min: -0.17, max: 0.45, oeil: [0.5, 1.15, -0.5] }, ecrase: 9000 },
+  police: { nom: "la voiture de police", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.9, L: 2.12, oeil: [-0.38, 1.35, 0.05], recul: 6, haut: 2.6, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 580] },
+  gendarmerie: { nom: "la voiture de gendarmerie", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.9, L: 2.15, oeil: [-0.38, 1.35, 0.05], recul: 6, haut: 2.6, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 732] },
+  fourgon: { nom: "le fourgon de gendarmerie mobile", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.4], recul: 8, haut: 3.2, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.45, 2.52, -1.2], sirene: [435, 732] },
+  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 28, acc: 6.5, rayon: 6, l: 1.35, L: 3.6, oeil: [-0.4, 2.45, -2.0], recul: 9.5, haut: 4.2, glisseMur: true, tourelle: { x: 0.63, y: 2.64, z: -1.24, cy: 0.89, cz: -0.02, long: 1.1, az: 2.8, el: 1.6, min: -0.18, max: 1.1, oeil: [-0.35, 1.2, -0.8] }, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
+  char: { nom: "le char", milieu: "terre", v: 20, acc: 6.5, rayon: 5, l: 1.8, L: 3.44, oeil: [0, 3.1, 0.4], recul: 11.5, haut: 4.6, chenilles: true, glisseMur: true, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true, tourelle: { y: 1.46, z: 0.05, cy: 0.4, cz: -1.35, long: 4.9, az: 1.7, el: 0.9, min: -0.17, max: 0.45, oeil: [0.1, 1.45, -0.75] }, ecrase: 9000 },
   drone: { nom: "le drone", milieu: "air", v: 24, acc: 8, rayon: 5, l: 0.65, L: 0.65, oeil: [0, 0, 0], recul: 5, haut: 2, couleurs: [0x3a3f45], service: true },
   helicombat: { nom: "l'hélicoptère de combat", milieu: "air", v: 60, acc: 8, rayon: 20, l: 2, L: 7, oeil: [0, 2, -3], recul: 20, haut: 6, couleurs: [0], service: true },
   vsav: { nom: "l'ambulance des pompiers", milieu: "terre", v: 36, acc: 4, rayon: 6.2, l: 1.0, L: 2.8, oeil: [-0.4, 1.75, -1.2], recul: 8, haut: 3.4, couleurs: [0xb8201a], ferme: true, service: true, gyro: [0.45, 2.76, -1.2], sirene: [435, 488] },
@@ -240,8 +241,22 @@ export const FICHES = {
   chalutier: { nom: "le chalutier", milieu: "eau", v: 6, acc: 0.5, rayon: 18, l: 2.2, L: 7, oeil: [0, 3.0, -2.6], recul: 20, haut: 7.5, couleurs: [0x1f5fa8, 0xb3261e, 0x2f7a5a], debout: [0, 0.6, 2.6], flane: 2.5 },
   ulm: { nom: "l'ULM", milieu: "air", v: 42, l: 2.2, L: 2.4, oeil: [0, 1.55, -0.4], recul: 11, haut: 3.6, couleurs: [0xb3261e, 0x2c5c8a, 0xe6a02c], decollage: 14, ferme: true },
   montgolfiere: { nom: "la montgolfière", milieu: "air", v: 0, l: 1.2, L: 1.2, oeil: [0, 1.75, 0], recul: 26, haut: 9, couleurs: [0xb3261e, 0x2c5c8a, 0x7a2f6a, 0x2f7a4a], debout: [0, 0.1, 0.2] },
+  // les nouveaux types vont toujours à la fin : le jeu à plusieurs échange leur rang
+  jeep: { nom: "la vieille jeep", milieu: "terre", v: 26, acc: 4.2, rayon: 5, l: 0.82, L: 1.68, oeil: [-0.42, 1.42, 0.35], recul: 6, haut: 2.4, couleurs: [0x5b6345, 0x6b6a4a, 0x8a7d5a], toutTerrain: true, molle: 1.8, masse: 1320 },
+  quatrelle: { nom: "la quatrelle", milieu: "terre", v: 30, acc: 3.2, rayon: 5.2, l: 0.84, L: 1.83, oeil: [-0.34, 1.3, 0.05], recul: 6.2, haut: 2.6, couleurs: [0xe9e7e0, 0xe6c02c, 0x5f8fc0, 0xcab98c, 0x8fa07a], ferme: true, molle: 1.9, masse: 750 },
+  bombinette: { nom: "la bombinette", milieu: "terre", v: 53, acc: 7.5, rayon: 5, l: 0.85, L: 1.85, oeil: [-0.35, 1.12, 0.1], recul: 5.8, haut: 2.2, couleurs: [0xf0efe8, 0xb3161a, 0x55595d, 0x1c5f9e, 0x1c1d20], ferme: true, masse: 900 },
+  grandbreak: { nom: "le grand break", milieu: "terre", v: 40, acc: 3.8, rayon: 5.8, l: 0.88, L: 2.4, oeil: [-0.36, 1.18, -0.1], recul: 7, haut: 2.5, couleurs: [0xe6e2d6, 0xc9b58c, 0x24609c, 0x3f5348, 0x7d2530, 0x9a9da0], ferme: true, molle: 1.4, masse: 1300 },
+  vbl: { nom: "le petit blindé", milieu: "terre", v: 27, acc: 4, rayon: 5.8, l: 1.05, L: 1.94, oeil: [-0.45, 1.75, -0.15], recul: 7, haut: 3, couleurs: [0x5b6345], ferme: true, toutTerrain: true, masse: 3600 },
+  muse: { nom: "la petite muse", milieu: "terre", v: 45, acc: 5, rayon: 5, l: 0.84, L: 1.85, oeil: [-0.35, 1.15, 0.05], recul: 6, haut: 2.3, couleurs: [0xecebe4, 0x1d4f9c, 0x8e979c, 0x1c2747, 0xa3243b, 0xe8bf1f, 0x17181a], ferme: true, masse: 920 },
+  carree: { nom: "la compacte carrée", milieu: "terre", v: 48, acc: 5.4, rayon: 5.2, l: 0.85, L: 2.0, oeil: [-0.36, 1.13, 0.1], recul: 6.1, haut: 2.3, couleurs: [0xe9e9e4, 0xb01c1c, 0x2d5f9e, 0xa9acae, 0x4c5054], ferme: true, masse: 950 },
+  minuscule: { nom: "la minuscule", milieu: "terre", v: 40, acc: 5.2, rayon: 4.2, l: 0.72, L: 1.52, oeil: [-0.32, 1.08, 0.15], recul: 5.2, haut: 2.1, couleurs: [0x2f4a35, 0xb01c1c, 0x8fb7d6, 0xd9b13b, 0x17181a], ferme: true, masse: 640 },
+  oursonne: { nom: "l'oursonne", milieu: "terre", v: 36, acc: 4.2, rayon: 4.8, l: 0.75, L: 1.69, oeil: [-0.33, 1.2, 0.1], recul: 5.6, haut: 2.3, couleurs: [0xe6e4da, 0xd9632a, 0x27406e, 0x7fa9c4, 0xd6c9a4], ferme: true, molle: 1.4, masse: 700 },
+  municipale: { nom: "la voiture de police municipale", milieu: "terre", v: 42, acc: 5.5, rayon: 5.3, l: 0.9, L: 2.15, oeil: [-0.38, 1.35, 0.05], recul: 6.4, haut: 2.6, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.8, 0], sirene: [435, 580], masse: 1400 },
+  fourgonpolice: { nom: "le fourgon de police", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3000 },
+  crs: { nom: "le fourgon de CRS", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3200 },
 };
 for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, drone: 8, ulm: 450, monstertruck: 5000, formule1: 750, limousine: 2800, bus: 12000, quad: 320, kart: 170, moissonneuse: 14000, bulldozer: 20000, hotrod: 1100, grandechelle: 15000, soucoupe: 9000 })) FICHES[k].masse = m;
+MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
 const OUBLI = { terre: 330, eau: 330, air: 1900 };
 
 let MAT = null;
@@ -311,10 +326,10 @@ export class Vehicule {
     this.couleur = couleur ?? this.f.couleurs[Math.floor(Math.random() * this.f.couleurs.length)];
     this.objet = new THREE.Group(); this.objet.rotation.order = "YXZ";
     if (type === "helicombat") { const M = construireHelico(); M.helico.position.y = 1.75; this.rotor = M.rotor; M.disque.material.opacity = 0.18; this.objet.add(M.helico); }
-    else this.objet.add(maillage(type, this.couleur));
+    else { const m = maillage(type, this.couleur); this.objet.add(m); if (DETAILLES[type]) habiller(this, m); }
     if (this.f.tourelle) {
       const T = this.f.tourelle, [corps, tube] = tourelle(type);
-      this.tourelle = new THREE.Mesh(corps, MAT); this.tourelle.position.set(0, T.y, T.z); this.canon = new THREE.Mesh(tube, MAT); this.canon.position.set(0, T.cy, T.cz); this.tourelle.add(this.canon);
+      this.tourelle = new THREE.Mesh(corps, MAT); this.tourelle.position.set(T.x || 0, T.y, T.z); this.canon = new THREE.Mesh(tube, MAT); this.canon.position.set(0, T.cy, T.cz); this.tourelle.add(this.canon);
       this.tourelle.castShadow = this.canon.castShadow = true; this.objet.add(this.tourelle); this.visAz = this.visEl = 0; this.visDist = 120;
     }
     if (this.f.assis || this.f.debout) {
@@ -360,7 +375,7 @@ export class Vehicule {
   // bouche du canon et direction du tir, dans le repère du jeu (z = altitude), inclinaison de la caisse comprise
   _axes() {
     const T = this.f.tourelle, q = _qa.setFromEuler(this.objet.rotation), y = _qb.setFromAxisAngle(_Y, this.tourelle.rotation.y), x = _qc.setFromAxisAngle(_X, this.canon.rotation.x);
-    const d = _va.set(0, 0, -1).applyQuaternion(x).applyQuaternion(y).applyQuaternion(q), p = _vb.set(0, T.cy, T.cz).applyQuaternion(y); p.x += 0; p.y += T.y; p.z += T.z; p.applyQuaternion(q).add(this.objet.position).addScaledVector(d, T.long);
+    const d = _va.set(0, 0, -1).applyQuaternion(x).applyQuaternion(y).applyQuaternion(q), p = _vb.set(0, T.cy, T.cz).applyQuaternion(y); p.x += T.x || 0; p.y += T.y; p.z += T.z; p.applyQuaternion(q).add(this.objet.position).addScaledVector(d, T.long);
     return [d, p];
   }
   direction() { const [d] = this._axes(); return [d.x, -d.z, d.y]; }
@@ -372,7 +387,7 @@ export class Vehicule {
     r.y += borne(ea * k, -T.az * vitesse * dt, T.az * vitesse * dt); this.canon.rotation.x += borne(ee * k, -T.el * vitesse * dt, T.el * vitesse * dt);
     // suspension et retour du tube
     for (let n = Math.max(1, Math.ceil(dt / 0.012)), s = dt / n; n--;) { this.vTang = (this.vTang || 0) + (-(this.sTang || 0) * 70 - (this.vTang || 0) * 7) * s; this.sTang = (this.sTang || 0) + this.vTang * s; this.vRoul = (this.vRoul || 0) + (-(this.sRoul || 0) * 70 - (this.vRoul || 0) * 7) * s; this.sRoul = (this.sRoul || 0) + this.vRoul * s; }
-    this.sTang = borne(this.sTang, -0.12, 0.12); this.recule = Math.max(0, (this.recule || 0) - dt * 1.9); this.canon.position.z = T.cz + 0.55 * this.recule ** 2 * (this.type === "char" ? 1 : 0.35);
+    this.sTang = borne(this.sTang, -0.12, 0.12); this.recule = Math.max(0, (this.recule || 0) - dt * 1.9); this.canon.position.z = T.cz + 0.55 * this.recule ** 2 * (this.type === "char" ? 1 : 0.2);
     return Math.max(Math.abs(ea), Math.abs(ee));
   }
   reculer(k = 1) { const r = this.tourelle.rotation.y; this.recule = 1; this.vTang = (this.vTang || 0) + Math.cos(r) * 0.55 * k; this.vRoul = (this.vRoul || 0) - Math.sin(r) * 0.45 * k; this.u -= Math.cos(r) * 0.7 * k; }
@@ -568,6 +583,7 @@ export class Vehicule {
     this.objet.rotation.set(this.assiette + borne((this.vBond || 0) * 0.03, -0.25, 0.3) + (this.sTang || 0), -this.cap, -this.roulis + (this.sRoul || 0));
     if (this.gyros) this.gyros.forEach((m, k) => { m.visible = !!this.urgence && Math.floor(performance.now() / 110) % 6 < 5 && Math.floor(performance.now() / 330) % 2 === k; });
     if (this.pilote) this.pilote.visible = this.occupe && !(this.actif && this.vue === 1);
+    if (this.roues) rouler(this);
     if (this.rotor && !this.epave) this.rotor.rotation.y += 0.7;
     if (this.helice) this.helice.rotation.z += this.occupe ? 0.9 + this.gaz * 2 : 0;
   }
@@ -578,7 +594,7 @@ export class Vehicule {
     const F = this.f, T = F.tourelle, a = this.visAz, e = this.visEl, c = Math.cos(e), M = this.monde, s = (this.recule || 0) ** 3 * 0.012 * Math.sin(this.t * 70);
     cam.quaternion.setFromEuler(_eu.set(e + s, -a, 0, "YXZ"));
     if (this.vue === 1 || this.loupe) {
-      _va.set(...T.oeil).applyQuaternion(_qb.setFromAxisAngle(_Y, this.tourelle.rotation.y)); _va.y += T.y; _va.z += T.z; _va.applyQuaternion(_qa.setFromEuler(this.objet.rotation)); cam.position.copy(this.objet.position).add(_va); this.camInit = false;
+      _va.set(...T.oeil).applyQuaternion(_qb.setFromAxisAngle(_Y, this.tourelle.rotation.y)); _va.x += T.x || 0; _va.y += T.y; _va.z += T.z; _va.applyQuaternion(_qa.setFromEuler(this.objet.rotation)); cam.position.copy(this.objet.position).add(_va); this.camInit = false;
     } else {
       let r = F.recul; const pt = (k) => [this.x - Math.sin(a) * c * k, this.y - Math.cos(a) * c * k, this.z + F.haut - Math.sin(e) * k];
       for (let k = 2; k <= F.recul; k += 1.2) { const [x, y, z] = pt(k); if (M.dedansBatiment(x, y, z)) { r = Math.max(2, k - 1.2); break; } }

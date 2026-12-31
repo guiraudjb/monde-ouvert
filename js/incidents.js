@@ -17,6 +17,7 @@ const SOINS = /h[oô]pital|hospitalier|clinique|\bchu?\b/i, PAS_SOINS = /ehpad|u
 
 const J_pied = (J) => J.mode === "pied";
 
+const POLICE = new Set(["police", "crs", "fourgonpolice", "municipale"]);
 export class Incidents {
   constructor(vie) {
     this.vie = vie; this.liste = []; this.patrouilles = []; this.niveau = 0; this.casses = []; this.chocs = new Map(); this.passe = null; this.cache = 0; this.pris = 0; this.violence = 0;
@@ -156,7 +157,7 @@ export class Incidents {
     if (n > this.niveau) this.crime(motif, n);
   }
   // prochain véhicule de police ou de gendarmerie ; l'armée a sa propre organisation (armee.js)
-  renforcer(S) { return this.niveau >= 4 && Math.random() < 0.7 ? "fourgon" : S.type; }
+  renforcer(S) { return this.niveau >= 4 && Math.random() < 0.7 ? (S.police ? (Math.random() < 0.6 ? "crs" : "fourgonpolice") : "fourgon") : S.type; }
   missile(p, vit, source, virage = 0.7) {
     const J = this.J, w = [J.x - p[0], J.y - p[1], J.z + 0.8 - p[2]], L = Math.hypot(...w);
     this.vie.armes.lancer(p, w.map((q) => q / L), { vit, virage, cible: J, R: 6, F: 0.7, moi: false, source });
@@ -202,9 +203,9 @@ export class Incidents {
     const vol = J.mode === "avion" || J.mode === "helico";
     if (arme && lent && d < 30 && Math.abs(v.u) >= 6) { v.majSurface(dt, false, true, 0, true); return true; }
     if (((d < (arme ? 27 : 13) && lent) || (vol && arme && d < 90 && J.z - v.z < 160)) && Math.abs(v.u) < 6) {
-      const S = this.service(), police = v.type === "police", tenue = { haut: police ? 0x1a2036 : 0x5f86b5, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a }, soldat = v.type === "blinde";
+      const S = this.service(), police = POLICE.has(v.type), tenue = { haut: police ? 0x1a2036 : 0x5f86b5, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a }, soldat = v.type === "blinde";
       if (soldat) Object.assign(tenue, { haut: 0x5b6142, bas: 0x4a5036, couvre: 0x4a5036 });
-      p.agents = (soldat || v.type === "fourgon" ? [[-1, 0], [1, 0], [-1, 1.6], [1, 1.6]] : [[-1, 0], [1, 0]]).map(([c, r]) => this.equipier(v, c, tenue, soldat ? ["soldat", "soldate"] : S.agent, r)).filter(Boolean);
+      p.agents = (soldat || ["fourgon", "crs", "fourgonpolice"].includes(v.type) ? [[-1, 0], [1, 0], [-1, 1.6], [1, 1.6]] : [[-1, 0], [1, 0]]).map(([c, r]) => this.equipier(v, c, tenue, soldat ? ["soldat", "soldate"] : S.agent, r)).filter(Boolean);
       for (const g of p.agents) g.militaire = soldat;
       for (const g of p.agents) g.ordre = (g, dt) => this.agir(g, dt);
       if (p.agents[0]) this.vie.dire(p.agents[0], soldat ? "Armée française ! À terre, tout de suite !" : arme ? `${police ? "Police" : "Gendarmerie"} nationale ! Lâchez votre arme !` : hasard([`${police ? "Police" : "Gendarmerie"} nationale ! Ne bougez plus !`, "Coupez le contact et descendez !", "Vos papiers, s'il vous plaît. Doucement."]));

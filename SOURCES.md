@@ -123,7 +123,23 @@ Ordre de fabrication d'un département : `atelier` → `dalles` → `maisons` �
 - **Volumes des maisons** : formes simples ajustées au LiDAR ; portes, fenêtres et façades sont génériques, sauf dans le village d'essai.
 - **Bottes de foin, passants, circulation, vagues, engins de plage** : placés par calcul.
 - **Dialogues et spécialités locales** (`web/js/terroir.js`) : écrits pour le jeu.
-- **Véhicules, armes, personnages** : modèles dessinés par le code.
+- **Armes, personnages, autres véhicules et char** : modèles dessinés pour le jeu.
+- **Véhicules détaillés** (`js/veh_*.bin`) : modèles d'auteurs, allégés, modifiés et sans marque, sans lien avec les constructeurs. Merci à eux :
+  - `veh_bombinette.bin` : [Thcyrax](https://sketchfab.com/3d-models/vehicle-peugeot-205-727854c39293489c84a3f56e8a61ff86), CC BY 4.0
+  - `veh_carree.bin` : [ARDmation](https://sketchfab.com/3d-models/volkswagen-golf-ii-740500f10bc94e7a91c2290e445fcb39), CC BY 4.0
+  - `veh_crs.bin`, `veh_gend_fourgon.bin`, `veh_police_fourgon.bin` : [razor24](https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01), CC BY 4.0
+  - `veh_deudeuche.bin` : [helijah](https://sketchfab.com/3d-models/citroen-2-cv-tsUhcbfiXRKN6XODFXz8jMHOWI9), CC BY 4.0
+  - `veh_jeep.bin` : [Artyom Shebunin (Artie31)](https://opengameart.org/content/lowpoly-soviet-jeep), CC0
+  - `veh_gend_duster.bin`, `veh_muni_duster.bin` : [solid3DDD](https://sketchfab.com/3d-models/ea275644cd634593b6a97eacf0ede405), CC BY 4.0
+  - `veh_gend_kangoo.bin`, `veh_muni_kangoo.bin`, `veh_police_kangoo.bin` : [MaG80](https://sketchfab.com/3d-models/794dd0d59d7d4eae9a15a87802546619), CC BY 4.0
+  - `veh_grandbreak.bin` : [Mohamed Fsili](https://sketchfab.com/3d-models/peugeot-504-break-71831821ad8a4884b78b5996e6039fc5), CC BY 4.0
+  - `veh_griffon.bin` : [Waroxed](https://sketchfab.com/3d-models/6a580a4764a74ee59d3f6403af5e034a), CC BY 4.0
+  - `veh_minuscule.bin` : [sharpbrothers](https://sketchfab.com/3d-models/mini-cooper-low-poly-95b3227e56204df4a00b37b38f32c5f5), CC BY 4.0
+  - `veh_muse.bin` : [CatMarkGames](https://sketchfab.com/3d-models/low-poly-style-car-renault-clio-1995-57d8a8ab30a0404492cc5247fd8d5927), CC BY 4.0
+  - `veh_oursonne.bin` : [3DShinobi](https://sketchfab.com/3d-models/low-poly-1990-fiat-panda-bff7e6912fee462fb50e1d1acaf777d1), CC BY 4.0
+  - `veh_quatrelle.bin` : [Mohamed Fsili](https://sketchfab.com/3d-models/renault-4l-cfb86acde13541a7a6e45b46183580c3), CC BY 4.0
+  - `veh_van.bin` : [Vanya Dzhus](https://sketchfab.com/3d-models/volkswagen-t3-poly-77c72e749da24942b34cc2d2959d66bf), CC BY 4.0
+  - `veh_vbl.bin` : [melamori](https://sketchfab.com/3d-models/004de070b2f649b69156fc0b3e00ec7a), CC BY 4.0
 
 L'IA intervient à deux endroits : lecture du style des façades (Gemma 4, en local, `styles_facades.py`) et chansons de la radio (paroles originales, musique YuE2, `travail/radio/`). Aucune photo de rue n'est affichée dans le jeu.
 

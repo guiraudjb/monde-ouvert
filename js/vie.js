@@ -1,6 +1,7 @@
 // Vie locale autour du joueur : habitants (terroir.js) et véhicules (vehicules.js). Rien n'existe hors du périmètre :
 // les habitants apparaissent à moins de PNJ_NAIT m et disparaissent au-delà de PNJ_MEURT ; idem pour les véhicules (OUBLI).
 //   T : parler à l'habitant proche (encore T : la suite) · Entrée : monter dans un véhicule proche / en descendre
+import { varier } from "./modeles3d.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere, Q } from "./rendu.js";
 import { Forme, FICHES, Vehicule, Parcours, ROULABLE, OUBLI } from "./vehicules.js";
@@ -313,7 +314,7 @@ export class Vie {
     if (n.terre < (nuit ? Math.ceil(MAX_TERRE / 3) : MAX_TERRE)) {
       const gare = n.gare < 2, large = this.joueur.engin() && !this.joueur.engin().auSol ? 2.4 : 1, P = Parcours.hasard(this.dalles, x, y, gare ? 25 : r0, (gare ? 120 : 260) * large, ROUTE);
       if (P) {
-        const type = hasard(T.routiers), l = P.rue.l || 4, [px, py, cap] = P.point(gare ? l / 2 + 1.3 : Math.max(1, l / 4));
+        const type = varier(hasard(T.routiers)), l = P.rue.l || 4, [px, py, cap] = P.point(gare ? l / 2 + 1.3 : Math.max(1, l / 4));
         const libre = !this.joueur.dedans(px, py, 1.4) && !this.monde.dansEau(px, py) && this.vehicules.every((v) => Math.hypot(v.x - px, v.y - py) > 12) && this.monde.arbresPres(px, py).every(([ax, ay]) => Math.hypot(ax - px, ay - py) > 2);
         if (libre && !Number.isNaN(this.monde.marche(px, py))) {
           const v = this.ajouterVehicule(type, px, py, cap);

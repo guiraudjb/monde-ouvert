@@ -46,8 +46,8 @@ const BORD = {
 for (const a of [...ARMES, ...Object.values(BORD).flat()]) a.reste = a.chargeur;
 const TOUCHES = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus"];
 const PISTOLET = ARMES[2], FUSIL = ARMES[5];
-const HAUTEURS = { camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, blinde: 2.8, char: 2.4, drone: 0.4, helicombat: 4, monstertruck: 3.3, bus: 3.2, moissonneuse: 3.6, bulldozer: 3, grandechelle: 3.3, soucoupe: 2.7, formule1: 1.1, kart: 1 };
-const PV = { velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, blinde: 420, char: 800, helicombat: 260, drone: 22 };
+const HAUTEURS = { camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, crs: 2.4, fourgonpolice: 2.4, quatrelle: 1.8, vbl: 2, blinde: 2.9, char: 2.4, drone: 0.4, helicombat: 4, monstertruck: 3.3, bus: 3.2, moissonneuse: 3.6, bulldozer: 3, grandechelle: 3.3, soucoupe: 2.7, formule1: 1.1, kart: 1 };
+const PV = { velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, crs: 170, fourgonpolice: 170, municipale: 110, vbl: 260, blinde: 420, char: 800, helicombat: 260, drone: 22 };
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 const _w = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, -1), _v = new THREE.Vector3();
 const BRULE = new THREE.MeshLambertMaterial({ color: 0x17140f });
@@ -337,7 +337,7 @@ export class Armes {
     if (v === J.vehicule) { J.changerMode("pied"); this.blesser(45, true); }
     else if (occupe && v.milieu === "terre") {              // le conducteur est éjecté, sonné
       const g = vie.creerPnj(x, y, v.f.service ? "service" : "promeneur", { garde: true, cap: v.cap, service: !!v.f.service });
-      if (g) { if (v.f.service) { g.metier = v.type === "vsav" ? "sapeur-pompier" : v.type === "police" ? "policier" : "gendarme"; Object.assign(g.tenue, { haut: 0x1a2036, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a, jupe: false }); } this.toucher(g, 999, [Math.random() - 0.5, Math.random() - 0.5, 0], false); }
+      if (g) { if (v.f.service) { g.metier = v.type === "vsav" ? "sapeur-pompier" : ["police", "crs", "fourgonpolice", "municipale"].includes(v.type) ? "policier" : "gendarme"; Object.assign(g.tenue, { haut: 0x1a2036, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a, jupe: false }); } this.toucher(g, 999, [Math.random() - 0.5, Math.random() - 0.5, 0], false); }
     }
     Object.assign(v, { occupe: false, route: null, commande: null, urgence: false, mission: false, cible: null, u: 0 });
     if (v.milieu === "terre") {
