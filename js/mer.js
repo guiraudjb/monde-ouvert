@@ -72,10 +72,12 @@ const FS = `
 
 export class Mer {
   constructor(scene, base) {
-    Object.assign(this, { scene, lignes: null, niveau: 1.9, D: new Uint8Array(FEN * FEN), E: new Uint8Array(FEN * FEN), cx: Infinity, cy: Infinity, presente: false, volume: 0, acc: 0 });
-    this.charge = fetch(base + "mer.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((o) => { if (o) Object.assign(this, o); }).catch(() => {});
+    Object.assign(this, { scene, lignes: null, niveau: 1.9, niveau0: 1.9, D: new Uint8Array(FEN * FEN), E: new Uint8Array(FEN * FEN), cx: Infinity, cy: Infinity, presente: false, volume: 0, acc: 0 });
+    this.charge = fetch(base + "mer.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).then((o) => { if (o) Object.assign(this, o, { niveau0: o.niveau }); }).catch(() => {});
     addEventListener("keydown", () => this.preparerSon(), { once: true });
   }
+  // niveau de l'eau au repos : 1,90 m, sauf dans les bassins de « niveaux » (Méditerranée)
+  niveauEn(x, y) { for (const [a, b, c, d, v] of this.niveaux || []) if (x >= a && y >= b && x < c && y < d) return v; return this.niveau0; }
   // case de mer ? (i vers l'est, j vers le nord) ; à l'ouest de la grille, tout est mer
   caseMer(i, j) {
     const l = this.lignes && this.lignes[j];
@@ -101,16 +103,16 @@ export class Mer {
     let n0 = 0;
     for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) if (this.caseMer(i0 + i, j0 + j)) { m[j * T + i] = 1; if (i >= M - 1 && i <= M + c && j >= M - 1 && j <= M + c) n0++; }
     if (!n0) return false;
-    const d = this.distances(m, T, 600);
+    const d = this.distances(m, T, 600), niveau = this.niveauEn(o[0] + 500, o[1] + 500);
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
       const k = b * n + a;
-      if (h[k] >= this.niveau + 0.25) continue;
+      if (h[k] >= niveau + 0.25) continue;
       const u = M - 0.5 + (a * pasH) / this.pas, v = M - 0.5 + (1000 - b * pasH) / this.pas, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, q = j * T + i;
       const D = (d[q] * (1 - s) + d[q + 1] * s) * (1 - t) + (d[q + T] * (1 - s) + d[q + T + 1] * s) * t;
       // rive d'estuaire plus basse que la nappe (marais, relevé à marée basse) : une berge retient l'eau
-      if (this.berges && D > 1 && D < 45 && o[1] >= this.berges[0] && o[1] < this.berges[1]) h[k] = Math.max(h[k], this.niveau + 0.25);
-      if (h[k] >= this.niveau) continue;
-      if (D > 125) h[k] = Math.min(h[k], this.niveau - Math.min(8, (D - 125) * 0.025));
+      if (this.berges && D > 1 && D < 45 && o[1] >= this.berges[0] && o[1] < this.berges[1]) h[k] = Math.max(h[k], niveau + 0.25);
+      if (h[k] >= niveau) continue;
+      if (D > 125) h[k] = Math.min(h[k], niveau - Math.min(8, (D - 125) * 0.025));
     }
     return true;
   }
@@ -127,7 +129,8 @@ export class Mer {
         for (let i = a; i < b; i++) { m[j * n + i] = 1; s[j * n + i] = 1; e[j * n + i] = l[k] === 0 ? 1 : 0; nb++; }
       }
     }
-    Object.assign(this, { cx: x, cy: y, wx: this.x0 + i0 * p, wy: this.y0 + j0 * p, presente: nb > 0 });
+    Object.assign(this, { cx: x, cy: y, wx: this.x0 + i0 * p, wy: this.y0 + j0 * p, presente: nb > 0, niveau: this.niveauEn(x, y) });
+    if (this.u) this.u.niveau.value = this.niveau;
     if (!nb) return;
     const flou = (t, pas) => { const R = 5, u = new Float32Array(t.length); for (let a = 0; a < n; a++) { let v = 0; const o = pas === 1 ? a * n : a; for (let k = 0; k < n + R; k++) { if (k < n) v += t[o + k * pas]; if (k > 2 * R) v -= t[o + (k - 2 * R - 1) * pas]; if (k >= R) u[o + (k - R) * pas] = v; } } return u; };
     const fe = flou(flou(e, 1), n), fs = flou(flou(s, 1), n), d = this.distances(m, n, 1270), O = (this.octets ||= new Uint8Array(n * n * 4));
