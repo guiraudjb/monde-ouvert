@@ -26,6 +26,7 @@ const statut = (t) => { const e = $("chargement-texte"); if (e) e.textContent = 
 const BASE = "data/territoire/";
 
 const renderer = new THREE.WebGLRenderer({ antialias: !Q.post && !Q.sansAA && !params.has("sansaa"), powerPreference: "high-performance" });
+renderer.debug.checkShaderErrors = params.has("shaders");      // la vérification fait attendre la carte graphique : ?shaders pour la remettre
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.95;

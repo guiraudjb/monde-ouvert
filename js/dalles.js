@@ -5,7 +5,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { BLOC, Q, matiere, suivre, oublier } from "./rendu.js";
 import { ajouterDetail, masqueRoutes, masqueEau, construireBatiments, construireArbres, construirePonts } from "./monde.js";
-import { construireMaisons } from "./maisons.js";
+import { commanderMaisons, construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
 import { construireTrottoirs } from "./bourg.js";
 import { construireRoutes, reliefChaussee, defautsChaussee, creuxChaussee } from "./routes.js";
@@ -606,6 +606,9 @@ export class Dalles {
     const groupe = new THREE.Group();
     groupe.position.set(d.o[0], 0, -d.o[1]);
     ({ arbres, routes } = degager({ k: d.k, json, routes, arbres, campagne, signal, remarq }));
+    const terrain = { hauteur: (x, y) => { const z = this.hauteur(x, y); return Number.isNaN(z) ? 0 : z; }, zmin: 0 };
+    const commande = maisons && (yield* commanderMaisons(json.bat, maisons, terrain, d.o, json.rues, new Set((remarq && remarq.ha) || [])));      // calculées sur un second fil pendant ce qui suit
+    yield;
     // sol + routes peintes
     const masque = masqueRoutes(json.rues, d.o, 1024);
     yield;
@@ -620,10 +623,9 @@ export class Dalles {
     yield;
     this.solBlocs(d, matSol, groupe, liste);
     // bâtiments
-    const terrain = { hauteur: (x, y) => { const z = this.hauteur(x, y); return Number.isNaN(z) ? 0 : z; }, zmin: 0 };
     yield;
     const { groupe: bats, collisions } = maisons
-      ? yield* construireMaisons(json.bat, maisons, terrain, d.o, json.rues, new Set((remarq && remarq.ha) || []))
+      ? yield* construireMaisons(commande)
       : construireBatiments(json.bat, terrain, ortho, toits, d.o, json.zt);
     if (!maisons) bats.traverse((o) => { if (o.material) o.material.userData.dalle = true; });
     groupe.add(bats);
