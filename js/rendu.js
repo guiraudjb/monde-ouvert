@@ -121,7 +121,7 @@ export function reliefDe(canvas, rug = 0.9) {
 // ------------------------------------------------------------------ matériaux
 // Matériau du décor. rug : rugosité ; relief : hauteur du micro-relief (m) ; derive : relief tiré de la texture ;
 // patine : salissures et variations à grande échelle, dans le repère du monde
-export function matiere({ rug = 0.9, metal = 0, relief = 0, derive = false, repete = 1, patine = 0, ...p } = {}) {
+export function matiere({ rug = 0.9, metal = 0, relief = 0, derive = false, repete = 1, patine = 0, mur = "", eau = 0, ...p } = {}) {
   let m;
   if (Q.pbr) {
     m = new THREE.MeshStandardMaterial({ ...p, roughness: rug, metalness: metal });
@@ -132,6 +132,8 @@ export function matiere({ rug = 0.9, metal = 0, relief = 0, derive = false, repe
     }
   } else m = new THREE.MeshLambertMaterial(p);
   if (patine > 0) patiner(m, patine);
+  if (mur) habiter(m, mur);
+  if (eau) mouiller(m, eau);
   return m;
 }
 export function patiner(m, force) {
@@ -149,6 +151,68 @@ export function patiner(m, force) {
   };
   m.customProgramCacheKey = () => "patine" + force;
   return m;
+}
+
+// surfaces qui brillent sous la pluie (pluie.js) : 1 sol naturel, 2 chaussée, 3 carrosserie
+export const MIROIR = { tPrec: { value: null }, zPrec: { value: null }, mPrec: { value: new THREE.Matrix4() }, plansPrec: { value: new THREE.Vector2(0.1, 1000) } };
+export function mouiller(m, genre) {
+  const avant = m.onBeforeCompile, cle0 = m.customProgramCacheKey ? m.customProgramCacheKey() : "";
+  m.defines = { ...(m.defines || {}), MOUILLE: genre }; if (Q.post && genre < 3) m.defines.MIROIR = 1;
+  m.onBeforeCompile = (sh, r) => { avant.call(m, sh, r); sh.uniforms.tachesEau = TACHES; if (Q.post) Object.assign(sh.uniforms, MIROIR); };
+  m.customProgramCacheKey = () => cle0 + "eau" + genre;
+  return m;
+}
+// murs des maisons : pied de mur assombri (contact avec le sol, pluie) ; la nuit, certaines fenêtres et vitrines sont allumées.
+// Les modules de façade ont pour coordonnées de texture des nombres entiers (un module, un étage) : chaque fenêtre a son tirage.
+const VITRES = { f: [0.378, 0.622, 0.322, 0.778], p: [0.368, 0.632, 0.63, 0.728], v: [0.105, 0.895, 0.225, 0.82] };
+function habiter(m, genre) {
+  const avant = m.onBeforeCompile, cle0 = m.customProgramCacheKey ? m.customProgramCacheKey() : "", g = VITRES[genre];
+  m.onBeforeCompile = (sh, r) => {
+    avant.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.52, 1.0, smoothstep(-0.12, 0.26, vMapUv.y));");
+    if (g) sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      if (uNuit[0].x > 0.02) {
+        vec2 q = fract(vMapUv); vec3 id = vec3(floor(vMapUv), floor(vColor.g * 61.0 + 0.5) + floor(vColor.b * 37.0 + 0.5));
+        float a = fract(sin(dot(id, vec3(12.9898, 78.233, 37.719))) * 43758.5453), b = fract(a * 57.31), c = fract(a * 911.7);
+        float ici = step(${g[0]}, q.x) * step(q.x, ${g[1]}) * step(${g[2]}, q.y) * step(q.y, ${g[3]}) * step(a, ${genre === "v" ? "uNuit[1].y" : "uNuit[1].x"});
+        ${genre === "f" ? "ici *= step(0.009, abs(q.x - 0.5)) * step(0.012, abs(q.y - 0.55)); float rideau = mix(0.62, 1.0, step(0.05 + 0.05 * b, abs(q.x - 0.5)));" : genre === "v" ? "ici *= step(0.008, abs(q.x - 0.5)); float rideau = 0.65 + 0.35 * smoothstep(0.25, 0.8, q.y);" : "float rideau = 0.8;"}
+        vec3 teinte = b > 0.93 ? vec3(0.55, 0.72, 1.0) : mix(vec3(1.0, 0.46, 0.13), vec3(1.0, 0.66, 0.32), c);
+        totalEmissiveRadiance += teinte * (${genre === "v" ? "0.80" : "0.32"} + 0.45 * c) * rideau * ici * uNuit[0].x;
+      }`);
+  };
+  m.customProgramCacheKey = () => cle0 + "mur" + genre;
+}
+
+// ombre de contact au pied des bâtiments : bande sombre en fondu posée sur le sol, par blocs de 200 m
+let M_PIED = null;
+export function* ombresPieds(bats, sol, o, liste) {
+  M_PIED ||= new THREE.MeshBasicMaterial({ color: 0x000000, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -12 });
+  const S = new Map(), G = new THREE.Group(), L = 1.15, A = 0.50; let n = 0;
+  for (const b of bats) {
+    if (++n % 40 === 0) yield;
+    const r = b.r; if (!r || r.length < 3 || b.zref === undefined || b.halle) continue;
+    const c = `${Math.max(0, Math.min(4, Math.floor((r[0][0] - o[0]) / 200)))},${Math.max(0, Math.min(4, Math.floor((r[0][1] - o[1]) / 200)))}`;
+    if (!S.has(c)) S.set(c, { p: [], c: [], i: [] }); const s = S.get(c);
+    const N = r.map((p, i) => { const q = r[(i + 1) % r.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
+    const pt = (x, y, a) => { const z = sol(x, y); s.p.push(x - o[0], (z || 0) + 0.06, -(y - o[1])); s.c.push(1, 1, 1, Number.isNaN(z) ? 0 : a); return s.p.length / 3 - 1; };
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i], q = r[(i + 1) % r.length], m0 = N[(i + r.length - 1) % r.length], m = N[i], m2 = N[(i + 1) % r.length], lg = Math.hypot(q[0] - p[0], q[1] - p[1]); if (lg < 0.3) continue;
+      const coin = (u, v) => { const x = u[0] + v[0], y = u[1] + v[1], k = 1 / Math.max(0.6, (x * x + y * y) / 2); return [x * k, y * k]; }, e0 = coin(m0, m), e1 = coin(m, m2), P = Math.max(1, Math.ceil(lg / 6));
+      let av = null;
+      for (let k = 0; k <= P; k++) {
+        const t = k / P, x = p[0] + (q[0] - p[0]) * t, y = p[1] + (q[1] - p[1]) * t, e = k === 0 ? e0 : k === P ? e1 : m, a = [pt(x - m[0] * 0.05, y - m[1] * 0.05, A), pt(x + e[0] * L * 0.35, y + e[1] * L * 0.35, A * 0.45), pt(x + e[0] * L, y + e[1] * L, 0)];
+        if (av) for (const j of [0, 1]) s.i.push(av[j], av[j + 1], a[j], a[j], av[j + 1], a[j + 1]);
+        av = a;
+      }
+    }
+  }
+  for (const [c, s] of S) {
+    if (!s.i.length) continue; const [i, j] = c.split(",").map(Number), g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(s.p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(s.c, 4)); g.setIndex(s.i); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, M_PIED); m.renderOrder = 2; G.add(m);
+    liste.push({ o: m, x: o[0] + i * 200 + 100, y: g.boundingSphere.center.y, z: -(o[1] + j * 200 + 100), min: 0, max: 110 });
+  }
+  return G;
 }
 
 // boîte aux arêtes biseautées (accrochent la lumière)
@@ -188,27 +252,28 @@ export class Ciel {
     this.renderer = renderer; this.scene = scene;
     const u = this.u = {
       haut: { value: new THREE.Color() }, bas: { value: new THREE.Color() }, solDir: { value: new THREE.Vector3(0, 1, 0) },
-      solCoul: { value: new THREE.Color() }, jour: { value: 1 }, temps: { value: 0 }, taches: TACHES, disque: { value: 1 }, terre: { value: new THREE.Color() },
+      solCoul: { value: new THREE.Color() }, jour: { value: 1 }, temps: { value: 0 }, couvert: { value: 0 }, taches: TACHES, disque: { value: 1 }, terre: { value: new THREE.Color() },
     };
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
       vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z = gl_Position.w * 0.999999; }",
-      fragmentShader: `uniform vec3 haut, bas, solDir, solCoul, terre; uniform float jour, temps, disque; uniform sampler2D taches; varying vec3 p;
+      fragmentShader: `uniform vec3 haut, bas, solDir, solCoul, terre; uniform float jour, temps, disque, couvert; uniform sampler2D taches; varying vec3 p;
         void main() {
           vec3 d = normalize(p);
           float y = max(d.y, 0.0), mu = max(dot(d, solDir), 0.0);
           vec3 c = mix(bas, haut, pow(y, 0.48));
           // halo du soleil dans la brume
-          c += solCoul * jour * (0.10 * pow(mu, 6.0) + 0.35 * pow(mu, 60.0)) * (1.0 - 0.6 * y);
+          c += (1.0 - couvert) * solCoul * jour * (0.10 * pow(mu, 6.0) + 0.35 * pow(mu, 60.0)) * (1.0 - 0.6 * y);
           // nuages : deux nappes de bruit projetées sur un plan
           if (d.y > 0.02) {
             vec2 q = d.xz / (d.y + 0.12);
             float n = texture2D(taches, q * 0.085 + temps * 0.0006).b * 0.68 + texture2D(taches, q * 0.31 - temps * 0.0004).b * 0.32;
-            float e = smoothstep(0.52, 0.70, n);
+            float e = smoothstep(0.52 - 0.3 * couvert, 0.70, n);
             vec3 blanc = mix(bas, solCoul * 0.95 + 0.12, 0.72) * (0.25 + 0.75 * jour) * (1.08 - 0.32 * smoothstep(0.60, 0.80, n));
+            blanc = mix(blanc, bas * (1.12 - 0.75 * smoothstep(0.40, 0.68, n)), couvert);
             c = mix(c, blanc + solCoul * pow(mu, 12.0) * 0.4 * jour * (1.0 - e), e * 0.85 * smoothstep(0.02, 0.16, d.y));
           }
-          if (disque > 0.5) c += solCoul * jour * smoothstep(0.99985, 0.99995, mu) * 24.0;
+          if (disque > 0.5) c += (1.0 - couvert) * solCoul * jour * smoothstep(0.99985, 0.99995, mu) * 24.0;
           else {   // pour l'éclairage : ciel moins saturé (brume, sol et façades renvoient une lumière plus neutre)
             float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l) * vec3(1.05, 1.0, 0.94), c, 0.42) * 1.15;
             c = mix(terre, c, smoothstep(-0.10, 0.04, d.y)); }
@@ -245,7 +310,10 @@ export class Effets {
   constructor(renderer) {
     this.r = renderer;
     const o = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.image = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    // deux images en alternance : la précédente sert de miroir aux sols mouillés
+    [this.image, this.avant] = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) }));
+    this.vp = new THREE.Matrix4();
+    this.o = [0, 1].map(() => new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }));
     this.b = [0, 1].map(() => [new THREE.WebGLRenderTarget(4, 4, o), new THREE.WebGLRenderTarget(4, 4, o)]);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false;
@@ -258,13 +326,25 @@ export class Effets {
     this.flou = m(`uniform sampler2D t; uniform vec2 d; varying vec2 v; void main(){ vec3 c = texture2D(t, v).rgb * .227;
       c += (texture2D(t, v + d*1.385).rgb + texture2D(t, v - d*1.385).rgb) * .316 + (texture2D(t, v + d*3.231).rgb + texture2D(t, v - d*3.231).rgb) * .0703;
       gl_FragColor = vec4(c, 1.); }`, { t: t(), d: { value: new THREE.Vector2() } });
-    this.fin = m(`uniform sampler2D t, b0, b1; varying vec2 v; void main(){
-      vec3 c = texture2D(t, v).rgb + texture2D(b0, v).rgb * .22 + texture2D(b1, v).rgb * .30;
+    // occlusion ambiante : creux et contacts, d'après la profondeur, à demi-résolution, effacée au loin et dans les fortes lumières
+    this.ao = m(`uniform sampler2D z; uniform vec2 pas, plans; uniform vec4 proj; varying vec2 v;
+      float prof(vec2 q){ float d = texture2D(z, q).r * 2. - 1.; return 2. * plans.x * plans.y / (plans.y + plans.x - d * (plans.y - plans.x)); }
+      vec3 pos(vec2 q){ float d = prof(q); return vec3((q * 2. - 1.) * proj.xy * d, -d); }
+      void main(){ vec3 p = pos(v); if (-p.z > 160.) { gl_FragColor = vec4(1.); return; }
+        vec3 a = pos(v + vec2(pas.x, 0.)) - p, b = p - pos(v - vec2(pas.x, 0.)), c = pos(v + vec2(0., pas.y)) - p, e = p - pos(v - vec2(0., pas.y));
+        vec3 n = normalize(cross(abs(a.z) < abs(b.z) ? a : b, abs(c.z) < abs(e.z) ? c : e));
+        float R = 1.1, ang = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2832, s = 0.; vec2 k = R / (proj.xy * max(-p.z, 1.)) * .5; k = min(k, vec2(.12));
+        for (int i = 0; i < 12; i++) { float r = sqrt((float(i) + .5) / 12.); ang += 2.39996; vec3 d = pos(v + vec2(cos(ang), sin(ang)) * r * k) - p; float l = length(d) + 1e-4; s += max(dot(n, d) / l - .12, 0.) * (1. - smoothstep(R * .6, R * 1.6, l)); }
+        gl_FragColor = vec4(vec3(mix(clamp(1. - s / 12. * 2.3, .25, 1.), 1., smoothstep(90., 160., -p.z))), 1.); }`,
+      { z: t(), pas: { value: new THREE.Vector2() }, plans: { value: new THREE.Vector2() }, proj: { value: new THREE.Vector4() } });
+    this.fin = m(`uniform sampler2D t, b0, b1, ao; varying vec2 v; void main(){
+      vec3 c = texture2D(t, v).rgb; c *= mix(texture2D(ao, v).r, 1., smoothstep(1.2, 3., max(c.r, max(c.g, c.b)))); c += texture2D(b0, v).rgb * .22 + texture2D(b1, v).rgb * .30;
       float g = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      gl_FragColor.rgb += g / 255.; }`, { t: t(), b0: t(), b1: t() });
+      vec2 w = v - .5; gl_FragColor.rgb *= 1. - .42 * smoothstep(.18, .62, dot(w, w) * 1.25);
+      gl_FragColor.rgb += g * 3.2 / 255.; }`, { t: t(), b0: t(), b1: t(), ao: t() });
     this.fin.toneMapped = true;
     this.dim = new THREE.Vector2();
   }
@@ -272,11 +352,17 @@ export class Effets {
   rendre(scene, camera) {
     const r = this.r, { x: L, y: H } = r.getDrawingBufferSize(this.dim);
     if (this.image.width !== L || this.image.height !== H) {
-      this.image.setSize(L, H);
+      this.image.setSize(L, H); this.avant.setSize(L, H); for (const c of this.o) c.setSize(Math.max(2, L >> 1), Math.max(2, H >> 1));
       this.b.forEach((p, k) => p.forEach((c) => c.setSize(Math.max(2, L >> (2 + k)), Math.max(2, H >> (2 + k)))));
     }
-    r.setRenderTarget(this.image); r.render(scene, camera);
+    [this.image, this.avant] = [this.avant, this.image];
+    camera.updateMatrixWorld(); MIROIR.tPrec.value = this.avant.texture; MIROIR.zPrec.value = this.avant.depthTexture; MIROIR.plansPrec.value.set(camera.near, camera.far);
+    MIROIR.mPrec.value.multiplyMatrices(this.vp, camera.matrixWorld);          // du repère de la caméra à l'image précédente
+    r.setRenderTarget(this.image); r.render(scene, camera); this.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    const w = this.ao.uniforms, [o1, o2] = this.o, h0 = Math.tan((camera.fov * Math.PI) / 360), F = this.flou.uniforms;
+    w.z.value = this.image.depthTexture; w.pas.value.set(1 / L, 1 / H); w.plans.value.set(camera.near, camera.far); w.proj.value.set(h0 * camera.aspect, h0, 0, 0); this.passe(this.ao, o1);
+    F.t.value = o1.texture; F.d.value.set(0.75 / o1.width, 0); this.passe(this.flou, o2); F.t.value = o2.texture; F.d.value.set(0, 0.75 / o1.height); this.passe(this.flou, o1);
     let source = this.image.texture;
     this.b.forEach(([a, b], k) => {
       if (k === 0) { this.seuil.uniforms.t.value = source; this.passe(this.seuil, a); }
@@ -286,7 +372,7 @@ export class Effets {
       source = a.texture;
     });
     const u = this.fin.uniforms;
-    u.t.value = this.image.texture; u.b0.value = this.b[0][0].texture; u.b1.value = this.b[1][0].texture;
+    u.t.value = this.image.texture; u.b0.value = this.b[0][0].texture; u.b1.value = this.b[1][0].texture; u.ao.value = this.o[0].texture;
     this.passe(this.fin, null);
     r.shadowMap.autoUpdate = auto;
   }

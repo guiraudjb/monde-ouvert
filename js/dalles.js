@@ -3,7 +3,7 @@
 //   niveau 1 (jusqu'à RAYON_LOIN dalles)     : sol 16 m, photo 256 px
 // Repère du jeu : x = est, y = nord (m, origine = origine_lambert93 de monde.json) ; Three : (x, altitude, -y).
 import * as THREE from "../vendor/three.module.min.js";
-import { BLOC, Q, matiere, suivre, oublier } from "./rendu.js";
+import { BLOC, Q, matiere, suivre, oublier, ombresPieds } from "./rendu.js";
 import { ajouterDetail, masqueRoutes, masqueEau, construireBatiments, construireArbres, construirePonts } from "./monde.js";
 import { commanderMaisons, construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
@@ -615,7 +615,7 @@ export class Dalles {
     const hydro = this.hydro && this.hydro.get(d.k);
     const eau = masqueEau(hydro, d.o, 512);
     if (d.mer) d.teintes = teintes(ortho.image);
-    const matSol = matiere({ map: ortho, rug: 0.97, color: SOL }), liste = [];
+    const matSol = matiere({ map: ortho, eau: 1, rug: 0.97, color: SOL }), liste = [];
     matSol.userData.dalle = true;
     yield;
     const fosses = masqueFosses(campagne, d.o, 1024, remarq && remarq.pl);
@@ -745,6 +745,8 @@ export class Dalles {
         }
       }
     }
+    yield;
+    groupe.add(yield* ombresPieds(collisions, (x, y) => { const c = this.chaussee(x, y), z = terrain.hauteur(x, y); return c > z && c < z + 1.5 ? c : z; }, d.o, liste));
     yield;
     // panneaux, marques au sol, glissières, barrières
     let texSignal = null;

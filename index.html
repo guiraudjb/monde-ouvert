@@ -50,7 +50,7 @@
   #liste li.ok { color: #9fb6c4; }
   #liste li span { float: right; opacity: .75; }
   #liste li.epci { color: #fff; font-weight: 600; margin-top: 6px; }
-  #mini { position: fixed; right: 12px; bottom: 34px; width: 180px; height: 180px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 2px 10px #0008; }
+  #mini { position: fixed; left: 12px; bottom: 34px; width: 180px; height: 180px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); box-shadow: 0 2px 10px #0008; }
   #toast { left: 50%; top: 22%; transform: translateX(-50%); font-size: 22px; opacity: 0; transition: opacity .4s; pointer-events: none; }
   #toast.vu { opacity: 1; }
   #dialogue { left: 50%; bottom: 92px; transform: translateX(-50%); width: min(620px, 70vw); font-size: 18px; line-height: 1.4; opacity: 0; transition: opacity .25s; pointer-events: none; }
@@ -101,7 +101,7 @@
   /* télévision : lisible à trois mètres, rien de superflu, pas de flou d'arrière-plan (coûteux) */
   body.tele .panneau { backdrop-filter: none; background: rgba(18, 24, 30, .84); }
   body.tele #haut, body.tele #mini, body.tele #invite, body.tele #dialogue, body.tele #toast { zoom: 1.45; }
-  body.tele #haut { top: 24px; left: 24px; } body.tele #mini { right: 24px; bottom: 24px; }
+  body.tele #haut { top: 24px; left: 24px; } body.tele #mini { left: 24px; bottom: 24px; }
   body.tele #carnet { display: none; }
   body.tele #aide .boite { max-width: 1100px; font-size: 24px; }
 </style>
@@ -129,7 +129,7 @@
   <p><b>Au volant</b> : <kbd>Z</kbd><kbd>S</kbd> accélérer, freiner · <kbd>Q</kbd><kbd>D</kbd> tourner · <kbd>Espace</kbd> frein à main (saut pour la moto de cross, le quad et le monster truck) · <kbd>U</kbd> ou molette radio · <kbd>Retour arrière</kbd> se remettre sur la route<br>
   <b>Voiture de rallye</b> : <kbd>V</kbd> l'appeler · <kbd>E</kbd><kbd>C</kbd> monter, descendre un rapport · <kbd>B</kbd> boîte automatique ou manuelle · elle devient moto hors piste et bateau sur l'eau</p>
   <p><b>En vol</b> : <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> piloter · <kbd>A</kbd><kbd>E</kbd> pivoter · <kbd>Maj</kbd> gaz ou monter · <kbd>Espace</kbd> ralentir ou descendre · <kbd>G</kbd> train de l'avion · <kbd>1</kbd> canon, <kbd>2</kbd> roquettes, <kbd>3</kbd> missiles guidés · <kbd>C</kbd> leurres</p>
-  <p><b>Image</b> : <kbd>O</kbd><kbd>P</kbd> heure du jour · <kbd>K</kbd> qualité (économe, équilibrée, haute)</p>
+  <p><b>Image</b> : <kbd>O</kbd><kbd>P</kbd> heure du jour · <kbd>Maj</kbd>+<kbd>P</kbd> pluie · <kbd>K</kbd> qualité (économe, équilibrée, haute)</p>
   <p style="opacity:.85">Croix vertes : pharmacies, pour se soigner et emporter des trousses · gilets pare-balles devant les gendarmeries et commissariats · agressés, les habitants ripostent, et les chasseurs sont armés · plus la violence dure, plus les forces de l'ordre sont nombreuses, jusqu'à l'armée · <kbd>Espace</kbd> passe une cinématique</p>
   </div>
   <div class="manette"><p><b>À la manette</b><br>

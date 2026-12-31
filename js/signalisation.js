@@ -62,7 +62,7 @@ function materiaux() {
     gen: panneau(texture(c)),
     metal: matiere({ vertexColors: true, side: THREE.DoubleSide, rug: 0.5, metal: 0.55, patine: 0.35 }),
     peint: matiere({ vertexColors: true, side: THREE.DoubleSide, rug: 0.62, patine: 0.25 }),
-    marque: matiere({ color: 0xd4d3ca, rug: 0.75, patine: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -14 }),
+    marque: matiere({ color: 0xd4d3ca, eau: 2, rug: 0.75, patine: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -14 }),
   });
 }
 const uvCase = (n) => { const k = NOMS.indexOf(n), x = k % COL, y = Math.floor(k / COL), m = 0.004; return [(x + m) / COL, 1 - (y + 1 - m) / RANGS, (x + 1 - m) / COL, 1 - (y + m) / RANGS]; };

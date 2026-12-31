@@ -666,7 +666,7 @@ export function construireEau(eau, terrain) {
 // ---------------------------------------------------------------- ponts
 // ponts : [{ l, nat, p: [[x, y, z], …] }] (z = tablier, absolu) ; o = coin de la dalle (repère du groupe)
 const MAT_PIERRE = matiere({ color: 0xa39582, rug: 0.92, patine: 0.5 });
-const MAT_TABLIER = { goudron: matiere({ color: 0x4a4b4e, rug: 0.9, patine: 0.3 }),
+const MAT_TABLIER = { goudron: matiere({ color: 0x4a4b4e, eau: 2, rug: 0.9, patine: 0.3 }),
                       autre: matiere({ color: 0x8a7d68, rug: 0.95, patine: 0.4 }) };
 function tube(pos, idx, pts, g, d, haut, bas) {
   // prisme le long de pts : bande latérale [g, d] (m, + = à gauche), de bas à haut (relatifs au tablier)

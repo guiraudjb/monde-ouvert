@@ -5,7 +5,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { Forme } from "./vehicules.js";
 import { Poussiere } from "./voiture.js";
-import { Mains } from "./mains.js";
+import { MainsPeintes } from "./mains_peintes.js";
 
 const N = 0x1b1d20, G = 0x3a3e44, B = 0x4a3524, K = 0x46513a;
 const ARMES = [
@@ -59,7 +59,7 @@ export class Armes {
     this.nuages = []; this.fusees = []; this.boules = []; this.epaves = [];
     this.fumee = new Poussiere(this.scene, 1100);
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    this.mains = new Mains(() => this.jour ?? 1);
+    this.mains = new MainsPeintes(() => this.jour ?? 1);
     // trous laissés par les balles : les plus anciens sont repris
     const trou = document.createElement("canvas"); trou.width = trou.height = 64; const gt = trou.getContext("2d");
     for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, r = 9 + Math.random() * 18; gt.fillStyle = `rgba(${k % 2 ? "225,215,195" : "60,52,44"},${0.12 + Math.random() * 0.2})`; gt.beginPath(); gt.arc(32 + Math.cos(a) * r * 0.6, 32 + Math.sin(a) * r * 0.6, 3 + Math.random() * 7, 0, 7); gt.fill(); }

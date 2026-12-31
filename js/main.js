@@ -4,6 +4,8 @@ import * as THREE from "../vendor/three.module.min.js";
 import { etiquette, TEMPS } from "./monde.js";
 import { EAU, SimEau } from "./eau.js";
 import { Q, cleQualite, qualiteSuivante, Ciel, Effets, Cadence, majDetail, TELE } from "./rendu.js";
+import { Lumieres } from "./lumieres.js";
+import { Pluie } from "./pluie.js";
 import { Herbe } from "./herbe.js";
 import { Dalles } from "./dalles.js";
 import { Secteurs } from "./secteurs.js";
@@ -63,6 +65,7 @@ const _d = new THREE.Vector3(), _u = new THREE.Vector3(), _v = new THREE.Vector3
 let imageOmbre = 0;
 function majOmbres() {
   if (imageOmbre++ % Q.ombresToutes) return;
+  if (soleil.intensity < 0.01) return;        // la nuit, le soleil n'éclaire rien : ses ombres non plus
   const dir = soleil.userData.dir;
   camera.getWorldDirection(_d); _d.y = 0; _d.normalize();
   _c.copy(camera.position).addScaledVector(_d, Q.demiOmbre * 0.55);
@@ -74,7 +77,8 @@ function majOmbres() {
 }
 scene.add(soleil, soleil.target);
 
-let heure = Number(params.get("heure") || 14);
+let heure = Number(params.get("heure") || 14), lumieres = null, pluie = null;
+let heureJour = 1;
 function regleHeure() {
   const a = ((heure - 6) / 12) * Math.PI;
   const haut = Math.sin(a);
@@ -87,17 +91,19 @@ function regleHeure() {
   soleil.color.setRGB(1, 0.93 - 0.32 * chaud, 0.82 - 0.55 * chaud);
   hemi.intensity = Q.pbr ? 0.22 * jour + 0.1 : 0.3 + 2.6 * jour;
   const h1 = new THREE.Color(0x3f74b4).lerp(new THREE.Color(0x070d1d), 1 - jour);
-  const b1 = new THREE.Color(0xc3d5e6).lerp(new THREE.Color(0xe9a066), chaud * jour * 0.75).lerp(new THREE.Color(0x141b2d), 1 - jour);
-  const U = ciel.u;
+  const b1 = new THREE.Color(0xc3d5e6).lerp(new THREE.Color(0xe9a066), chaud * jour * 0.75).lerp(new THREE.Color(0x232436), 1 - jour);
+  if (pluie) pluie.ciel(jour, soleil, h1, b1);
+  const U = ciel.u; U.couvert.value = pluie ? pluie.couvert : 0;
   U.haut.value.copy(h1); U.bas.value.copy(b1); U.solDir.value.copy(soleil.userData.dir); U.solCoul.value.copy(soleil.color); U.jour.value = jour;
   U.terre.value.setRGB(0.20, 0.18, 0.12).multiplyScalar(0.15 + 0.85 * jour);
   hemi.color.copy(b1); hemi.groundColor.setRGB(0.20, 0.18, 0.11);
   if (!Q.pbr) hemi.groundColor.lerp(new THREE.Color(0.40, 0.36, 0.28), jour);
   scene.fog.color.copy(b1);
   // nuit : clair de lune bleuté, et l'œil s'habitue (exposition plus forte)
-  hemi.color.lerp(new THREE.Color(0x7088bb), 1 - jour); hemi.intensity += 0.55 * (1 - jour);
+  hemi.color.lerp(new THREE.Color(0x7088bb), 1 - jour); hemi.intensity += 0.95 * (1 - jour);
   renderer.toneMappingExposure = 0.95 + 0.75 * (1 - jour);
   ciel.environnement();
+  if (lumieres) lumieres.regler(heure, jour); else heureJour = jour;
   EAU.soleilDir.value.copy(soleil.userData.dir); EAU.soleilCouleur.value.copy(soleil.color).multiplyScalar(jour);
   EAU.cielHaut.value.copy(h1); EAU.cielBas.value.copy(b1);
   $("heure").textContent = `${String(Math.floor(heure)).padStart(2, "0")} h ${String(Math.floor((heure % 1) * 60)).padStart(2, "0")}`;
@@ -299,8 +305,8 @@ addEventListener("keydown", (e) => {
     if (vu) { joueur.touches && joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); grandeCarte.ouvrir(); }
     else { grandeCarte.fermer(); capturer(); }
   }
-  if (e.code === "KeyP") { heure = Math.min(21, heure + 0.5); regleHeure(); }
-  if (e.code === "KeyO") { heure = Math.max(5, heure - 0.5); regleHeure(); }
+  if (e.code === "KeyP" && e.shiftKey) toast(pluie.basculer() ? "La pluie arrive" : "La pluie s'arrête, la route sèche peu à peu"); else if (e.code === "KeyP") { heure = (heure + 0.5) % 24; regleHeure(); }
+  if (e.code === "KeyO") { heure = (heure + 23.5) % 24; regleHeure(); }
   if (e.code === "KeyK") {        // niveau de qualité suivant : le jeu se recharge à la même place
     qualiteSuivante();
     const u = new URL(location.href);
@@ -362,6 +368,8 @@ function manetteCinema() {       // pendant une cinématique, la manette ne sert
   if (a && !boutonA) cinema.passer(); boutonA = a; manette.attendre = true;
 }
 const radio = new Radio(joueur, toast, () => vie.terroir && cleTerroir(vie.terroir));
+pluie = new Pluie({ scene, camera, dalles, joueur, change: regleHeure }); const BRUME = scene.fog.density; if (params.has("pluie")) pluie.poser();
+lumieres = new Lumieres({ scene, camera, dalles, joueur, vie }); lumieres.rendu = renderer; lumieres.regler(heure, heureJour);
 let acc = 0, premier = true;
 function boucle() {
   const reel = horloge.getDelta(), dt = Math.min(reel, 0.05) * cinema.vitesse;
@@ -413,6 +421,8 @@ function boucle() {
     const d = sp.position.distanceTo(camera.position);
     sp.visible = sp.userData.loin ? d > 200 : d < 450;
   }
+  pluie.maj(dt, TEMPS.value, ciel.u.haut.value, ciel.u.bas.value); scene.fog.density = BRUME * (1 + 2.2 * pluie.couvert);
+  lumieres.maj(dt);
   if (performance.now() > toastFin) $("toast").classList.remove("vu");
   if (effets) effets.rendre(scene, camera); else renderer.render(scene, camera);
   vie.armes.jour = ciel.u.jour.value;
@@ -440,4 +450,4 @@ function boucle() {
 }
 boucle();
 enLigne.auFermer = () => capturer();
-window.__jeu = { cinema, codes, enLigne, manette, vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };
+window.__jeu = { lumieres, pluie, cinema, codes, enLigne, manette, vie, radio, ORIGINE, effets, cadence, ciel, soleil, herbe, qualite: cleQualite, joueur, dalles, scene, camera, renderer, communes, secteurs, grandeCarte };

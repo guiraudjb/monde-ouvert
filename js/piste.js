@@ -139,7 +139,7 @@ function materiaux() {
   for (const x of [0.33, 0.67]) { const d = g.createLinearGradient(512 * (x - 0.1), 0, 512 * (x + 0.1), 0); d.addColorStop(0, "rgba(30,30,32,0)"); d.addColorStop(0.5, "rgba(30,30,32,.28)"); d.addColorStop(1, "rgba(30,30,32,0)"); g.fillStyle = d; g.fillRect(512 * (x - 0.1), 0, 512 * 0.2, 512); }
   g.fillStyle = "#e9e8e2"; g.fillRect(14, 0, 8, 512); g.fillRect(490, 0, 8, 512);
   const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return (MAT = { piste: matiere({ map: t, rug: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 }), flanc: matiere({ color: 0x6e6b60, side: THREE.DoubleSide }), course: matiere({ vertexColors: true, rug: 0.8, side: THREE.DoubleSide }) });
+  return (MAT = { piste: matiere({ map: t, eau: 2, rug: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 }), flanc: matiere({ color: 0x6e6b60, side: THREE.DoubleSide }), course: matiere({ vertexColors: true, rug: 0.8, side: THREE.DoubleSide }) });
 }
 const maille = (p, i, mat, uv, col) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); if (uv) g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); if (col) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(i); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; return m; };
 // ruban de la piste et segments pour les roues : [ax, ay, az, bx, by, bz, demi, dalle, type, s0, lg, LT, marquage, défauts]

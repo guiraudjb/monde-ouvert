@@ -4,7 +4,7 @@
 // (la voiture de rallye, l'avion de chasse et l'hélicoptère gardent leur physique détaillée).
 // Repère du jeu : x est, y nord, z altitude ; Three : (x, z, -y), avant des modèles vers -Z, cap 0 = nord.
 import * as THREE from "../vendor/three.module.min.js";
-import { matiere } from "./rendu.js";
+import { matiere, mouiller } from "./rendu.js";
 import { construireHelico } from "./aeronefs.js";
 import { DETAILLES, habiller, rouler } from "./modeles3d.js";
 
@@ -263,11 +263,18 @@ const FREINS = { formule1: 26, kart: 17, hotrod: 15, monstertruck: 14, quad: 14,
 const OUBLI = { terre: 330, eau: 330, air: 1900 };
 
 let MAT = null;
+// la nuit, les faces peintes couleur phare ou feu s'allument (la nuit vient de lumieres.js)
+function optiques(m) {
+  const v = (h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+    if (uNuit[0].x > 0.02) totalEmissiveRadiance += uNuit[0].x * (step(distance(vColor.rgb, ${v(PHARE)}), 0.02) * vec3(3.0, 2.7, 2.2) + step(distance(vColor.rgb, ${v(FEU)}), 0.02) * vec3(1.6, 0.06, 0.03));`); };
+  m.customProgramCacheKey = () => "optiques"; return m;
+}
 const geos = new Map();
 function maillage(type, couleur) {
   const cle = type + couleur;
   if (!geos.has(cle)) geos.set(cle, MODELES[type](new Forme(), couleur, 0xf0e2b0).geometrie());
-  const m = new THREE.Mesh(geos.get(cle), MAT || (MAT = matiere({ vertexColors: true, side: THREE.DoubleSide, rug: 0.5, metal: 0.1 })));
+  const m = new THREE.Mesh(geos.get(cle), MAT || (MAT = mouiller(optiques(matiere({ vertexColors: true, side: THREE.DoubleSide, rug: 0.5, metal: 0.1 })), 3)));
   m.castShadow = m.receiveShadow = true;
   return m;
 }

@@ -27,7 +27,7 @@ function materiaux() {
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   MAT = {
-    dalle: matiere({ map: t, rug: 0.9, relief: 0.01, derive: true, patine: 0.4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    dalle: matiere({ map: t, eau: 2, rug: 0.9, relief: 0.01, derive: true, patine: 0.4, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     bordure: matiere({ color: 0xa9a69f, rug: 0.85, patine: 0.4, side: THREE.DoubleSide }),
   };
   return MAT;

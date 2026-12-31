@@ -218,10 +218,11 @@ const FINITIONS = {
   pierre: [0.93, 0.05, 0.55, 0], enduit: [0.95, 0.012, 0.5, 0], brique: [0.9, 0.03, 0.45, 0], taille: [0.9, 0.03, 0.5, 0], bardage: [0.5, 0.03, 0.3, 0.35],
   bois: [0.85, 0.02, 0.5, 0], verre: [0.12, 0.004, 0, 0], tuile: [0.88, 0.07, 0.75, 0], ardoise: [0.6, 0.02, 0.5, 0], tole: [0.45, 0.04, 0.45, 0.5], beton: [0.92, 0.008, 0.5, 0], toit_verre: [0.1, 0.004, 0, 0],
 };
+const MURS = new Set(["pierre", "enduit", "brique", "taille", "bardage", "bois"]);
 function materiau(nom) {
   if (!MATS.has(nom)) {
     const f = nom.split("_")[0], [rug, relief, patine, metal] = FINITIONS[nom] || FINITIONS[f] || [0.9, 0.01, 0.4, 0];
-    MATS.set(nom, matiere({ map: textures()[nom], vertexColors: true, side: THREE.DoubleSide, rug, relief, patine, metal, derive: true }));
+    MATS.set(nom, matiere({ map: textures()[nom], vertexColors: true, side: THREE.DoubleSide, rug, relief, patine, metal, derive: true, mur: MURS.has(f) ? (/_([fpv])\d/.exec(nom) || [, "m"])[1] : "" }));
   }
   return MATS.get(nom);
 }

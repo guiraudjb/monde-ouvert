@@ -95,7 +95,7 @@ let MATS = null;
 function materiaux() {
   if (MATS) return MATS;
   const m = (tex, transparent, rang) => matiere({
-    map: tex, rug: rang === 3 ? 0.88 : 0.97, relief: rang === 3 ? 0.003 : 0.02, derive: true, patine: 0.45, transparent, depthWrite: !transparent, polygonOffset: true, polygonOffsetFactor: -1 - rang, polygonOffsetUnits: -2 - rang * 2,
+    map: tex, rug: rang === 3 ? 0.88 : 0.97, relief: rang === 3 ? 0.003 : 0.02, derive: true, patine: 0.45, eau: rang === 3 ? 2 : 1, transparent, depthWrite: !transparent, polygonOffset: true, polygonOffsetFactor: -1 - rang, polygonOffsetUnits: -2 - rang * 2,
   });
   MATS = {
     goudron0: m(toile(256, 512, enrobe(0)), false, 3), goudron1: m(toile(256, 512, enrobe(1)), false, 3),
@@ -181,7 +181,7 @@ function planche() {
 // routes : [{ t, w, m, r, p: [[x, y, z], …] }] ; o = coin de la dalle (repère du groupe)
 export function* construireRoutes(routes, o = [0, 0]) {
   const M = materiaux();
-  M.defauts ||= matiere({ map: planche(), rug: 0.98, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
+  M.defauts ||= matiere({ map: planche(), eau: 2, rug: 0.98, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
   const seaux = new Map();
   const seau = (k) => { if (!seaux.has(k)) seaux.set(k, { p: [], uv: [], i: [] }); return seaux.get(k); };
   let nr = 0;

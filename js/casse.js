@@ -3,7 +3,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 
 const DUREE = 90, MAX = 40;
-const NOMS = { panneau: "Panneau arraché", borne: "Borne arrachée", barriere: "Barrière enfoncée", glissiere: "Glissière enfoncée", arbre: "Arbre abattu", etal: "Étal renversé" };
+const NOMS = { panneau: "Panneau arraché", borne: "Borne arrachée", barriere: "Barrière enfoncée", glissiere: "Glissière enfoncée", arbre: "Arbre abattu", lampadaire: "Lampadaire renversé", etal: "Étal renversé" };
 
 // sommets d..f d'un maillage commun : copiés dans un maillage à part, puis réduits à un point dans l'original
 function extraire(mesh, d, f, x, y, z) {
@@ -41,7 +41,8 @@ export class Casse {
         m.matrixAutoUpdate = false; m.matrix.copy(base).multiply(M); m.castShadow = true; m.userData.commun = true; G.add(m);
         inst.setMatrixAt(r, ZERO); inst.instanceMatrix.needsUpdate = true;
       }
-    } else for (const { s, d, f } of el.morceaux) if (s.maille) G.add(extraire(s.maille, d / 3, f / 3, el.x - el.o[0], z, el.o[1] - el.y));
+    } else if (el.objet) G.add(el.objet());
+    else for (const { s, d, f } of el.morceaux) if (s.maille) G.add(extraire(s.maille, d / 3, f / 3, el.x - el.o[0], z, el.o[1] - el.y));
     if (Number.isNaN(z)) return null;
     this.basculer(G, el.x, el.y, z, cap, el.genre === "arbre" ? 0 : v, el.genre === "arbre" ? 1.1 : 3.2, el.genre === "glissiere" ? 0.9 : 1.5);
     return NOMS[el.genre] || "Décor cassé";

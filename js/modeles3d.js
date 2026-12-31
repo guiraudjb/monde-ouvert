@@ -2,7 +2,7 @@
 // Chargés à la première rencontre ; en attendant, ou si le fichier manque, le véhicule garde sa forme simple.
 // Deux niveaux : détaillé avec roues qui tournent et braquent, puis léger au-delà de LOIN mètres.
 import * as THREE from "../vendor/three.module.min.js";
-import { matiere } from "./rendu.js";
+import { matiere, mouiller } from "./rendu.js";
 
 // type du jeu -> fichier ; auteurs et licences : page des crédits
 export const DETAILLES = { jeep: "jeep", deudeuche: "deudeuche", quatrelle: "quatrelle", bombinette: "bombinette", grandbreak: "grandbreak", vbl: "vbl", blinde: "griffon", char: "leclerc", muse: "muse", carree: "carree", minuscule: "minuscule", oursonne: "oursonne", van: "van",
@@ -26,7 +26,7 @@ function lire(nom) {
       const im = await createImageBitmap(new Blob([new Uint8Array(b, d0 + T.image[0], T.image[1])], { type: "image/webp" }));
       map = new THREE.Texture(im); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
     }
-    T.mat = matiere({ vertexColors: true, map, side: THREE.DoubleSide, rug: 0.5, metal: 0.1 });
+    T.mat = mouiller(matiere({ vertexColors: true, map, side: THREE.DoubleSide, rug: 0.5, metal: 0.1 }), 3);
     return T;
   }).catch((e) => { console.warn("modèle", nom, e); return null; }));
   return fichiers.get(nom);
@@ -69,7 +69,24 @@ export async function habiller(v, simple) {
   if (T.gyro && v.gyros) {                         // éclats bleus à la place exacte de la rampe
     const [x, y, z, l, h, p] = T.gyro; v.gyros.forEach((g, k) => { g.position.set(k ? x : -x, y, z); g.scale.set(l / 0.3 * 1.04, h / 0.12 * 1.1, p / 0.2 * 1.06); });
   }
+  if (!T.chenille) n[0].add(...feux(T)), n[1].add(...feux(T));
   v.rayonRoue = T.rayon || 0.33; lod.addLevel(n[0], 0); lod.addLevel(n[1], LOIN, 0.1); v.objet.add(lod); v.objet.remove(simple); v.detail = lod;
+}
+// la nuit, les phares et les feux arrière brillent : une lueur devant chaque optique, à la largeur et à la hauteur du modèle
+const halo = (r, v, b) => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), d = g.createRadialGradient(32, 32, 0, 32, 32, 32), k = (a) => `rgba(${r},${v},${b},${a})`; d.addColorStop(0, "rgba(255,255,255,1)"); d.addColorStop(0.16, k(0.95)); d.addColorStop(0.4, k(0.3)); d.addColorStop(1, k(0)); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+let LUEURS = null, NUIT = 0;
+export function eclairerFeux(nuit) { NUIT = nuit; if (LUEURS) for (const m of LUEURS.mats) { m.opacity = nuit * m.userData.fort; m.visible = nuit > 0.03; } }
+function feux(T) {
+  if (!LUEURS) {
+    const mat = (t, fort) => { const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: true }); m.userData.fort = fort; return m; };
+    LUEURS = { mats: [mat(halo(255, 236, 190), 1), mat(halo(255, 40, 20), 0.85)], plan: new THREE.PlaneGeometry(1, 1) }; eclairerFeux(NUIT);
+  }
+  if (!T.boite) { T.boite = new THREE.Box3(); T.parties.forEach((p) => { if (p.niveau || p.nom.startsWith("roue:") || ["tourelle", "canon", "maillon"].includes(p.nom)) return; const b = new THREE.Box3().setFromBufferAttribute(p.pos); b.translate(new THREE.Vector3(...p.pivot)); T.boite.union(b); }); }
+  // face de la carrosserie à l'endroit de l'optique : le sommet le plus en avant (ou en arrière) dans un rayon de 16 cm
+  const face = (x, y, k) => { let z = null; T.parties.forEach((p) => { if (p.niveau || p.nom.startsWith("roue:")) return; const A = p.pos.array, [a, b, c] = p.pivot; for (let i = 0; i < A.length; i += 3) if (Math.hypot(A[i] + a - x, A[i + 1] + b - y) < 0.16) { const q = A[i + 2] + c; if (z === null || (k ? q > z : q < z)) z = q; } }); return z; };
+  const { min, max } = T.boite, l = max.x - min.x, h = max.y - min.y, y = min.y + Math.min(h * 0.4, 0.95);
+  T.optiques ||= [-1, 1].map((c) => [0, 1].map((k) => { const x = (min.x + max.x) / 2 + c * l * 0.35, Y = y + (k ? 0.1 : 0); return [x, Y, (face(x, Y, k) ?? (k ? max.z : min.z)) + (k ? 0.03 : -0.03)]; }));
+  return [-1, 1].flatMap((c) => [0, 1].map((k) => { const m = new THREE.Mesh(LUEURS.plan, LUEURS.mats[k]), t = k ? 0.34 : 0.5; m.scale.set(t, t, 1); m.position.set(...T.optiques[c < 0 ? 0 : 1][k]); if (!k) m.rotation.y = Math.PI; m.userData.commun = true; m.renderOrder = 11; return m; }));
 }
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(1, 1, 1), _x = new THREE.Vector3(1, 0, 0);
 function avancerChenilles(v, g, d) {

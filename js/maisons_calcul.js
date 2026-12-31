@@ -243,7 +243,7 @@ export function* calculerMaisons({ bat, maisons, sols, o = [0, 0], rues = [], ha
         if (zref - base > 0.02) quad(murNu, p0, p1, base, base, zref, zref, [uvm(0, base), uvm(1, base), uvm(1, zref), uvm(0, zref)], soubassement);
         // modules de façade : nombre entier, fenêtres centrées, porte au milieu du rez-de-chaussée de l'entrée
         const n = Math.max(1, Math.round(Lm / 3.6));
-        const bande = (S, m1, m2, e1, e2) => { if (m2 > m1 && e2 > e1) quad(S, pt(m1 / n), pt(m2 / n), zref + e1 * ETAGE, zref + e1 * ETAGE, zref + e2 * ETAGE, zref + e2 * ETAGE, [[0, 0], [m2 - m1, 0], [m2 - m1, e2 - e1], [0, e2 - e1]], teinteMur); };
+        const bande = (S, m1, m2, e1, e2) => { if (m2 > m1 && e2 > e1) quad(S, pt(m1 / n), pt(m2 / n), zref + e1 * ETAGE, zref + e1 * ETAGE, zref + e2 * ETAGE, zref + e2 * ETAGE, [[m1, e1], [m2, e1], [m2, e2], [m1, e2]], teinteMur); };
         if (i === entree) {
           const m = Math.floor(n / 2), S = murVitrine || murFen;
           bande(murPorte, m, m + 1, 0, 1); bande(S, 0, m, 0, 1); bande(S, m + 1, n, 0, 1); bande(murFen, 0, n, 1, nE);
