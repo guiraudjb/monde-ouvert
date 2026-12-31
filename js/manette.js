@@ -164,8 +164,8 @@ export class Manette {
     if (neuf.X && tir) arme(1); else if (neuf.X) { const ar = A.arme; if (pied && ar && ar.chargeur && ar.reste < ar.chargeur) A.recharger(ar); else this.frapper(pied ? "KeyT" : "KeyX"); }      // à pied : recharger, sinon parler
     if (pied && neuf.B) this.frapper("KeyG");
     if (air && neuf.A) this.frapper("KeyG");                             // train d'atterrissage
-    if (neuf.Y) this.frapper(J.mode === "voiture" ? "KeyV" : J.mode === "avion" ? "KeyR" : J.mode === "helico" ? "KeyH" : "Enter");
-    if (pied) { if (neuf.HAUT) this.frapper("KeyV"); if (neuf.DROITE) this.frapper("KeyH"); if (neuf.GAUCHE) this.frapper("KeyR"); }
+    if (neuf.Y) this.frapper("Enter");
+    if (pied) { if (neuf.HAUT) this.frapper("KeyV"); if (neuf.DROITE) this.codes.engin("helico"); if (neuf.GAUCHE) this.codes.engin("avion"); }
     else { if (neuf.HAUT && !air) this.frapper("KeyB"); if (neuf.DROITE) this.frapper("KeyU"); if (air && neuf.HAUT) arme(1); }
     if (neuf.BAS) { if (air && A.bord) A.contre(); else this.frapper("KeyN"); }
   }

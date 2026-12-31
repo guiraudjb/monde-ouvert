@@ -204,27 +204,27 @@ export const FICHES = {
   deudeuche: { nom: "la vieille deudeuche", milieu: "terre", v: 27, acc: 2.6, rayon: 5, l: 0.8, L: 1.9, oeil: [-0.3, 1.25, 0.1], recul: 6, haut: 2.4, couleurs: [0x8fa07a, 0xb9b2a0, 0x9c3b30, 0x6f8ea0, 0xd9cfae], ferme: true, molle: 2.2 },
   fourgonnette: { nom: "la fourgonnette", milieu: "terre", v: 33, acc: 4, rayon: 5.6, l: 0.9, L: 2.1, oeil: [-0.35, 1.35, -0.4], recul: 6.6, haut: 2.7, couleurs: [0xe9e7e0, 0xe6c02c, 0x2c5c8a, 0xe9e7e0], ferme: true },
   van: { nom: "le van de surfeurs", milieu: "terre", v: 28, acc: 3, rayon: 5.6, l: 0.9, L: 2.28, oeil: [-0.35, 1.5, -1.3], recul: 6.8, haut: 2.8, couleurs: [0x4f9a9a, 0xd9733c, 0x86a84a], ferme: true, molle: 1.6 },
-  camion: { nom: "le camion de livraison", milieu: "terre", v: 25, acc: 1.9, rayon: 8.5, l: 1.15, L: 3.5, oeil: [-0.5, 2.0, -2.7], recul: 11, haut: 4.4, couleurs: [0xb3261e, 0x1f4e8c, 0x2f6b46], ferme: true },
+  camion: { nom: "le camion de livraison", milieu: "terre", v: 25, acc: 2.6, rayon: 7, l: 1.15, L: 3.5, oeil: [-0.5, 2.0, -2.7], recul: 11, haut: 4.4, couleurs: [0xb3261e, 0x1f4e8c, 0x2f6b46], ferme: true },
   tracteur: { nom: "le tracteur", milieu: "terre", v: 11.5, acc: 1.8, rayon: 4, l: 1.15, L: 1.8, oeil: [0, 2.0, 0.7], recul: 7, haut: 3.2, couleurs: [0x2f7a34, 0xb3261e, 0x2a5da0], ferme: true, toutTerrain: true },
   velo: { nom: "le vélo", milieu: "terre", v: 9.5, acc: 2.2, rayon: 2.2, l: 0.3, L: 0.85, oeil: [0, 1.62, 0.1], recul: 4, haut: 1.9, couleurs: C, assis: [0, 0.92, 0.25] },
   police: { nom: "la voiture de police", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.9, L: 2.12, oeil: [-0.38, 1.35, 0.05], recul: 6, haut: 2.6, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 580] },
   gendarmerie: { nom: "la voiture de gendarmerie", milieu: "terre", v: 47, acc: 7, rayon: 5, l: 0.9, L: 2.15, oeil: [-0.38, 1.35, 0.05], recul: 6, haut: 2.6, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.35, 1.57, 0.35], sirene: [435, 732] },
   fourgon: { nom: "le fourgon de gendarmerie mobile", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.4], recul: 8, haut: 3.2, couleurs: [0x1d3a6e], ferme: true, service: true, gyro: [0.45, 2.52, -1.2], sirene: [435, 732] },
-  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 28, acc: 6.5, rayon: 6, l: 1.35, L: 3.6, oeil: [-0.4, 2.45, -2.0], recul: 9.5, haut: 4.2, glisseMur: true, tourelle: { x: 0.63, y: 2.64, z: -1.24, cy: 0.89, cz: -0.02, long: 1.1, az: 2.8, el: 1.6, min: -0.18, max: 1.1, oeil: [-0.35, 1.2, -0.8] }, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
+  blinde: { nom: "le blindé de l'armée", milieu: "terre", v: 28, acc: 6.5, rayon: 5.2, l: 1.35, L: 3.6, oeil: [-0.4, 2.45, -2.0], recul: 9.5, haut: 4.2, glisseMur: true, tourelle: { x: 0.63, y: 2.64, z: -1.24, cy: 0.89, cz: -0.02, long: 1.1, az: 2.8, el: 1.6, min: -0.18, max: 1.1, oeil: [-0.35, 1.2, -0.8] }, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true },
   char: { nom: "le char", milieu: "terre", v: 20, acc: 6.5, rayon: 5, l: 1.8, L: 3.44, oeil: [0, 3.1, 0.4], recul: 11.5, haut: 4.6, chenilles: true, glisseMur: true, couleurs: [0x5b6345], ferme: true, service: true, toutTerrain: true, tourelle: { y: 1.46, z: 0.05, cy: 0.4, cz: -1.35, long: 4.9, az: 1.7, el: 0.9, min: -0.17, max: 0.45, oeil: [0.1, 1.45, -0.75] }, ecrase: 9000 },
   drone: { nom: "le drone", milieu: "air", v: 24, acc: 8, rayon: 5, l: 0.65, L: 0.65, oeil: [0, 0, 0], recul: 5, haut: 2, couleurs: [0x3a3f45], service: true },
   helicombat: { nom: "l'hélicoptère de combat", milieu: "air", v: 60, acc: 8, rayon: 20, l: 2, L: 7, oeil: [0, 2, -3], recul: 20, haut: 6, couleurs: [0], service: true },
   vsav: { nom: "l'ambulance des pompiers", milieu: "terre", v: 36, acc: 4, rayon: 6.2, l: 1.0, L: 2.8, oeil: [-0.4, 1.75, -1.2], recul: 8, haut: 3.4, couleurs: [0xb8201a], ferme: true, service: true, gyro: [0.45, 2.76, -1.2], sirene: [435, 488] },
-  monstertruck: { nom: "le monster truck", milieu: "terre", v: 31, acc: 9, rayon: 6, l: 1.6, L: 2.6, oeil: [-0.35, 2.85, -0.2], recul: 11, haut: 4.8, couleurs: [0x7a2fb0, 0x2fa84a, 0xe2571c], ferme: true, toutTerrain: true, molle: 3, saut: 9, ecrase: 6000 },
-  formule1: { nom: "la formule 1", milieu: "terre", v: 92, acc: 17, rayon: 6.5, l: 0.95, L: 2.7, oeil: [0, 0.95, 0.0], recul: 6.5, haut: 2.1, couleurs: [0xc8141c, 0x1f4e8c, 0xf08a1c], ferme: true },
-  limousine: { nom: "la limousine", milieu: "terre", v: 42, acc: 4.5, rayon: 9, l: 0.88, L: 4.2, oeil: [-0.35, 1.2, -1.6], recul: 10, haut: 3, couleurs: [0x15161a, 0xf2f1ec, 0xd85a9a], ferme: true },
-  bus: { nom: "le bus", milieu: "terre", v: 26, acc: 2.4, rayon: 10, l: 1.25, L: 5.9, oeil: [-0.6, 2.1, -5.2], recul: 15, haut: 5.6, couleurs: [0x2a8f5a, 0x1f6fb0, 0xc8362c], ferme: true },
+  monstertruck: { nom: "le monster truck", milieu: "terre", v: 31, acc: 9, rayon: 5, l: 1.6, L: 2.6, oeil: [-0.35, 2.85, -0.2], recul: 11, haut: 4.8, couleurs: [0x7a2fb0, 0x2fa84a, 0xe2571c], ferme: true, toutTerrain: true, molle: 3, saut: 9, ecrase: 6000 },
+  formule1: { nom: "la formule 1", milieu: "terre", v: 92, acc: 17, rayon: 5.5, l: 0.95, L: 2.7, oeil: [0, 0.95, 0.0], recul: 6.5, haut: 2.1, couleurs: [0xc8141c, 0x1f4e8c, 0xf08a1c], ferme: true },
+  limousine: { nom: "la limousine", milieu: "terre", v: 42, acc: 6, rayon: 6.5, l: 0.88, L: 4.2, oeil: [-0.35, 1.2, -1.6], recul: 10, haut: 3, couleurs: [0x15161a, 0xf2f1ec, 0xd85a9a], ferme: true },
+  bus: { nom: "le bus", milieu: "terre", v: 26, acc: 3.6, rayon: 7.5, l: 1.25, L: 5.9, oeil: [-0.6, 2.1, -5.2], recul: 15, haut: 5.6, couleurs: [0x2a8f5a, 0x1f6fb0, 0xc8362c], ferme: true },
   quad: { nom: "le quad", milieu: "terre", v: 27, acc: 8, rayon: 3.4, l: 0.55, L: 0.95, oeil: [0, 1.65, 0.1], recul: 5, haut: 2.2, couleurs: [0xe2571c, 0x2fa84a, 0x1f4e8c], assis: [0, 0.92, 0.35], toutTerrain: true, molle: 2, saut: 5 },
   kart: { nom: "le kart", milieu: "terre", v: 34, acc: 10, rayon: 2.6, l: 0.6, L: 0.95, oeil: [0, 0.95, 0.3], recul: 4.2, haut: 1.6, couleurs: [0xc8141c, 0xf2c14a, 0x2a8fd0], assis: [0, 0.27, 0.35] },
-  moissonneuse: { nom: "la moissonneuse-batteuse", milieu: "terre", v: 9, acc: 2, rayon: 6, l: 2.0, L: 4.0, oeil: [0, 3.0, -2.2], recul: 14, haut: 6, couleurs: [0x2f7a34, 0xc8362c], ferme: true, toutTerrain: true, ecrase: 3000 },
-  bulldozer: { nom: "le bulldozer", milieu: "terre", v: 10, acc: 3.5, rayon: 3, l: 1.6, L: 2.7, oeil: [0, 2.4, 0.5], recul: 9, haut: 4.2, couleurs: [0xf2b01c], ferme: true, toutTerrain: true, chenilles: true, glisseMur: true, ecrase: 9000 },
-  hotrod: { nom: "le hot rod", milieu: "terre", v: 58, acc: 12, rayon: 5.5, l: 0.85, L: 1.8, oeil: [-0.25, 1.15, 0.3], recul: 6, haut: 2.3, couleurs: [0x15161a, 0xb3261e, 0x5a2f8a], ferme: true },
-  grandechelle: { nom: "la grande échelle des pompiers", milieu: "terre", v: 28, acc: 3, rayon: 9, l: 1.2, L: 4.4, oeil: [-0.6, 2.1, -3.7], recul: 13, haut: 5, couleurs: [0xb8201a], ferme: true, gyro: [0.7, 2.92, -2.5] },
+  moissonneuse: { nom: "la moissonneuse-batteuse", milieu: "terre", v: 12, acc: 3, rayon: 4.5, l: 2.0, L: 4.0, oeil: [0, 3.0, -2.2], recul: 14, haut: 6, couleurs: [0x2f7a34, 0xc8362c], ferme: true, toutTerrain: true, ecrase: 3000 },
+  bulldozer: { nom: "le bulldozer", milieu: "terre", v: 13, acc: 4.5, rayon: 3, l: 1.6, L: 2.7, oeil: [0, 2.4, 0.5], recul: 9, haut: 4.2, couleurs: [0xf2b01c], ferme: true, toutTerrain: true, chenilles: true, glisseMur: true, ecrase: 9000 },
+  hotrod: { nom: "le hot rod", milieu: "terre", v: 58, acc: 12, rayon: 5, l: 0.85, L: 1.8, oeil: [-0.25, 1.15, 0.3], recul: 6, haut: 2.3, couleurs: [0x15161a, 0xb3261e, 0x5a2f8a], ferme: true },
+  grandechelle: { nom: "la grande échelle des pompiers", milieu: "terre", v: 28, acc: 4, rayon: 7, l: 1.2, L: 4.4, oeil: [-0.6, 2.1, -3.7], recul: 13, haut: 5, couleurs: [0xb8201a], ferme: true, gyro: [0.7, 2.92, -2.5] },
   soucoupe: { nom: "la soucoupe volante", milieu: "air", v: 120, acc: 30, rayon: 8, l: 2.6, L: 2.6, oeil: [0, 2.2, 0], recul: 14, haut: 5, couleurs: [0xb8bcc8], ferme: true },
   barque: { nom: "la barque", milieu: "eau", v: 3.2, acc: 0.9, rayon: 4, l: 0.7, L: 2.1, oeil: [0, 1.15, 0.6], recul: 6, haut: 2.3, couleurs: [0x2f6b46, 0x2c5c8a, 0xb9b2a0], assis: [0, 0.32, 0.8] },
   plate: { nom: "la plate du Marais", milieu: "eau", v: 2.8, acc: 0.8, rayon: 4, l: 0.65, L: 2.6, oeil: [0, 1.7, 1.6], recul: 6.5, haut: 2.5, couleurs: [0x2b2d2a, 0x2f5a3a], debout: [0, 0.05, 1.8] },
@@ -257,6 +257,9 @@ export const FICHES = {
 };
 for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, drone: 8, ulm: 450, monstertruck: 5000, formule1: 750, limousine: 2800, bus: 12000, quad: 320, kart: 170, moissonneuse: 14000, bulldozer: 20000, hotrod: 1100, grandechelle: 15000, soucoupe: 9000 })) FICHES[k].masse = m;
 MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
+// tenue de route conduite par le joueur : accélération de côté en virage (m/s²) et force des freins
+const TENUE = { formule1: 30, kart: 22, hotrod: 17, quad: 16, monstertruck: 15, bombinette: 15, police: 15, gendarmerie: 15, limousine: 12, blinde: 12, bus: 9, grandechelle: 9, moissonneuse: 9, camion: 9, tracteur: 9, velo: 8 };
+const FREINS = { formule1: 26, kart: 17, hotrod: 15, monstertruck: 14, quad: 14, bus: 10, grandechelle: 10, camion: 10, velo: 7 };
 const OUBLI = { terre: 330, eau: 330, air: 1900 };
 
 let MAT = null;
@@ -441,10 +444,10 @@ export class Vehicule {
       if (this.vBond || this.bond) { this.vBond -= 14 * dt; this.bond = Math.max(0, (this.bond || 0) + this.vBond * dt); if (!this.bond) this.vBond = 0; }
     }
     const F = this.f, eau = F.milieu === "eau";
-    let vmax = F.v, adherence = 9;
+    let vmax = F.v, adherence = eau ? 9 : FREINS[this.type] || 12, tenue = (TENUE[this.type] || 12) * (this.dope ? 1.6 : 1);
     if (!eau) {
       const s = this.monde.surface(this.x, this.y);
-      if (s !== "goudron" && !F.toutTerrain) { vmax *= s === "herbe" ? 0.4 : 0.6; adherence = 6; }
+      if (s !== "goudron" && !F.toutTerrain) { vmax *= s === "herbe" ? 0.4 : 0.6; adherence *= 0.65; tenue *= 0.7; }
       if (this.monde.dansEau(this.x, this.y)) vmax = 1.5;
       this.u -= 9.81 * Math.sin(this.pente || 0) * 0.5 * dt;
     }
@@ -457,11 +460,22 @@ export class Vehicule {
     else this.u -= Math.sign(this.u) * Math.min(Math.abs(this.u), (eau ? 0.25 + Math.abs(this.u) * 0.25 : 0.9) * dt);
     if (frein) this.u -= Math.sign(this.u) * Math.min(Math.abs(this.u), adherence * dt);
     if (this.u > vmax) this.u -= (this.u - vmax) * Math.min(1, dt * 1.5);
-    // braquage : rayon de la fiche à basse vitesse, puis limité par l'adhérence (6 m/s² de côté)
-    this.volant = (this.volant || 0) + (lat - (this.volant || 0)) * Math.min(1, dt * (eau ? 2 : 6));
-    const w = Math.min(Math.abs(this.u) / F.rayon, eau ? 0.9 : 6 / Math.max(1, Math.abs(this.u))), cap0 = this.cap, libre = !this.coince(this.x, this.y);
-    this.cap += this.volant * w * Math.sign(this.u || 1) * dt;
-    if (libre && this.coince(this.x, this.y)) this.cap = cap0;      // on ne tourne pas dans un mur
+    // braquage : rayon de la fiche à basse vitesse, puis limité par la tenue de route ; le volant revient plus vite qu'il ne tourne
+    const U = Math.abs(this.u), vif = eau ? 2 : Math.abs(lat) < Math.abs(this.volant || 0) || lat * (this.volant || 0) < 0 ? 12 : 8;
+    this.volant = (this.volant || 0) + (lat - (this.volant || 0)) * (1 - Math.exp(-dt * vif));
+    let w = Math.min(U / F.rayon, eau ? 0.9 : Math.max(0.42, tenue / Math.max(1, U)));
+    if (!eau) {
+      if (frein && U > 5) w = Math.min(U / F.rayon, w * 1.7);                                        // Espace en virage : l'arrière décroche, on tourne court
+      this.u -= Math.sign(this.u) * Math.min(U, Math.abs(this.volant) * Math.max(0, U - 14) * 0.16 * dt);      // en grand virage, la vitesse tombe un peu
+    }
+    if ((this.contact = Math.max(0, (this.contact || 0) - dt)) && (av || ar)) w = Math.max(w, 0.9);      // nez contre un mur : gaz et volant suffisent à pivoter
+    const sens = U > 0.3 ? Math.sign(this.u) : ar ? -1 : 1, cap0 = this.cap, libre = !this.coince(this.x, this.y);
+    this.cap += this.volant * w * sens * dt;
+    if (libre && this.coince(this.x, this.y)) {                    // le mur gêne la rotation : l'engin se décale un peu, sinon il garde son cap
+      const c = Math.cos(this.cap), n = Math.sin(this.cap); let ok = false;
+      for (const e of [0.08, -0.08, 0.2, -0.2]) if (!this.coince(this.x + c * e, this.y - n * e)) { this.x += c * e; this.y -= n * e; ok = true; break; }
+      if (!ok) this.cap = cap0;
+    }
     // coincé : gaz ou marche arrière sans effet pendant une seconde
     this.tCoince = !libre && (av || ar) ? (this.tCoince || 0) + dt : 0;
     if (this.tCoince > 1) { this.tCoince = 0; this.sortirDuMur(); }
@@ -492,15 +506,22 @@ export class Vehicule {
     const dx = Math.sin(this.cap), dy = Math.cos(this.cap), s = Math.sign(d) || 1, L = this.f.L * s, l = this.f.l * 0.8;
     const nx = this.x + dx * d, ny = this.y + dy * d;
     const choc = d !== 0 && (this.bloque(nx + dx * L, ny + dy * L) || this.bloque(nx + dx * L + dy * l, ny + dy * L - dx * l) || this.bloque(nx + dx * L - dy * l, ny + dy * L + dx * l));
-    if (choc && this.f.glisseMur) {                // engin lourd : il racle le mur et continue de côté au lieu de rebondir
+    if (choc) this.contact = 0.35;
+    if (choc) {                                    // on racle le mur et on continue de côté, au lieu de rebondir
       let passe = false;
-      for (const e of [0.4, -0.4, 0.9, -0.9]) {
+      for (const e of [0.25, -0.25, 0.55, -0.55, 0.95, -0.95]) {
         const a = this.cap + e, q = d * Math.cos(e) * 0.85, X = this.x + Math.sin(a) * q, Y = this.y + Math.cos(a) * q;
         if (this.bloque(X + dx * L, Y + dy * L) || this.bloque(X + dx * L + dy * l, Y + dy * L - dx * l) || this.bloque(X + dx * L - dy * l, Y + dy * L + dx * l)) continue;
-        this.x = X; this.y = Y; this.u *= 1 - Math.min(0.5, dt * 1.4); passe = true; break;
+        this.x = X; this.y = Y; this.u *= 1 - Math.min(0.5, dt * (0.6 + Math.abs(e) * 2)); passe = true;
+        const c = this.cap; this.cap += Math.sign(e) * s * Math.min(Math.abs(e), 1.6 * dt); if (this.coince(X, Y)) this.cap = c;      // le nez s'aligne sur le mur
+        break;
       }
-      if (!passe) this.u *= Math.exp(-dt * 14);
-    } else if (choc) this.u *= -0.25; else { this.x = nx; this.y = ny; }
+      if (!passe && (Math.abs(this.u) < 8 || !this.bloque(nx + dx * L, ny + dy * L))) {            // seul un coin accroche : l'engin s'en écarte sans s'arrêter
+        const g = this.bloque(nx + dx * L - dy * l, ny + dy * L + dx * l), dr = this.bloque(nx + dx * L + dy * l, ny + dy * L - dx * l), k = (g ? 1 : -1) * Math.min(0.12, 2.2 * dt), X = this.x + dy * k, Y = this.y - dx * k;
+        if (g !== dr && !this.bloque(X, Y) && !this.bloque(X + dy * l * (g ? 1 : -1), Y - dx * l * (g ? 1 : -1))) { this.x = X; this.y = Y; this.u = Math.sign(this.u) * Math.max(Math.min(Math.abs(this.u), 2.5), Math.abs(this.u) * (1 - Math.min(0.5, dt * 2.5))); passe = true; }
+      }
+      if (!passe) this.u *= this.f.glisseMur || Math.abs(this.u) < 3 ? Math.exp(-dt * 14) : -0.2;
+    } else { this.x = nx; this.y = ny; }
     this.v.set(dx * this.u, 0, -dy * this.u);
     this.poser(dt);
     return !choc;

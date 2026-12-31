@@ -319,7 +319,6 @@ addEventListener("keydown", (e) => {
       toast(`À découvrir : ${c.nom}, ${(d(c) / 1000).toFixed(1)} km au ${dir}`);
     }
   }
-  if (e.code === "KeyR" && e.shiftKey) { communesVues.clear(); lieuxVus.clear(); sauver(); majCarnet(); toast("Carnet remis à zéro"); }
 });
 regleHeure();
 
@@ -351,7 +350,8 @@ grandeCarte.soins = vie.soins; grandeCarte.commerces = vie.enseignes;
 const enLigne = new EnLigne({ scene, joueur, vie, toast });
 grandeCarte.enLigne = vie.enLigne = enLigne;
 const codes = new Codes({ joueur, vie, toast });
-vie.codes = codes; codes.auFermer = () => capturer();
+vie.codes = codes; codes.viderCarnet = () => { communesVues.clear(); lieuxVus.clear(); sauver(); majCarnet(); toast("Carnet remis à zéro"); };
+codes.auFermer = () => capturer();
 const manette = new Manette({ codes, enLigne, joueur, vie, carte: grandeCarte, aide: $("aide"), toast, surCarte: () => dispatchEvent(new KeyboardEvent("keydown", { code: "KeyM" })) });
 vie.manette = manette;
 const cinema = vie.cinema = new Cinema({ joueur, vie, camera, avant: () => { if ($("carte").classList.contains("vu")) { fermerCarte(); capturer(); } manette.relacher(); } });

@@ -79,7 +79,7 @@ export class Armes {
     this.traitsR = [...R.querySelectorAll("i")]; this.marque = R.querySelector("svg"); this.metres = R.querySelector("span");
     const libre = () => !el("carte").classList.contains("vu");
     addEventListener("keydown", (e) => { const n = TOUCHES.indexOf(e.code); if (n >= 0 && !e.repeat && libre()) this.choisir(n); });
-    addEventListener("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && libre() && this.J.mode === "pied") this.recharger(this.arme); });
+    addEventListener("keydown", (e) => { if (e.code === "KeyR" && !e.repeat && libre() && this.J.mode === "pied") this.recharger(this.arme); });
     addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && libre()) this.contre(); });
     addEventListener("wheel", (e) => { const B = this.tourelle && this.bord; if (B && libre() && document.pointerLockElement === document.body) this.choisir((this.j + 1) % B.length); }, { passive: true });
     addEventListener("mousedown", (e) => { if (e.button === 2 && document.pointerLockElement === document.body) this.zoom = true;

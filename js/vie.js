@@ -283,11 +283,18 @@ export class Vie {
     }
     return m;
   }
+  // engin du joueur laissé à côté : voiture de rallye, avion ou hélicoptère
+  enginGare() {
+    const J = this.joueur; if (J.mode !== "pied") return null;
+    for (const [m, A, d] of [["voiture", J.voiture, 5], ["helico", J.helico, 9], ["avion", J.avion, 11]]) if (A && A.objet.visible && !A.crash && Math.hypot(A.x - J.x, A.y - J.y) < d && Math.abs((A.z ?? J.z) - J.z) < 4) return m;
+    return null;
+  }
   monter() {
     const J = this.joueur;
-    if (J.mode === "vehicule") return J.changerMode("pied");
+    if (J.attente || document.getElementById("aide").classList.contains("vu")) return;
+    if (J.mode !== "pied") return J.changerMode("pied");             // Entrée : la même touche pour descendre de tout
     const v = this.vehiculeProche();
-    if (!v) return;
+    if (!v) { const m = this.enginGare(); if (m) J.changerMode(m); return; }
     const conducteur = v.occupe && !v.f.service, service = v.f.service;
     v.commande = null; v.glisse = null; v.urgence = false;
     J.prendre(v);
@@ -445,6 +452,7 @@ export class Vie {
     const g = this.gensProche(), v = this.vehiculeProche(), l = [];
     if (g) l.push(`T : ${g.dit ? "continuer avec" : "parler à"} ${g.nom}`);
     if (v) l.push(`Entrée : prendre ${v.f.nom}`);
+    const gare = !v && this.enginGare(); if (gare) l.push(`Entrée : reprendre ${{ voiture: "la voiture de rallye", helico: "l'hélicoptère", avion: "l'avion" }[gare]}`);
     if (this.joueur.mode === "vehicule") l.push(this.joueur.vehicule.aide || "", "Entrée : descendre");
     const t = l.filter(Boolean).join("  ·  ");
     if (t !== this.dernier) { this.dernier = t; this.ui.invite.textContent = t; this.ui.invite.classList.toggle("vu", !!t); }

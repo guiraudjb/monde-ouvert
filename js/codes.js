@@ -1,18 +1,21 @@
-// Codes de triche. Au clavier : Y ouvre la liste, on tape le code. À la manette : LB + RB maintenus, puis quatre appuis sur la croix ;
+// Garage et codes : tous les engins (voiture, avion, hélicoptère…) et les effets. Au clavier : Y ouvre la liste, on tape le code. À la manette : LB + RB maintenus, puis quatre appuis sur la croix ;
 // ou la liste depuis la page d'aide (Start, puis Y).
 import { FICHES, ROULABLE } from "./vehicules.js";
 
 const F = { h: "↑", b: "↓", g: "←", d: "→" };
 // code, séquence sur la croix, intitulé, véhicule ou effet
 const CODES = [
+  ["RALLYE", "hgdb", "Voiture de rallye (touche V)", "@voiture"], ["AVION", "hddh", "Avion de chasse", "@avion"], ["HELICO", "hggh", "Hélicoptère", "@helico"],
   ["CHAR", "hhbb", "Char d'assaut (tourelle et canon)", "char"], ["MONSTRE", "hbhb", "Monster truck (saute et écrase les voitures)", "monstertruck"],
   ["BOLIDE", "ddhh", "Formule 1", "formule1"], ["HOTROD", "ddhb", "Hot rod", "hotrod"], ["LIMO", "ggdd", "Limousine", "limousine"], ["BUS", "gdgd", "Bus", "bus"],
   ["QUAD", "hhdd", "Quad", "quad"], ["KART", "bbdd", "Kart", "kart"], ["BULL", "bbhh", "Bulldozer", "bulldozer"], ["MOISSON", "bgbd", "Moissonneuse-batteuse", "moissonneuse"],
-  ["ECHELLE", "hghd", "Grande échelle des pompiers", "grandechelle"], ["BLINDE", "hhgg", "Blindé de l'armée", "blinde"], ["OVNI", "hdbg", "Soucoupe volante", "soucoupe"], ["BALLON", "hgbd", "Montgolfière", "montgolfiere"],
+  ["ECHELLE", "hghd", "Grande échelle des pompiers", "grandechelle"], ["BLINDE", "hhgg", "Blindé de l'armée", "blinde"], ["OVNI", "hdbg", "Soucoupe volante", "soucoupe"], ["BALLON", "hgbd", "Montgolfière", "montgolfiere"], ["VOLER", "bhhb", "Voler comme un oiseau", "@vol"],
   ["ARSENAL", "gghh", "Munitions sans fin", "arsenal"], ["IMMORTEL", "bhbh", "Invincible", "immortel"], ["SANTE", "dgdg", "Vie et gilet au maximum", "sante"],
   ["CALME", "bbgg", "Plus de police", "calme"], ["CHAOS", "ddbb", "L'armée à vos trousses", "chaos"], ["TURBO", "dddd", "Véhicules deux fois plus rapides", "turbo"],
   ["LUNE", "hhhh", "Pesanteur lunaire", "lune"], ["FUSEE", "gggg", "Courir trois fois plus vite", "fusee"], ["FETE", "gdhb", "Tout le monde danse", "fete"], ["STOP", "bbbb", "Annuler tous les effets", "stop"],
+  ["CARNET", "bddb", "Remettre le carnet à zéro (à valider deux fois)", "carnet"],
 ];
+const ENGINS = CODES.findIndex((c) => c[3] === "arsenal");      // avant : les engins ; après : les effets
 const DUREES = new Set(["arsenal", "immortel", "calme", "turbo", "lune", "fusee", "fete"]);
 
 export class Codes {
@@ -28,7 +31,9 @@ export class Codes {
     const J = this.joueur, A = this.vie.armes, I = this.vie.incidents;
     if (J.attente) return;
     if (J.enCourse || J.fige || J.enCombat) { this.toast(J.enCourse ? "Pas de code pendant une course" : "Pas de code pendant un combat"); return; }
+    if (quoi[0] === "@") return this.engin(quoi.slice(1));
     if (FICHES[quoi]) return this.vehicule(quoi);
+    if (quoi === "carnet") { const t = performance.now(); if (t - (this.tCarnet ?? -1e9) < 15000) { this.tCarnet = -1e9; this.viderCarnet(); } else { this.tCarnet = t; this.toast("Toutes vos découvertes seront effacées : validez une seconde fois pour confirmer"); } return; }
     if (DUREES.has(quoi)) {
       const on = !this.actifs.has(quoi); if (on) this.actifs.add(quoi); else this.actifs.delete(quoi);
       if (quoi === "calme" && on && I.niveau) I.lever();
@@ -37,6 +42,7 @@ export class Codes {
     else if (quoi === "chaos") { this.actifs.delete("calme"); I.crime("menace majeure", 6); }
     else { this.actifs.clear(); this.toast("Tous les effets sont annulés"); }
   }
+  engin(m) { const J = this.joueur; if (!J.attente) J.changerMode(J.mode === m ? "pied" : m); }
   // l'engin arrive sur la chaussée la plus proche, dans son axe : un bus ou un char ne tient pas dans une cour
   vehicule(type) {
     const J = this.joueur; if (J.mode !== "pied") J.changerMode("pied");
@@ -74,13 +80,13 @@ export class Codes {
   }
 
   // ---------------------------------------------------------------- liste
-  ouvrir() { this.ouvert = true; this.tape = ""; this.joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById("aide").classList.remove("vu"); this.afficher(); }
+  ouvrir() { this.ouvert = true; this.tape = ""; this.i = 0; this.joueur.touches.clear(); if (document.exitPointerLock) document.exitPointerLock(); document.getElementById("aide").classList.remove("vu"); this.afficher(); }
   fermer() { this.ouvert = false; this.afficher(); if (this.auFermer) this.auFermer(); }
   afficher() {
     this.boite.style.display = this.ouvert ? "block" : "none";
     if (!this.ouvert) return;
-    this.boite.innerHTML = `<h3>Codes de triche <b class="code">${this.tape || "…"}</b></h3><div class="grille">${CODES.map(([c, s, n, q], k) => `<div class="choix${k === this.i ? " ici" : ""}${this.actifs.has(q) ? " actif" : ""}" data-k="${k}"><b>${c}</b> <i>${[...s].map((x) => F[x]).join("")}</i><br>${n}${this.actifs.has(q) ? " · actif" : ""}</div>`).join("")}</div>
-      <small>Tapez un code, ou choisissez avec les flèches et validez · à la manette, en jeu : LB + RB maintenus, puis la séquence sur la croix</small>`;
+    this.boite.innerHTML = `<h3>Garage et codes <b class="code">${this.tape || "…"}</b></h3><h4>Engins</h4><div class="grille">${CODES.map(([c, s, n, q], k) => `${k === ENGINS ? "</div><h4>Effets</h4><div class=\"grille\">" : ""}<div class="choix${k === this.i ? " ici" : ""}${this.actifs.has(q) ? " actif" : ""}" data-k="${k}"><b>${c}</b> <i>${[...s].map((x) => F[x]).join("")}</i><br>${n}${this.actifs.has(q) ? " · actif" : ""}</div>`).join("")}</div>
+      <small>Choisissez à la souris ou avec les flèches et Entrée, ou tapez le nom · Entrée, en jeu : descendre · à la manette, en jeu : LB + RB maintenus, puis la séquence sur la croix</small>`;
     for (const e of this.boite.querySelectorAll(".choix")) e.onclick = () => { this.i = +e.dataset.k; this.commande("valider"); };
     const ici = this.boite.querySelector(".ici"); if (ici && ici.scrollIntoView) ici.scrollIntoView({ block: "nearest" });
   }

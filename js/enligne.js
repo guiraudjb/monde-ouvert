@@ -260,7 +260,7 @@ export class EnLigne {
     this.afficher();
   }
   clavier(e) {
-    if (!this.ouvert) { if (e.code === "KeyI" && !e.repeat && !e.ctrlKey && !document.getElementById("carte").classList.contains("vu")) { e.stopImmediatePropagation(); this.ouvrir(); } return; }
+    if (!this.ouvert) { if (this.vie.codes && this.vie.codes.ouvert) return; if (e.code === "KeyI" && !e.repeat && !e.ctrlKey && !document.getElementById("carte").classList.contains("vu")) { e.stopImmediatePropagation(); this.ouvrir(); } return; }
     e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.key === "F5" || e.key === "F12") return;
     e.preventDefault();
     const L = this.lignes()[this.i] || [], k = e.key || "";

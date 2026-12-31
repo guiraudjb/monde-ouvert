@@ -26,10 +26,7 @@ export class Joueur {
     this.attente = null;                // téléportation en attente du chargement
     addEventListener("keydown", (e) => {
       this.touches.add(e.code);
-      if (e.code === "KeyF") this.changerMode(this.mode === "vol" ? "pied" : "vol");
       if (e.code === "KeyV") this.changerMode(this.mode === "voiture" ? "pied" : "voiture");
-      if (e.code === "KeyR" && !e.shiftKey && this.avion) this.changerMode(this.mode === "avion" ? "pied" : "avion");
-      if (e.code === "KeyH" && this.helico) this.changerMode(this.mode === "helico" ? "pied" : "helico");
       if (this.engin()) this.engin().touche(e.code);
       if (e.code === "Space" && this.mode === "pied" && this.auSol) { this.vz = 6; this.auSol = false; }
       if (this.mode === "voiture" && this.voiture) this.voiture.touche(e.code);

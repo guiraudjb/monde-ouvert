@@ -1,12 +1,12 @@
 // Aéronefs : avion de chasse (delta-canard bimoteur, silhouette inspirée du Rafale) et hélicoptère de manœuvre
 // (biturbine à rotor quadripale, silhouette inspirée du Puma). Formes simplifiées, sans cocarde ni marquage.
 //
-// Avion (touche R) : commandes de vol électriques simplifiées — le manche commande des vitesses de rotation,
+// Avion (menu Y) : commandes de vol électriques simplifiées — le manche commande des vitesses de rotation,
 //   facteur de charge limité à 9 g, incidence limitée à 29° ; portance/traînée d'une aile delta, décrochage,
 //   traînée d'onde vers Mach 1, postcombustion au-delà de 90 % de poussée, train d'atterrissage, freins au sol.
 //   Z/S piquer/cabrer · Q/D roulis · A/E lacet · Maj plus de gaz · Espace moins de gaz (freins au sol) ·
 //   molette : gaz · G train · X vue (poursuite / cockpit)
-// Hélicoptère (touche H) : cyclique en commande d'assiette avec stabilisation (lâché = vol stationnaire),
+// Hélicoptère (menu Y) : cyclique en commande d'assiette avec stabilisation (lâché = vol stationnaire),
 //   collectif en commande de vitesse verticale (lâché = altitude tenue), palonnier, virages coordonnés en vol.
 //   Z/S avancer/reculer · Q/D pencher · A/E pivoter · Maj monter · Espace descendre · X vue
 // Repère three.js : X est, Y haut, Z sud (y du jeu = -Z). Avant des modèles vers -Z.
