@@ -13,7 +13,7 @@ export const REGLAGES = {
   pompe: { e: 0.95, a: [-0.78, 0.67], k: 0.14, f: 0.42, b: [-0.043, 0.69], c: [0.16, 0.51], ev: 1, o: [-0.004, 0.815], bv: [-0.004, 0.8] },
   mitraillette: { e: 0.95, a: [-0.88, 0.48], k: 0.14, f: 0.17, b: [-0.017, 0.63], c: [0.24, 0.56], ev: 1, o: [0.024, 0.71], bv: [0.024, 0.69] },
   assaut: { e: 0.95, a: [-0.78, 0.625], k: 0.14, f: 0.26, b: [-0.054, 0.67], c: [0.1, 0.5], ev: 1.05, o: [0.001, 0.589], bv: [0, 0.56] },
-  precision: { e: 0.95, a: [-0.66, 0.75], k: 0.14, f: 0.4, b: [-0.048, 0.745], c: [0.25, 0.42] },
+  precision: { e: 0.95, a: [-0.7, 0.72], k: 0.14, f: 0.4, b: [-0.109, 0.776], c: [0.25, 0.42] },
   rotative: { centre: 1, e: 0.9, a: [0, 1], k: 0.12, f: 0.3, b: [-0.002, 0.57], c: [0.17, 0.3] }, grenade: { centre: 1, e: 0.85 }, molotov: { centre: 1, e: 0.85, meche: { repos: [(788 - 475) / 475 * 1.3125 - 0.656, 1 - 108 / 361], arme: [317 / 475 * 1.3455 - 0.673, 1 - 38 / 353] } }, bazooka: { e: 1.12, a: [-0.95, 0.31], k: 0.2, f: 0.6, b: [0.026, 0.655] },
 };
 const doux = (t) => t * t * (3 - 2 * t), borne = (v, a, b) => Math.min(b, Math.max(a, v)), melange = (a, b, t) => a + (b - a) * t;
@@ -76,7 +76,7 @@ export class MainsPeintes extends Mains {
       return [a("recharge1"), 0, bas - 0.16 * arc((R - 0.2) / 0.3) + 0.03 * va(0.55, 0.06) - (P.recharge2 ? 0 : 0.18 * va(0.84, 0.08)), 0.02, 1];
     }
     if (i === 3 && t < e.cadence) { const u = t / e.cadence; if (u > 0.3 && u < 0.74 && this.vise < 0.5) return [a("pompe"), 0.01, -0.03 * arc((u - 0.3) / 0.44), 0.05 * arc((u - 0.3) / 0.44), 1]; }
-    if (i === 6 && P.culasse) { const u = t / Math.min(1.1, e.cadence); if (u > 0.24 && u < 0.88 && this.vise < 0.5) return ["culasse", 0.02 * arc((u - 0.45) / 0.2), -0.03 * arc((u - 0.45) / 0.2), -0.03, 1]; }
+    if (i === 6 && P.culasse) { const u = t / Math.min(1.1, e.cadence); if (u > 0.24 && u < 0.88 && this.vise < 0.5) { const h = doux(borne((u - 0.24) / 0.1, 0, 1)) * (1 - doux(borne((u - 0.76) / 0.12, 0, 1))), tire = arc((u - 0.4) / 0.3); return ["culasse", 0.06 * h + 0.02 * tire, 0.2 * h - 0.025 * tire, -0.05 * h, 1]; } }
     return [this.vise > 0.55 && P.vise ? "vise" : "repos", 0, 0, 0, 1];
   }
   dessiner(rendu, taille) {
@@ -97,7 +97,7 @@ export class MainsPeintes extends Mains {
       if (vise) { const o = G.o || [0, 0.5]; bx = -o[0] * e; by = -o[1] * e; }          // le point de visée tombe au milieu de l'écran
       else {
         const milieu = G.centre && pose !== "lance" && pose !== "arme"; bx = milieu ? 0 : Math.max(G.x || 0, asp / 2 - (v.w * e) / 2); by = -0.5 - (G.bas || 0) - 0.03 - Math.max(v.g, milieu ? v.d : 0) * e * 0.92;
-        if (G.a && (pose === "repos" || pose === "pompe")) { const n = Math.hypot(...G.a); bx = (-G.a[0] / n) * G.k - G.b[0] * e; by = (-G.a[1] / n) * G.k - G.b[1] * e; }
+        if (G.a && (pose === "repos" || pose === "pompe" || pose === "culasse")) { const n = Math.hypot(...G.a); bx = (-G.a[0] / n) * G.k - G.b[0] * e; by = (-G.a[1] / n) * G.k - G.b[1] * e; }
         // vers la visée : l'arme gagne le milieu, en montant
         if (P.vise) { bx = melange(bx, 0, V * 0.8); by += 0.12 * V; } else by -= 0 * V;
       }
