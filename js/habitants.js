@@ -77,7 +77,7 @@ const GENS = {
   forestier: ["bûcheron", "Cet arbre-là, mon grand-père l'a planté. Le suivant, c'est moi.", "Quand je crie, on ne regarde pas en l'air : on recule.", "Le grumier passe à seize heures, rangez-vous bien à droite."],
   paludiere: ["saunière", "La fleur de sel se cueille le soir, quand le vent d'est a soufflé.", "Ici, on prie pour qu'il ne pleuve pas. Les voisins maraîchers, l'inverse.", "Le marais, c'est un jardin où il ne pousse que du sel."],
 };
-const PLAGE = { baigneur: "baigneur", bronzeur: "baigneur", promeneur: "baigneur", sauveteur: "sauveteur", surfeur: "neoprene", kite: "neoprene", cerfvolant: "plage", chichis: "marchand", pecheur: "civil" };
+const PLAGE = { baigneur: "baigneur", bronzeur: "baigneur", promeneur: "baigneur", volley: "baigneur", petanque: "baigneur", sauveteur: "sauveteur", surfeur: "neoprene", kite: "neoprene", cerfvolant: "plage", chichis: "marchand", pecheur: "civil" };
 export class Habitants {
   constructor(groupe) { this.groupe = groupe; this.liste = null; this.table = new Map(); this.enCours = 0; this.file = []; fetch("pnj/liste.json").then((r) => (r.ok ? r.json() : null)).then((l) => { this.liste = l; }).catch(() => {}); }
   // quel personnage pour cet habitant ? d'après son rôle, son sexe, puis au hasard mais toujours le même

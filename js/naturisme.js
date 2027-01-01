@@ -1,8 +1,9 @@
 // Panneaux des plages naturistes officielles ou réservées (OpenStreetMap, clé « nudism », relevé du 01/01/2027) : un panneau à l'entrée, sur le sable sec.
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere } from "./rendu.js";
-const PLAGES = [[-114529, 84319], [-122566, 28341], [-123295, 24277], [-126439, -5826], [-140304, -75709], [-146993, -101173], [-164228, 231146], [-172384, 242277], [-118643, 128076], [-111634, 117982],
-  [-119186, 154265], [215103, -200281], [214095, -214120], [214641, -232074], [221885, -242846]];
+import { PLAGES } from "./naturisme_lieux.js";
+import { objet } from "./littoral.js";
+const VIVES = [0xe23a2e, 0xf0b429, 0x2a8fd0, 0x35a860, 0xd85a9a];
 let mat = null;
 function matieres() {
   const c = document.createElement("canvas"); c.width = 512; c.height = 320; const g = c.getContext("2d");
@@ -31,6 +32,24 @@ export class Naturisme {
     const g = new THREE.Group(), P = new THREE.CylinderGeometry(0.05, 0.05, 2.3, 8);
     for (const s of [-0.7, 0.7]) { const p = new THREE.Mesh(P, mat.bois); p.position.set(s, 1.05, 0); p.castShadow = true; g.add(p); }
     const f = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, 0.04), [mat.bois, mat.bois, mat.bois, mat.bois, mat.face, mat.face]); f.position.set(0, 1.65, 0.06); f.castShadow = true; g.add(f);
-    g.position.set(m[0], m[2], -m[1]); g.rotation.y = Math.atan2(-sx, sy); this.vie.scene.add(g); this.poses.set(i, g);
+    g.position.set(m[0], m[2], -m[1]); g.rotation.y = Math.atan2(-sx, sy); this.meubler(g, m, sx, sy); this.vie.scene.add(g); this.poses.set(i, g);
+  }
+  // le panneau le plus proche du joueur, et ce qui est déjà posé autour
+  pres(J, R) {
+    for (const g of this.poses.values()) if (Math.hypot(J.x - g.position.x, J.y + g.position.z) < R) return { x: g.position.x, y: -g.position.z, encombre: (x, y) => g.userData.places.some(([a, b, q]) => Math.hypot(a - x, b - y) < q) };
+    return null;
+  }
+  // autour du panneau : buvette, douche, portant à vêtements, transats et pare-vent, posés là où le sable est sec
+  meubler(g, m, sx, sy) {
+    const D = this.vie.dalles, L = Math.hypot(sx, sy) || 1, nx = sx / L, ny = sy / L, r = g.rotation.y;      // n : vers le large ; les objets sont dans le repère du panneau
+    g.userData.places = [[m[0], m[1], 4]];
+    const mettre = (nom, le, large, tour, ...c) => {
+      const x = m[0] - ny * le + nx * large, y = m[1] + nx * le + ny * large, h = D.hauteur(x, y);
+      if (!(h > D.mer.niveau + 0.9) || !D.sable(x, y) || this.vie.joueur.dedans(x, y, 2)) return;
+      const o = objet(nom, ...c), dx = x - m[0], dz = -(y - m[1]); o.position.set(dx * Math.cos(r) - dz * Math.sin(r), h - m[2], dx * Math.sin(r) + dz * Math.cos(r)); o.rotation.y = tour; g.add(o); g.userData.places.push([x, y, nom === "paillote" ? 4.5 : 2.5]);
+    };
+    mettre("paillote", 9, -2, 0); mettre("portant", 5, -3, 0.3); mettre("douche", -6, -2, 0);
+    for (let k = 0; k < 5; k++) { const c = VIVES[k]; mettre("transat", 13 + k * 2.4, 3 + (k % 2), 0.1 * (k - 2), c); if (k % 2 === 0) mettre("parasol", 13.9 + k * 2.4, 3.4, 0, c, 0xf4f2ea); }
+    for (let k = 0; k < 3; k++) mettre("paravent", -13 - k * 7, 2 + (k % 2) * 4, 0, VIVES[k + 1], 0xf4f2ea);
   }
 }

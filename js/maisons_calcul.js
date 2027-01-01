@@ -2,6 +2,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { toitFerme, dansPoly } from "./toits.js";
 
+const NOMS_VOLETS = ["bleu_gris", "vert", "bordeaux", "gris_clair", "bleu", "blanc", "marron", "gris_fonce"];      // même ordre que dans maisons.js
 const PLAT = 0, DEUX = 1, QUATRE = 2, APPENTIS = 3;
 const DEBORD = 0.35, RIVE = 0.18;
 export const MODULE = 4, ETAGE = 3;   // motif de façade : 4 m de large, 3 m (un étage) de haut
