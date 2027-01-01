@@ -77,6 +77,7 @@ const GENS = {
   forestier: ["bûcheron", "Cet arbre-là, mon grand-père l'a planté. Le suivant, c'est moi.", "Quand je crie, on ne regarde pas en l'air : on recule.", "Le grumier passe à seize heures, rangez-vous bien à droite."],
   paludiere: ["saunière", "La fleur de sel se cueille le soir, quand le vent d'est a soufflé.", "Ici, on prie pour qu'il ne pleuve pas. Les voisins maraîchers, l'inverse.", "Le marais, c'est un jardin où il ne pousse que du sel."],
 };
+const PLAGE = { baigneur: "baigneur", bronzeur: "baigneur", promeneur: "baigneur", sauveteur: "sauveteur", surfeur: "neoprene", kite: "neoprene", cerfvolant: "plage", chichis: "marchand", pecheur: "civil" };
 export class Habitants {
   constructor(groupe) { this.groupe = groupe; this.liste = null; this.table = new Map(); this.enCours = 0; this.file = []; fetch("pnj/liste.json").then((r) => (r.ok ? r.json() : null)).then((l) => { this.liste = l; }).catch(() => {}); }
   // quel personnage pour cet habitant ? d'après son rôle, son sexe, puis au hasard mais toujours le même
@@ -85,14 +86,15 @@ export class Habitants {
     g.modelePour = g.tenue.haut;
     const m = (g.metier || "").toLowerCase(), T = g.tenue;
     let role = /pompi/.test(m) ? "pompier" : /gendarme/.test(m) ? "gendarme" : /polic|crs|agent/.test(m) ? "police" : /soldat/.test(m) ? "soldat" : g.outil === "fusil" ? "chasseur" : g.outil === "fourche" ? "agriculteur" : g.role === "marchand" ? "marchand" : "civil";
-    if (T.maillot !== undefined || g.loisir) return (g.modele = null);        // baigneurs, surfeurs : ancien corps
+    if (g.loisir) { role = PLAGE[g.jeu]; if (!role) return (g.modele = null); }       // gens de plage (littoral.js) ; enfants : ancien corps
+    else if (T.maillot !== undefined) return (g.modele = null);
     // gens du pays : ailleurs on ne les voit jamais, chez eux ils font la moitié des rencontres
     const du = (p) => !p.deps || p.deps.includes(this.pays), tous = this.liste.filter((p) => p.roles.includes(role) && du(p)), vus = new Set((this.gens || []).filter((o) => o !== g).map((o) => o.modele)), ici = tous.filter((p) => p.deps && p.sexe === (g.f ? "f" : "h") && !vus.has(p.nom)), l = ici.length && Math.random() < (role === "agriculteur" ? 0.85 : 0.5) ? ici : tous, s = l.filter((p) => p.sexe === (g.f ? "f" : "h")), c = s.length ? s : l;
     if (!c.length) return (g.modele = null);
     // de préférence un personnage qu'on ne voit pas déjà
     const pris = new Map(); for (const o of this.gens || []) if (o !== g && o.modele) pris.set(o.modele, (pris.get(o.modele) || 0) + 1);
     const min = Math.min(...c.map((p) => pris.get(p.nom) || 0)), k = c.filter((p) => (pris.get(p.nom) || 0) === min);
-    const nommer = (q) => { const G = GENS[q.nom]; if (G && !g.service) { g.metier = G[0]; g.cliches = [...G.slice(1)].sort(() => Math.random() - 0.5); } return (g.modele = q.nom); };
+    const nommer = (q) => { const G = GENS[q.nom]; if (G && !g.service && !g.loisir) { g.metier = G[0]; g.cliches = [...G.slice(1)].sort(() => Math.random() - 0.5); } return (g.modele = q.nom); };
     const pret = k.filter((p) => this.table.get(p.nom)), q = pret.length && Math.random() < 0.5 ? pret : k; return nommer(q[Math.floor(Math.random() * q.length)]);
   }
   charger(nom) {
@@ -129,7 +131,8 @@ export class Habitants {
     for (const [k, cote] of [[0, -1], [1, 1]]) {
       const cu = k ? CUISSE_D : CUISSE_G, ti = k ? TIBIA_D : TIBIA_G, br = k ? BRAS_D : BRAS_G, av = k ? AVANT_D : AVANT_G, S = s * cote, C = c * cote;
       // jambe : elle balance, le genou plie quand elle revient vers l'avant
-      if (g.assis) { this.tourner(p, cu, 1.45, 0, cote * 0.06); this.tourner(p, ti, -1.4); }
+      if (g.assis && g.serviette) { this.tourner(p, cu, k ? 1.5 : 1.75, 0, cote * 0.08); this.tourner(p, ti, k ? -0.12 : -0.95); }      // assis par terre, une jambe repliée
+      else if (g.assis) { this.tourner(p, cu, 1.45, 0, cote * 0.06); this.tourner(p, ti, -1.4); }
       else if (g.genoux) { this.tourner(p, cu, 0.15, 0, p.jambes[k]); this.tourner(p, ti, -1.65); }
       else { this.tourner(p, cu, S * (0.42 + course * 0.3) * amp + 0.05 * amp + course * 0.12, 0, p.jambes[k]); this.tourner(p, ti, -(0.08 + Math.max(0, C) * (0.85 + course * 0.6)) * amp); }
       // bras : angle vers l'avant (rx), resserré le long du corps (rz), coude plié

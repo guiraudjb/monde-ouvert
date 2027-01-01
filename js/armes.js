@@ -6,6 +6,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { Forme } from "./vehicules.js";
 import { Poussiere } from "./voiture.js";
 import { MainsPeintes } from "./mains_peintes.js";
+import { Hostiles, CACHE } from "./hostiles.js";
 
 const N = 0x1b1d20, G = 0x3a3e44, B = 0x4a3524, K = 0x46513a;
 const ARMES = [
@@ -99,6 +100,7 @@ export class Armes {
   constructor(vie, camera) {
     Object.assign(this, { vie, camera, scene: vie.scene, i: 0, attente: 0, rech: 0, sante: 100, gilet: 0, repos: 0, dernierTir: -1e9, vu: 0, tenu: false });
     this.j = 0; this.jets = []; this.feux = []; this.zoom = false;
+    this.hostiles = new Hostiles(this);
     this.nuages = []; this.fusees = []; this.boules = []; this.epaves = [];
     this.fumee = new Poussiere(this.scene, 1100);
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -234,6 +236,7 @@ export class Armes {
     let m = cone, c = null;
     for (const v of [...this.vie.gens.filter((g) => (g.service || g.combat) && !g.sol && !g.moi), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave), ...(this.combat ? this.combat.cibles() : [])]) {
       if (flotte && (!v.f || v.f.milieu !== "eau")) continue;
+      if (v.immersion > CACHE) continue;
       const x = v.x - o[0], y = v.y - o[1], z = (flotte ? o[2] : v.z + 1) - o[2], L = Math.hypot(x, y, z); if (L < 3 || L > portee) continue;
       let e = Math.acos(Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / L)); if (v.f && v.f.service) e *= 0.6;
       if (e < m) { m = e; c = { v, d: [x / L, y / L, z / L] }; }
@@ -278,6 +281,8 @@ export class Armes {
     if (!a || this.attente > 0 || this.rech > 0 || (pied && (M.i !== this.i || M.leve < 0.75))) return false;
     if (a.rotor && M.vTour < 24) return false;                       // les canons doivent d'abord prendre leur élan
     if (a.chargeur && a.reste <= 0) { this.recharger(a); if (pied) this.son("vide"); this.attente = 0.25; return false; }
+    const sub = J.mode === "vehicule" && J.vehicule.immersion > 2;      // sous l'eau : torpilles et missiles seulement
+    if (sub && a.fusee && !a.fusee.torpille && !a.fusee.guide) { this.vie.infos.toast("Canon de pont : remontez d'abord (Maj)"); this.attente = 0.5; return false; }
     if (a.chargeur) a.reste--;
     // en rafale, le temps en trop est reporté : même cadence à 10 qu'à 60 images par seconde
     this.attente = (a.auto && this.tenu && this.rafale > 0 ? Math.max(this.attente, -0.1) : 0) + a.cadence;
@@ -307,6 +312,7 @@ export class Armes {
       } else if (a.fusee.chute) {       // la bombe garde l'élan de l'appareil
         const v = [V.v.x, -V.v.z, V.v.y], n = Math.hypot(...v); vit = Math.max(0.5, n); dir = n > 0.5 ? v.map((q) => q / n) : [0, 0, -1]; de[0] = V.x; de[1] = V.y; de[2] = V.z - 0.8;
       } else if (W) vit += Math.max(0, W.u);
+      if (sub && !T) { de[0] = V.x; de[1] = V.y; de[2] = V.z + V.immersion + 2; dir = this.disperser([d[0], d[1], Math.max(d[2], 0.05)]); }      // le missile perce la surface
       const g = a.fusee.guide && this.viser(T ? de : o, dir, a.fusee.cone, a.fusee.guide, !!T);
       if (this.combat) this.combat.tir(this.bord ? 20 + this.j : this.i, de, de.map((q, k) => q + d[k] * 4));
       this.lancer(de, dir, { ...a.fusee, vit, cible: g && g.v, moi: true });
@@ -393,6 +399,7 @@ export class Armes {
     if (v.epave || (v === this.J.vehicule && this.vie.codes && this.vie.codes.a("immortel"))) return;
     v.pv = (v.pv ?? PV[v.type] ?? 100) - degats;
     if (moi && v.f.service && this.vie.incidents.niveau < 3) this.vie.incidents.violer(0, "attaque d'un véhicule de service");
+    if (moi) this.hostiles.provoquer(v);
     if (v.pv <= 0) this.sauter(v, moi);
   }
   sauter(v, moi) {
@@ -530,6 +537,7 @@ export class Armes {
 
   // ---------------------------------------------------------------- tir d'un agent (appelé par incidents.js, toutes les images)
   voit(g) {
+    if (this.hostiles.plonge()) return false;      // sous-marin en plongée
     const J = this.J, o = [g.x, g.y, g.z + 1.5], d = [J.x - o[0], J.y - o[1], J.z + 1.2 - o[2]], L = Math.hypot(...d), u = d.map((q) => q / L), M = this.vie.monde; if (this.nuages.length && this.masque(o, [J.x, J.y, J.z + 1.2])) return false;
     for (let k = 0.8; k < L - 0.8; k += 0.8) { const x = o[0] + u[0] * k, y = o[1] + u[1] * k, z = o[2] + u[2] * k; if (z < M.marche(x, y) || M.dedansBatiment(x, y, z)) return false; }
     return true;
@@ -584,7 +592,7 @@ export class Armes {
   // ---------------------------------------------------------------- à chaque image
   maj(dt) {
     const J = this.J, a = this.arme, I = this.vie.incidents, duel = !!this.combat && this.combat.actif; if (duel && this.combat.mort) this.tenu = false;
-    this.attente -= dt;
+    this.attente -= dt; this.hostiles.maj(dt);
     if (this.finRech > 0) this.finRech -= dt;
     if (this.rech > 0 && (this.rech -= dt) <= 0 && a) {
       if (!a.parCartouche) a.reste = a.chargeur;

@@ -440,8 +440,16 @@ export class Vehicule {
     if (this.type === "ulm" || this.f.vol === "avion") this.majUlm(dt, (ar ? 1 : 0) - (av ? 1 : 0) || -(T.av || 0), lat, plus, moins);
     else if (this.type === "soucoupe" || this.f.vol === "helico") this.majSoucoupe(dt, T.av || (av ? 1 : 0) - (ar ? 1 : 0), lat, plus, moins);
     else if (this.type === "montgolfiere") this.majBallon(dt, plus || av ? 1 : moins || ar ? -1 : 0, lat);
-    else this.majSurface(dt, av, ar, lat, moins);
+    else { if (this.f.plonge) this.plonger(dt, moins ? 1 : plus ? -1 : 0); this.majSurface(dt, av, ar, lat, moins && !this.f.plonge); }
     if (!MUETS.has(this.type)) son(this.f.vol === "helico" ? 48 : this.type === "ulm" || this.f.vol ? 55 + this.gaz * 60 : 38 + Math.abs(this.u) * (this.f.milieu === "eau" ? 6 : 3.4) % 60, this.type === "ulm" || this.f.vol ? 0.03 + this.gaz * 0.05 : 0.05);
+  }
+
+  // sous-marin : Espace plonge, Maj remonte ; il faut du fond, loin du rivage
+  plonger(dt, sens) {
+    const M = this.monde, fond = M.dansMer(this.x, this.y) && M.mer.distance(this.x, this.y) > 250, n = this.immersion || 0;
+    if (!fond && (sens > 0 || n > 0)) { if (sens > 0 && !(this.avis > this.t)) { this.avis = this.t + 6; this.surInfo && this.surInfo("Pas assez de fond pour plonger : gagnez le large"); } sens = -1; }
+    this.immersion = borne(n + sens * 2.4 * dt, 0, this.f.plonge);
+    if (n < 6 && this.immersion >= 6) this.surInfo && this.surInfo("En plongée : on ne vous voit plus"); else if (n > 0 && this.immersion === 0) this.surInfo && this.surInfo("En surface");
   }
 
   // soucoupe : vol libre sans inertie de vent, elle flotte quand on lâche tout
@@ -615,7 +623,7 @@ export class Vehicule {
     const F = this.f, dx = Math.sin(this.cap), dy = Math.cos(this.cap), k = net ? 1 : Math.min(1, dt * 10);
     if (F.milieu === "eau") {
       const n = this.monde.niveauEau(this.x, this.y);
-      if (!Number.isNaN(n)) this.z += (n + Math.sin(this.t * 1.3) * 0.03 - this.z) * k;
+      if (!Number.isNaN(n)) this.z += (n - (this.immersion || 0) + Math.sin(this.t * 1.3) * 0.03 - this.z) * k;
       this.vague = this.gite = 0;
       if (this.monde.dansMer(this.x, this.y)) {                              // la coque épouse la houle
         const S = (a, b) => this.monde.mer.surface(this.x + dx * a + dy * b, this.y + dy * a - dx * b);
@@ -658,6 +666,7 @@ export class Vehicule {
       this.recul_ = this.camInit ? this.recul_ + (r - this.recul_) * Math.min(1, dt * (r < this.recul_ ? 14 : 3)) : r; this.camInit = true;
       const [x, y, z] = pt(this.recul_), sol = M.marche(x, y); cam.position.set(x, Number.isNaN(sol) ? z : Math.max(z, sol + 0.8), -y);
     }
+    if (this.immersion) { const n = M.niveauEau(cam.position.x, -cam.position.z); if (!Number.isNaN(n)) cam.position.y = Math.max(cam.position.y, n + 1.8); }      // périscope
     this.oeil_ = [cam.position.x, -cam.position.z, cam.position.y];
   }
   camera(cam, dt, regard = 0, tangage = 0) {
@@ -703,6 +712,7 @@ export class Vehicule {
   conduire(dt, gene) {
     this.t += dt;
     if (this.glisse) return this.glisser(dt);
+    if (this.immersion && !this.hostile) this.immersion = Math.max(0, this.immersion - 2.4 * dt);      // livré à lui-même, il refait surface
     if (this.commande) return this.commande(dt);
     if (!this.occupe) { if (this.f.milieu === "eau") this.poser(dt); return true; }
     if (this.route) return this.suivreRoute(dt, gene);
@@ -744,11 +754,11 @@ export class Vehicule {
       this.attend = 0.6;
       // en mer, on reste au large des baigneurs
       const libre = (c) => { for (const d of [this.f.L + 2, this.f.L + 7]) { const qx = this.x + Math.sin(c) * d * (F.flane ? 2 : 1), qy = this.y + Math.cos(c) * d * (F.flane ? 2 : 1); if (this.bloque(qx, qy) || (this.monde.dansMer(qx, qy) && this.monde.mer.distance(qx, qy) < 235)) return false; } return true; };
-      this.bouche = !libre(this.but);
-      if (this.bouche) for (let k = 1; k < 13; k++) { const c = this.cap + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5; if (libre(c)) { this.but = c; this.bouche = false; break; } }
+      this.barree = !libre(this.but);
+      if (this.barree) for (let k = 1; k < 13; k++) { const c = this.cap + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5; if (libre(c)) { this.but = c; this.barree = false; break; } }
       else if (Math.random() < 0.1) this.but += (Math.random() - 0.5) * 0.6;
     }
-    this.u += borne((gene || this.bouche ? 0 : F.flane && this.monde.dansMer(this.x, this.y) ? F.flane : Math.min(3.5, F.v * 0.45)) - this.u, -(F.flane || 1) * dt, Math.max(0.5, F.acc * 0.3) * dt);
+    this.u += borne((gene || this.barree ? 0 : F.flane && this.monde.dansMer(this.x, this.y) ? F.flane : Math.min(3.5, F.v * 0.45)) - this.u, -(F.flane || 1) * dt, Math.max(0.5, F.acc * 0.3) * dt);
     const e = ecartAngle(this.but, this.cap);
     this.volant = borne(e, -1, 1); this.cap += this.volant * Math.min(0.5, (this.u + 0.4) / this.f.rayon) * dt;
     const nx = this.x + Math.sin(this.cap) * this.u * dt, ny = this.y + Math.cos(this.cap) * this.u * dt;

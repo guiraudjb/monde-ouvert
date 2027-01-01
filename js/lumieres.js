@@ -220,7 +220,7 @@ export class Lumieres {
     };
     const Vm = J.voiture; if (Vm && Vm.objet.visible && J.mode === "voiture" && !Vm.enLair) poser(Vm.x, Vm.y, Vm.z, Vm.cap, 2.5, 5.0);
     for (const v of this.vie.vehicules) if (v.f.milieu === "terre" && v.auSol && v.objet.visible && Math.hypot(v.x - x, v.y - y) < 90) poser(v.x, v.y, v.z, v.cap, v.f.l * 2 + 0.75, v.f.L * 2 + 0.9, v.objet);
-    for (const g of this.vie.gens) { if (g.sol || Math.hypot(g.x - x, g.y - y) > 38) continue; const z = g.z ?? D.marche(g.x, g.y); if (!Number.isNaN(z)) poser(g.x, g.y, z, 0, 0.85, 0.85); }
+    for (const g of this.vie.gens) { if (g.sol || g.couche || ["baigneur", "surfeur", "kite"].includes(g.jeu) || Math.hypot(g.x - x, g.y - y) > 38) continue; const z = g.z ?? D.marche(g.x, g.y); if (!Number.isNaN(z)) poser(g.x, g.y, z, 0, 0.85, 0.85); }
     O.count = k; O.instanceMatrix.needsUpdate = true;
   }
 }

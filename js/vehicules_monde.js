@@ -44,7 +44,7 @@ export const FICHES_MONDE = {
   yacht: navire("le yacht", 28, 6, 8, 15, 1.8, 120000, { tirant: 1.5, rayon: 24 }),
   porteconteneurs: navire("le porte-conteneurs", 120, 25, 44, 11, 0.35, 9000000, { tirant: 7 }),
   cuirasse: navire("le navire de guerre", 90, 17, 28, 20, 2.4, 3000000, { tirant: 6, rayon: 48, recul: 66, haut: 42, tourelle: { y: 9, z: -38, cy: 1.9, cz: -2.6, long: 9.5, az: 1.1, el: 0.6, min: -0.16, max: 0.9, tir: 1.6, portee: 900, oeil: [0, 5.5, 1.5] } }),
-  sousmarin: navire("le sous-marin", 66, 9, 15, 17, 2.4, 2500000, { tirant: 5.2, rayon: 34, recul: 48, haut: 31, tourelle: { y: 9.4, z: -19, cy: 1.3, cz: -0.5, long: 3.4, az: 1.8, el: 1.1, min: -0.25, max: 1, tir: 0.4, portee: 900, oeil: [0, 9.5, 8] } }),
+  sousmarin: navire("le sous-marin", 66, 9, 15, 17, 2.4, 2500000, { plonge: 11, tirant: 5.2, rayon: 34, recul: 48, haut: 31, tourelle: { y: 9.4, z: -19, cy: 1.3, cz: -0.5, long: 3.4, az: 1.8, el: 1.1, min: -0.25, max: 1, tir: 0.4, portee: 900, oeil: [0, 9.5, 8] } }),
   paquebot: navire("le paquebot", 140, 31, 49, 12, 0.35, 20000000, { tirant: 7 }),
   canotsauvetage: navire("le canot de sauvetage", 5.2, 3, 1, 19, 5, 700, { couleurs: [0xc8321e, 0xe8741c], tirant: 0.25, rayon: 8, recul: 8.5, haut: 3, oeil: [0, 1.9, 0.7], debout: [0, 0.35, 0.8], ferme: false, flane: 7 }),
   troismats: navire("le trois-mâts", 48, 12.8, 29, 7, 0.45, 500000, { tirant: 3.2, rayon: 34 }),

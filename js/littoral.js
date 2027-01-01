@@ -99,7 +99,7 @@ export class Littoral {
     if (!p) return null;
     if (jeu === "surfeur" && this.mer.exposition(p.x, p.y) < 0.6) return null;
     if (["bronzeur", "sauveteur", "cerfvolant", "enfant"].includes(jeu) && this.l.some((g) => Math.hypot(g.x - p.x, g.y - p.y) < (jeu === "cerfvolant" ? 25 : 4))) return null;
-    const g = this.vie.creerPnj(p.x, p.y, jeu === "chichis" ? "marchand" : "plage", { jeu, cap: Math.atan2(p.n[0], p.n[1]), n: p.n, loisir: (g, dt, z) => this[jeu](g, dt, z) });
+    const g = this.vie.creerPnj(p.x, p.y, jeu === "chichis" ? "marchand" : "plage", { jeu, ...(["sauveteur", "surfeur", "kite"].includes(jeu) ? { f: 0 } : {}), cap: Math.atan2(p.n[0], p.n[1]), n: p.n, loisir: (g, dt, z) => this[jeu](g, dt, z) });
     if (!g) return null;
     const T = g.tenue, M = hasard(MAILLOTS);
     T.jupe = false; T.coiffe = "aucune"; g.metier = METIER[jeu][g.f]; g.cliches = [...PAROLES[jeu]].sort(() => Math.random() - 0.5); g.groupe = new THREE.Group(); g.x0 = g.x; g.y0 = g.y;
@@ -149,7 +149,7 @@ export class Littoral {
     const nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, q = this.prof(nx, ny);
     if (q > 0.55 && q < 1.8) { g.x = nx; g.y = ny; g.u = 0.35; } else { g.vx = -g.vx; g.vy = -g.vy; if (!(p > 0.3)) return false; }
     this.vie.tourner(g, Math.atan2(g.vx, g.vy), dt); g.couche = 0; g.bras = undefined;
-    if (g.nage) { g.couche = -1.4; g.bras = 2.4 + Math.sin(g.t * 5) * 1.0; this.tenir(g, s - 0.1); } else this.tenir(g, Math.max(h, s - 1.25 * g.taille));
+    if (g.nage) { g.couche = -1.53; g.bras = 2.4 + Math.sin(g.t * 5) * 1.0; this.tenir(g, s - 0.27); } else this.tenir(g, Math.max(h, s - 1.25 * g.taille));
     return true;
   }
   poser_kite(g) { const c = hasard(VIVES), d = hasard(VIVES); g.planche = objet("twintip", c); g.voile = objet("aile", c, d); g.fils = [this.fil(g), this.fil(g)]; g.groupe.add(g.planche, g.voile); g.sens = signe(); g.tb = entre(8, 16); g.v = 0; g.saute = 0; g.vz = 0; }
@@ -173,7 +173,7 @@ export class Littoral {
   poser_bronzeur(g) {
     const s = objet("serviette", hasard(VIVES), hasard(VIVES)), z = g.z; s.position.set(g.x + Math.sin(g.cap) * 0.0, z, -g.y); s.rotation.y = -g.cap; g.groupe.add(s);
     if (Math.random() < 0.55) { const p = objet("parasol", hasard(VIVES), 0xf4f2ea), a = g.cap + 2.3; p.position.set(g.x + Math.sin(a) * 1.1, z - 0.1, -(g.y + Math.cos(a) * 1.1)); p.rotation.z = 0.12; g.groupe.add(p); }
-    g.allonge = Math.random() < 0.6;
+    g.allonge = Math.random() < 0.6; g.serviette = true;
   }
   bronzeur(g, dt, z) {
     const J = this.vie.joueur, pres = J.mode === "pied" && Math.hypot(J.x - g.x0, J.y - g.y0) < 3, k = g.allonge && !pres;      // on se redresse pour causer

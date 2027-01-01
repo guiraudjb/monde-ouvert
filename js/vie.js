@@ -14,6 +14,7 @@ import { Riposte } from "./riposte.js";
 import { Soins } from "./soins.js";
 import { Enseignes } from "./enseignes.js";
 import { Littoral, VUE_LITTORAL } from "./littoral.js";
+import { Naturisme } from "./naturisme.js";
 import { terroirDe, cleTerroir, PRENOMS, METIERS, CEDE, ECART, NB_SPECIALITES } from "./terroir.js";
 
 const PNJ_NAIT = 85, PNJ_MEURT = 115, PNJ_CALME = 160;    // PNJ_CALME : au-dessus de cette hauteur, plus personne en bas
@@ -128,7 +129,7 @@ export class Vie {
     this.monde = joueur.mondeVoiture();
     this.foule = new Foule(scene); this.gens = []; this.vehicules = []; this.etal = null;
     this.acc = 0; this.accLent = 0; this.commune = null; this.terroir = null;
-    this.casse = new Casse(scene, this.monde); this.soins = new Soins(this); this.enseignes = new Enseignes(this); this.littoral = new Littoral(this); this.incidents = new Incidents(this); this.riposte = new Riposte(this); this.armes = new Armes(this, camera);
+    this.casse = new Casse(scene, this.monde); this.soins = new Soins(this); this.enseignes = new Enseignes(this); this.littoral = new Littoral(this); this.naturisme = new Naturisme(this); this.incidents = new Incidents(this); this.riposte = new Riposte(this); this.armes = new Armes(this, camera);
     joueur.onChute = (v) => { this.armes.blesser((v - 10) * 6, true); };
     joueur.onCasse = (el, cap, v, moi) => { const n = this.casse.detacher(el, cap, v); if (n && moi) this.incidents.degradation(n, el.x, el.y); };
     this.goutes = new Set(JSON.parse(localStorage.getItem(CLE) || "[]"));
@@ -147,7 +148,7 @@ export class Vie {
   creerPnj(x, y, role, options = {}) {
     const z = this.monde.marche(x, y);
     if (Number.isNaN(z) || !this.terroir) return null;
-    const T = this.terroir, f = Math.random() < 0.5 ? 1 : 0, noms = T.prenoms && Math.random() < 0.7 ? T.prenoms : PRENOMS;
+    const T = this.terroir, f = options.f ?? (Math.random() < 0.5 ? 1 : 0), noms = T.prenoms && Math.random() < 0.7 ? T.prenoms : PRENOMS;
     const g = {
       x, y, z, cap: Math.random() * 6.283, u: 0, phase: Math.random() * 6, t: Math.random() * 9, saut: 0, vs: 0, geste: 0, f, role, terroir: T, taille: (f ? 0.94 : 1) * (0.94 + Math.random() * 0.12),
       nom: hasard(noms[f]), metier: role === "marchand" ? (f ? "productrice au marché" : "producteur au marché") : hasard(METIERS)[f], allure: 1 + Math.random() * 0.5, dit: 0,
@@ -361,7 +362,7 @@ export class Vie {
     }
     const haut = this.infos.heure();
     if (haut > 7 && haut < 20.5 && n.air < MAX_AIR && Math.random() < 0.5) {
-      const pose = n.pose < 1, h_ = Math.random(), type = h_ < 0.34 ? "ulm" : h_ < 0.6 ? "montgolfiere" : h_ < 0.74 ? "avionbrousse" : h_ < 0.88 ? "helicoleger" : pose ? "ulm" : h_ < 0.97 ? "avionligne" : "chasseurancien", a = Math.random() * 6.283, ciel = FICHES[type].ciel, r = pose ? 50 + Math.random() * 130 : ciel ? 1700 : 350 + Math.random() * 700;
+      const pose = n.pose < 1, h_ = Math.random(), type = h_ < 0.34 ? "ulm" : h_ < 0.6 ? "montgolfiere" : h_ < 0.74 ? "avionbrousse" : h_ < 0.88 ? "helicoleger" : pose ? "ulm" : h_ < 0.94 ? "avionligne" : h_ < 0.97 ? "chasseurancien" : hasard(["avionappui", "intercepteur", "avionradar"]), a = Math.random() * 6.283, ciel = FICHES[type].ciel, r = pose ? 50 + Math.random() * 130 : ciel ? 1700 : 350 + Math.random() * 700;
       const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, s = this.monde.marche(px, py);
       if (Number.isNaN(s)) return;
       if (pose) {       // garé dans un pré dégagé et presque plat
@@ -463,10 +464,10 @@ export class Vie {
     if ((J.mode === "voiture" || (E && E.auSol)) && Math.abs(J.vitesse) > 3) { this.menaces.push([J.x, J.y, Math.sin(J.cap) * J.vitesse, Math.cos(J.cap) * J.vitesse, J]); }
     for (const v of this.vehicules) if (v !== J.vehicule && v.milieu === "terre" && v.u > 4) this.menaces.push([v.x, v.y, Math.sin(v.cap) * v.u, Math.cos(v.cap) * v.u, v]);
     this.incidents.maj(dt); this.ecarter();
-    this.casse.maj(dt); this.armes.maj(dt); this.soins.maj(dt); this.enseignes.maj(dt); this.littoral.maj(dt);
+    this.casse.maj(dt); this.armes.maj(dt); this.soins.maj(dt); this.enseignes.maj(dt); this.littoral.maj(dt); this.naturisme.maj(dt);
     this.vehicules = this.vehicules.filter((v) => {
       if (v === J.vehicule) return true;
-      const garde = !v.perdu && Math.hypot(v.x - J.x, v.y - J.y) < (v.mission ? 900 : v.milieu !== "air" && E && !E.auSol ? 800 : v.auLarge ? 1500 : OUBLI[v.milieu]) && v.majSeul(dt, v.occupe && this.gene(v));
+      const garde = !v.perdu && Math.hypot(v.x - J.x, v.y - J.y) < (v.mission ? 900 : v.milieu !== "air" && E && !E.auSol ? 800 : v.hostile ? 2500 : v.auLarge ? 1500 : OUBLI[v.milieu]) && v.majSeul(dt, v.occupe && this.gene(v));
       if (!garde) v.retirer();
       return garde;
     });
