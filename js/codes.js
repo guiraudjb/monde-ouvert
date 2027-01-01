@@ -1,6 +1,7 @@
 // Garage et codes : tous les engins (voiture, avion, hélicoptère…) et les effets. Au clavier : Y ouvre la liste, on tape le code. À la manette : LB + RB maintenus, puis quatre appuis sur la croix ;
 // ou la liste depuis la page d'aide (Start, puis Y).
 import { FICHES, ROULABLE } from "./vehicules.js";
+import { VERSIONS } from "./versions_course.js";
 
 const F = { h: "↑", b: "↓", g: "←", d: "→" };
 // code, séquence sur la croix, intitulé, véhicule ou effet
@@ -18,10 +19,11 @@ const CODES = [
   ["CARNET", "bddb", "Remettre le carnet à zéro (à valider deux fois)", "carnet"],
 ];
 // véhicules ajoutés : nom à taper et type ; la séquence de la croix est prise parmi celles qui restent libres, toujours dans le même ordre
-const NEUFS = { "Sur terre": "SPRINT breakcourse,BAVAROIS berline80,AILERON aileron,BALADE toutchemin,CUBE petitecarree,COMPACT compacte,HAYON croupe,LAME affutee,FAMILLE familiale,ARTISAN artisan,PUCE puce,BILLE rondelette,PAPI tricorps,SOLEIL meridionale,CONFORT grandeberline,WATT electrique,ANGLE anguleuse,NAVETTE minibus,ROUTIER poidslourd,PICKUP pickup,CHANTIER pickuptravail,ROULOTTE autocaravane,SCOOT scooter,GUIDON motoancienne,PALETTE elevateur",
+const NEUFS = { "Sur terre": "SPRINT breakcourse,BAVAROIS berline80,AILERON aileron,BALADE toutchemin,CUBE petitecarree,COMPACT compacte,HAYON croupe,LAME affutee,FAMILLE familiale,ARTISAN artisan,PUCE puce,BILLE rondelette,PAPI tricorps,SOLEIL meridionale,CONFORT grandeberline,WATT electrique,ANGLE anguleuse,NAVETTE minibus,ROUTIER poidslourd,PICKUP pickup,CHANTIER pickuptravail,ROULOTTE autocaravane,SCOOT scooter,GUIDON motoancienne,PALETTE elevateur,QUATRELLE quatrelle,BOMBINE bombinette,DEUDEUCHE deudeuche,MUSE muse,GRANDPAPA grandbreak,CARREE carree,MINUSCULE minuscule,OURSONNE oursonne,VIEILLE jeep,CITADINE citadine,SURFEUR van",
   "Dans les airs": "LIGNE avionligne,BROUSSE avionbrousse,SONIQUE supersonique,ANCIEN chasseurancien,APPUI avionappui,RADAR avionradar,DELTA intercepteur,PALES helicoleger",
   "Sur l'eau": "VOILE croiseur,REMORQUE remorqueur,YACHT yacht,CARGO porteconteneurs,MARINE cuirasse,PLONGEE sousmarin,CROISIERE paquebot,SECOURS canotsauvetage,CORSAIRE troismats",
-  "Véhicules de guerre": "MITRAILLE jeeparmee,ECLAIREUR vbl,ASSAUT helicombat,BOURDON drone" };
+  "Véhicules de guerre": "MITRAILLE jeeparmee,ECLAIREUR vbl,ASSAUT helicombat,BOURDON drone",
+  "Versions de course": VERSIONS.map((l) => `${l[3]} ${l[0]}`).join(",") };
 const TITRES = new Map(), PRISES = new Set(CODES.map((c) => c[1]));
 {
   const libres = []; for (let i = 0; i < 256; i++) { const s = [6, 4, 2, 0].map((k) => "hbgd"[(((i * 91 + 17) & 255) >> k) & 3]).join(""); if (!PRISES.has(s)) libres.push(s); }

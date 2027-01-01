@@ -27,7 +27,7 @@ export const FICHES_MONDE = {
   poidslourd: auto("le poids lourd", 13.2, 2.5, 3.9, 25, 1.9, 24000, { rayon: 9, oeil: [-0.6, 2.5, -5.0], recul: 18, haut: 6.5, couleurs: [0xb3261e, 0x1f4e8c, 0xe9e7e0, 0x2f6b46, 0xe08a1c], ecrase: 0 }),
   pickup: auto("le pick-up", 5.1, 1.85, 1.8, 44, 4.8, 1850, { toutTerrain: true, molle: 1.5 }),
   pickuptravail: auto("le pick-up de chantier", 5.0, 1.75, 1.75, 41, 4.2, 1600, { toutTerrain: true, molle: 1.7, couleurs: [0x2d5f9e, 0xe9e7e0, 0xb01c1c, 0x8a7d5a] }),
-  autocaravane: auto("l'autocaravane", 7.2, 2.3, 3.2, 27, 2.6, 4200, { rayon: 7, oeil: [-0.5, 2.0, -2.5], recul: 11.5, haut: 4.8, molle: 1.6, couleurs: [0x8a5a3c, 0x2a5da0, 0x3a7a6a] }),
+  autocaravane: auto("l'autocaravane", 7.2, 2.6, 3.2, 27, 2.6, 4200, { rayon: 7, oeil: [-0.5, 2.0, -2.5], recul: 11.5, haut: 4.8, molle: 1.6, couleurs: [0x8a5a3c, 0x2a5da0, 0x3a7a6a] }),
   scooter: { nom: "le scooter", milieu: "terre", deuxRoues: true, v: 25, acc: 4.2, rayon: 2.4, l: 0.35, L: 0.88, oeil: [0, 1.6, 0.1], recul: 4.2, haut: 1.9, hauteur: 1.7, couleurs: [0x9fc4b8, 0xb01c1c, 0xe9e1c8, 0x2d5f9e, 0x17181a], assis: [0, 0.8, 0.28], masse: 190 },
   motoancienne: { nom: "la moto de collection", milieu: "terre", deuxRoues: true, v: 40, acc: 7, rayon: 3.2, l: 0.42, L: 1.1, oeil: [0, 1.6, 0.1], recul: 4.8, haut: 2, hauteur: 1.7, couleurs: [0x3f4a2c, 0x17181a, 0x6b2430], assis: [0, 0.78, 0.25], masse: 290 },
   elevateur: auto("le chariot élévateur", 3.4, 1.25, 2.1, 7, 2, 3200, { rayon: 2, oeil: [0, 1.9, 0.5], recul: 6, couleurs: [0xe6a02c], ferme: false }),

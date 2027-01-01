@@ -4,16 +4,18 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere, mouiller } from "./rendu.js";
 import { FICHES_MONDE, PLACE_MONDE } from "./vehicules_monde.js";
+import { VERSIONS, preparer } from "./versions_course.js";
+import { equiper } from "./kits.js";
 
 // type du jeu -> fichier ; auteurs et licences : page des crédits
 export const DETAILLES = { jeep: "jeep", deudeuche: "deudeuche", quatrelle: "quatrelle", bombinette: "bombinette", grandbreak: "grandbreak", vbl: "vbl", blinde: "griffon", char: "leclerc", muse: "muse", carree: "carree", minuscule: "minuscule", oursonne: "oursonne", van: "van",
   gendarmerie: ["gend_duster", "gend_kangoo"], fourgon: "gend_fourgon", police: "police_kangoo", fourgonpolice: "police_fourgon", crs: "crs", municipale: ["muni_duster", "muni_kangoo"] };
 // dans la circulation, une partie des véhicules ordinaires laisse la place aux modèles détaillés : [type, part]
-const PLACE = { tracteur: [["jeep", 0.2]], fourgonnette: [["quatrelle", 0.6]], citadine: [["bombinette", 0.18], ["grandbreak", 0.12], ["muse", 0.2], ["carree", 0.18], ["oursonne", 0.12], ["minuscule", 0.08], ["municipale", 0.03]], camion: [["vbl", 0.08]] };
+const PLACE = { deudeuche: [["quatrelle", 0.12], ["tricorps", 0.12], ["petitecarree", 0.12], ["muse", 0.12], ["oursonne", 0.1], ["carree", 0.08]], tracteur: [["jeep", 0.2]], fourgonnette: [["quatrelle", 0.6]], citadine: [["bombinette", 0.18], ["grandbreak", 0.12], ["muse", 0.2], ["carree", 0.18], ["oursonne", 0.12], ["minuscule", 0.08], ["municipale", 0.03]], camion: [["vbl", 0.08]] };
 for (const k of Object.keys(FICHES_MONDE)) DETAILLES[k] = k;
-DETAILLES.jeeparmee = "jeep";
+DETAILLES.jeeparmee = "jeep"; DETAILLES.citadine = ["rondelette", "puce", "meridionale"]; for (const [t, b] of VERSIONS) if (DETAILLES[b]) DETAILLES[t] = b === "citadine" ? "rondelette" : DETAILLES[b];
 for (const [t, l] of Object.entries(PLACE_MONDE)) PLACE[t] = [...(PLACE[t] || []).map(([k, p]) => [k, p * (t === "citadine" ? 0.29 : 0.55)]), ...l];
-export const varier = (type) => { let h = Math.random(); for (const [t, p] of PLACE[type] || []) if ((h -= p) < 0) return t; return type; };
+export const varier = (type) => { let h = Math.random(); for (const [t, p] of PLACE[type] || []) if ((h -= p) < 0) return preparer(t); return preparer(type); };
 
 const LOIN = 40, fichiers = new Map(), teintes = new Map();
 function lire(nom) {
@@ -75,7 +77,8 @@ export async function habiller(v, simple) {
     const [x, y, z, l, h, p] = T.gyro; v.gyros.forEach((g, k) => { g.position.set(k ? x : -x, y, z); g.scale.set(l / 0.3 * 1.04, h / 0.12 * 1.1, p / 0.2 * 1.06); });
   }
   if (!T.chenille && v.f.milieu === "terre") n[0].add(...feux(T)), n[1].add(...feux(T));
-  v.rayonRoue = T.rayon || 0.33; lod.addLevel(n[0], 0); lod.addLevel(n[1], LOIN * Math.max(1, v.f.L / 3), 0.1); lod.position.y = -(v.f.tirant || 0); v.objet.add(lod); v.objet.remove(simple); v.detail = lod;
+  v.rayonRoue = T.rayon || 0.33; if (v.f.course) equiper(v, n, T.nom);
+  lod.addLevel(n[0], 0); lod.addLevel(n[1], LOIN * Math.max(1, v.f.L / 3), 0.1); lod.position.y = -(v.f.tirant || 0); v.objet.add(lod); v.objet.remove(simple); v.detail = lod;
 }
 // la nuit, les phares et les feux arrière brillent : une lueur devant chaque optique, à la largeur et à la hauteur du modèle
 const halo = (r, v, b) => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), d = g.createRadialGradient(32, 32, 0, 32, 32, 32), k = (a) => `rgba(${r},${v},${b},${a})`; d.addColorStop(0, "rgba(255,255,255,1)"); d.addColorStop(0.16, k(0.95)); d.addColorStop(0.4, k(0.3)); d.addColorStop(1, k(0)); g.fillStyle = d; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };

@@ -3,7 +3,7 @@
 // Une station « local » passe une chanson du département traversé sur trois, entre celles d'ailleurs ; en changeant de département, on
 // entend d'abord une chanson du pays. Jamais deux fois de suite le même titre.
 //   U ou molette au volant : station suivante, puis éteinte
-const CLE = "monde-radio-v1", SANS = new Set(["velo", "mobylette", "barque", "plate", "canoe", "voilier", "montgolfiere", "scooter", "motoancienne", "croiseur", "troismats"]);
+const CLE = "monde-radio-v1", SANS = new Set(["velo", "velo_course", "mobylette_kit", "scooter_kit", "motoancienne_sprint", "mobylette", "barque", "plate", "canoe", "voilier", "montgolfiere", "scooter", "motoancienne", "croiseur", "troismats"]);
 
 export class Radio {
   // pays() -> clé du terroir (terroir.js) : numéro de département, ou 64b pour le Pays basque
