@@ -112,5 +112,5 @@ export function rouler(v) {
     return avancerChenilles(v, a[0], a[1]);
   }
   if (Math.abs(d) < 5) v.tourRoue = ((v.tourRoue || 0) - d / v.rayonRoue) % (2 * Math.PI);
-  for (const m of v.roues) m.rotation.set(v.tourRoue, m.userData.avant ? -(v.volant || 0) * 0.5 : 0, 0);
+  for (const m of v.roues) m.rotation.set(v.tourRoue * (m.userData.echelle || 1), m.userData.avant ? -(v.volant || 0) * 0.5 : 0, 0);
 }

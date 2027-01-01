@@ -195,6 +195,8 @@ function dansAnneau(x, y, r) {
   return c;
 }
 const communeEn = (x, y) => communes.find((c) => x > c._b[0] && x < c._b[2] && y > c._b[1] && y < c._b[3] && contourDe(c).some((a) => dansAnneau(x, y, a)));
+// pays d'une dalle : commune qui la contient, sinon mairie la plus proche
+dalles.pays = (x, y) => { let c = communeEn(x, y); if (!c) { let m = 1e12; for (const q of communes) { const d = (q.mairie[0] - x) ** 2 + (q.mairie[1] - y) ** 2; if (d < m) { m = d; c = q; } } } return c && c.dep === "64" && x + secteurs.ox < 388000 ? "64b" : c && (c.insee.startsWith("2A") || c.insee.startsWith("2B") ? c.insee.slice(0, 2) : c.dep); };
 const PETITS = new Set(["de", "du", "des", "la", "le", "les", "et", "à", "au", "aux", "sur", "en"]);
 const capitale = (s) => s.toLowerCase().split(" ").map((m, i) => {
   if (i > 0 && PETITS.has(m)) return m;

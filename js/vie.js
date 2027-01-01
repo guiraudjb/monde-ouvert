@@ -437,7 +437,7 @@ export class Vie {
         const e = (c) => Math.hypot(Math.max(c._b[0] - J.x, 0, J.x - c._b[2]), Math.max(c._b[1] - J.y, 0, J.y - c._b[3]));
         this.commune = this.infos.communes().reduce((m, c) => (!m || e(c) < e(m) ? c : m), null);
       }
-      if (this.commune) this.terroir = terroirDe(this.commune.dep, J.x + this.secteurs.ox);
+      if (this.commune) this.terroir = terroirDe(this.commune.dep, J.x + this.secteurs.ox); this.foule.habitants.pays = this.terroir ? cleTerroir(this.terroir) : null;
       if (enBas) this.marche();
     }
     if ((this.acc += dt) > 0.25) {

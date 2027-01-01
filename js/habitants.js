@@ -60,6 +60,23 @@ class Personnage {
 
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, "YXZ"), _v = new THREE.Vector3(), _un = new THREE.Vector3(1, 1, 1), L = Array.from({ length: NB }, () => new THREE.Matrix4()), _x = new THREE.Matrix4();
 
+// gens du pays : métier annoncé et phrases à eux, accordés à leur tenue
+const GENS = {
+  berger: ["berger", "Là-haut, j'ai deux cents brebis et un chien. C'est le chien qui commande.", "Le réseau, en estive, c'est une cloche par bête.", "Si le brouillard descend, asseyez-vous. Si l'orage arrive, courez."],
+  pelotari: ["pelotari", "La pelote, ça se joue à main nue. Ou à la pala, si on tient à ses doigts.", "Le fronton, c'est la place du village. Le reste est autour.", "Cinquante points, et après on mange."],
+  ostreicultrice: ["ostréicultrice", "Trois ans pour faire une huître, trois secondes pour la gober.", "On travaille à l'heure de la marée. Elle ne fait pas les trente-cinq heures.", "Du citron ? Si vous voulez cacher le goût, oui."],
+  pecheur: ["pêcheur", "La mer était belle ce matin. Elle a changé d'avis à dix heures.", "Le poisson, je ne vous dirai pas où. Mais il y en a.", "Ce qui brille à la criée, c'est la fraîcheur, pas le prix."],
+  vigneron: ["vigneron", "Un bon vin, c'est du soleil, du schiste ou du calcaire, et beaucoup de patience.", "La grêle, c'est dix minutes. L'année, c'est douze mois.", "Goûtez d'abord, vous parlerez du prix après."],
+  vendangeuse: ["vendangeuse", "Le premier jour, on a mal au dos. Le deuxième, on ne sait plus où c'est.", "On se lève à six heures, mais on chante à neuf.", "Attention aux sécateurs, ils ne font pas la différence."],
+  surfeur: ["moniteur de surf", "La houle rentre ce soir, l'eau est à quinze. C'est parfait.", "Le vent de terre, c'est la vie. Le vent de mer, c'est le café.", "On ne se bat pas contre la vague. On négocie."],
+  rugbyman: ["rugbyman", "Dimanche, on reçoit. Enfin… on les reçoit bien, surtout.", "Je joue pilier. Le ballon, on m'en a parlé.", "La troisième mi-temps, c'est là qu'on soigne les deux premières."],
+  eleveur: ["éleveur", "Chacune a son nom et son caractère. Comme à la mairie.", "Une vache qui a de l'herbe et de l'eau ne demande pas l'heure.", "Le fromage, il faut lui parler. Et le retourner."],
+  eleveuse: ["éleveuse", "La traite, c'est matin et soir, Noël compris.", "Elles me reconnaissent au bruit du quad.", "Fermez la barrière derrière vous, et on restera amis."],
+  randonneuse: ["randonneuse", "Encore six cents mètres de dénivelé. On m'avait dit « une promenade ».", "Le refuge est complet, mais le sol a l'air confortable.", "Les marques rouges et blanches, c'est le chemin. Les croix, c'est l'erreur."],
+  truffier: ["trufficulteur", "Où je les trouve ? Dans la terre.", "Mon chien a un meilleur nez que le vôtre, sans vous vexer.", "Une belle truffe, ça se sent avant de se voir, et ça se paie avant de se sentir."],
+  forestier: ["bûcheron", "Cet arbre-là, mon grand-père l'a planté. Le suivant, c'est moi.", "Quand je crie, on ne regarde pas en l'air : on recule.", "Le grumier passe à seize heures, rangez-vous bien à droite."],
+  paludiere: ["saunière", "La fleur de sel se cueille le soir, quand le vent d'est a soufflé.", "Ici, on prie pour qu'il ne pleuve pas. Les voisins maraîchers, l'inverse.", "Le marais, c'est un jardin où il ne pousse que du sel."],
+};
 export class Habitants {
   constructor(groupe) { this.groupe = groupe; this.liste = null; this.table = new Map(); this.enCours = 0; this.file = []; fetch("pnj/liste.json").then((r) => (r.ok ? r.json() : null)).then((l) => { this.liste = l; }).catch(() => {}); }
   // quel personnage pour cet habitant ? d'après son rôle, son sexe, puis au hasard mais toujours le même
@@ -69,12 +86,14 @@ export class Habitants {
     const m = (g.metier || "").toLowerCase(), T = g.tenue;
     let role = /pompi/.test(m) ? "pompier" : /gendarme/.test(m) ? "gendarme" : /polic|crs|agent/.test(m) ? "police" : /soldat/.test(m) ? "soldat" : g.outil === "fusil" ? "chasseur" : g.outil === "fourche" ? "agriculteur" : g.role === "marchand" ? "marchand" : "civil";
     if (T.maillot !== undefined || g.loisir) return (g.modele = null);        // baigneurs, surfeurs : ancien corps
-    const l = this.liste.filter((p) => p.roles.includes(role)), s = l.filter((p) => p.sexe === (g.f ? "f" : "h")), c = s.length ? s : l;
+    // gens du pays : ailleurs on ne les voit jamais, chez eux ils font la moitié des rencontres
+    const du = (p) => !p.deps || p.deps.includes(this.pays), tous = this.liste.filter((p) => p.roles.includes(role) && du(p)), vus = new Set((this.gens || []).filter((o) => o !== g).map((o) => o.modele)), ici = tous.filter((p) => p.deps && p.sexe === (g.f ? "f" : "h") && !vus.has(p.nom)), l = ici.length && Math.random() < (role === "agriculteur" ? 0.85 : 0.5) ? ici : tous, s = l.filter((p) => p.sexe === (g.f ? "f" : "h")), c = s.length ? s : l;
     if (!c.length) return (g.modele = null);
     // de préférence un personnage qu'on ne voit pas déjà
     const pris = new Map(); for (const o of this.gens || []) if (o !== g && o.modele) pris.set(o.modele, (pris.get(o.modele) || 0) + 1);
     const min = Math.min(...c.map((p) => pris.get(p.nom) || 0)), k = c.filter((p) => (pris.get(p.nom) || 0) === min);
-    const pret = k.filter((p) => this.table.get(p.nom)), q = pret.length && Math.random() < 0.5 ? pret : k; return (g.modele = q[Math.floor(Math.random() * q.length)].nom);
+    const nommer = (q) => { const G = GENS[q.nom]; if (G && !g.service) { g.metier = G[0]; g.cliches = [...G.slice(1)].sort(() => Math.random() - 0.5); } return (g.modele = q.nom); };
+    const pret = k.filter((p) => this.table.get(p.nom)), q = pret.length && Math.random() < 0.5 ? pret : k; return nommer(q[Math.floor(Math.random() * q.length)]);
   }
   charger(nom) {
     if (this.enCours >= 2) return;

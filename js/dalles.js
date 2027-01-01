@@ -15,6 +15,8 @@ import { construireSignalisation } from "./signalisation.js";
 import { construireEauDalle } from "./eau.js";
 import { Mer } from "./mer.js";
 import { lireDalle, jsonDalle, photoDalle } from "./sources.js";
+import { construireRegion } from "./region.js";
+import { construireLointain, ANNEAUX } from "./lointain.js";
 import { construireCampagne, masqueFosses } from "./campagne.js";
 
 // ?lidar : anciens toits tirés directement de la grille LiDAR
@@ -337,6 +339,7 @@ export class Dalles {
       if (this.enVol >= 4) break;
       this.charger(d);
     }
+    this.lointains(kx, ky);
     // Constructions par tranches : quelques millisecondes par image, davantage tant que le joueur attend.
     // Une dalle lointaine (relief et photo) est faite d'un coup, une par image au plus : l'horizon n'attend pas les villes.
     if (this.file.length) {
@@ -355,6 +358,30 @@ export class Dalles {
       else if (d.niveau === 1) this.stats.niveau1++;
     }
   }
+
+  // Maisons, routes et arbres simplifiés des dalles proches qui n'ont pas droit au détail : quand il ne reste rien de plus pressé, une à la fois.
+  lointains(kx, ky) {
+    if (this.filLoin) {
+      const { d, it } = this.filLoin, fin = performance.now() + (Q.rang ? 3 : 2); let r;
+      try { do r = it.next(); while (!r.done && performance.now() < fin); } catch (e) { console.warn("lointain", d.k, e); this.filLoin = null; d.moyen = 2; return; }
+      if (!r.done) return;
+      this.filLoin = null;
+      if (d.mesh1 && d.niveau === 1) { const g = r.value; d.mesh1.add(g); d.mesh1.matrixWorldAutoUpdate = true; d.mesh1.updateMatrixWorld(true); d.mesh1.matrixWorldAutoUpdate = false; } else this.jeterLointain(r.value);
+      return;
+    }
+    if (this.volLoin || this.enVol > 1 || this.chantier || this.patient) return;
+    let m = null;
+    for (const d of this.d.values()) if (!d.moyen && !d.leger && d.niveau === 1 && d.voulu === 1 && d.mesh1 && Math.max(Math.abs(d.kx - kx), Math.abs(d.ky - ky)) <= ANNEAUX && (!m || d.dist < m.dist)) m = d;
+    if (!m) return;
+    m.moyen = 1; this.volLoin = true; const d = m, sol = d.mesh1;
+    Promise.all([jsonDalle(d.k, "dalle.json"), jsonDalle(d.k, "maisons.json"), jsonDalle(d.k, "routes.json"), lireDalle(d.k, "arbres.bin")]).then(([json, maisons, routes, arbres]) => {
+      if (d.mesh1 !== sol || d.voulu !== 1 || !json) return;
+      const h = d.h, c = 8, L = (v) => Math.min(Math.max(v, 0), N - 1.001), H = (i, j) => h[Math.min(j * c, N - 1) * N + Math.min(i * c, N - 1)];
+      const Z = (x, y) => { const u = L((x - d.o[0]) / PAS) / c, v = L((1000 - y + d.o[1]) / PAS) / c, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return a + b < 1 ? H(i, j) + (H(i + 1, j) - H(i, j)) * a + (H(i, j + 1) - H(i, j)) * b : H(i + 1, j + 1) + (H(i, j + 1) - H(i + 1, j + 1)) * (1 - a) + (H(i + 1, j) - H(i + 1, j + 1)) * (1 - b); };
+      this.filLoin = { d, it: construireLointain({ json, maisons, routes, arbres: new Float32Array(arbres || 0), Z, o: d.o }) };
+    }).catch((e) => { console.warn("lointain", d.k, e); setTimeout(() => { d.moyen = 0; }, 5000); }).finally(() => { this.volLoin = false; });
+  }
+  jeterLointain(g) { g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); }); }
 
   // avance le chantier en cours pendant ms millisecondes ; faux s'il n'y a rien à faire
   avancer(ms) {
@@ -415,7 +442,8 @@ export class Dalles {
     this.scene.remove(d.mesh1);
     d.mesh1.geometry.dispose(); d.mesh1.material.dispose();
     if (d.photo) { this.secteurs.rendrePhoto(d.photo); d.photo = null; } else d.mesh1.material.map.dispose();
-    d.mesh1 = null;
+    for (const g of d.mesh1.children) this.jeterLointain(g);
+    d.mesh1 = null; d.moyen = 0;
   }
 
   async charger(d) {
@@ -447,21 +475,22 @@ export class Dalles {
         d.construire = () => this.construire1(d, tex, niveau);
       } else {
         await this.secteurs.pourDalle(d.k);     // eau, ponts et options du secteur
+        // fichier absent : null (lireDalle) ; téléchargement raté : la dalle entière est reprise, sinon elle resterait sans routes ni champs
         const [ortho, json, maisons, arbres, routes, campagne] = await Promise.all([
           this.loader.loadAsync(photoDalle(d.k)).then(reduire),
           jsonDalle(d.k, "dalle.json"),
-          TOITS_LIDAR ? null : jsonDalle(d.k, "maisons.json").catch(() => null),
+          TOITS_LIDAR ? null : jsonDalle(d.k, "maisons.json"),
           lireDalle(d.k, "arbres.bin"),
-          jsonDalle(d.k, "routes.json").catch(() => null),
-          jsonDalle(d.k, "campagne.json").catch(() => null),
+          jsonDalle(d.k, "routes.json"),
+          jsonDalle(d.k, "campagne.json"),
         ]);
         const toits = maisons ? null : new Uint16Array(await lireDalle(d.k, "toits.bin"));
         const remarq = this.remarquables.has(d.k)
-          ? await jsonDalle(d.k, "remarquables.json").catch(() => null) : null;
+          ? await jsonDalle(d.k, "remarquables.json") : null;
         const bourg = this.bourgs.has(d.k)
-          ? await jsonDalle(d.k, "bourg.json").catch(() => null) : null;
+          ? await jsonDalle(d.k, "bourg.json") : null;
         const signal = this.signalisation.has(d.k)
-          ? await jsonDalle(d.k, "signalisation.json").catch(() => null) : null;
+          ? await jsonDalle(d.k, "signalisation.json") : null;
         d.parTranches = true;
         d.construire = () => this.construire0(d, ortho, json, toits, new Float32Array(arbres), maisons, routes, campagne, remarq, bourg, signal);
       }
@@ -697,6 +726,10 @@ export class Dalles {
       }
       arbres = new Float32Array(garde);
     }
+    yield;
+    // le pays : troupeaux et objets typiques du département
+    const Pays = yield* construireRegion({ dep: this.pays && this.pays(d.o[0] + 500, d.o[1] + 500), camp: campagne, json, routes, arbres, Z: terrain.hauteur, o: d.o, eau, mer: (x, y) => this.dansMer(x, y), cle: d.k, remarq, signal });
+    arbres = Pays.arbres; groupe.add(Pays.groupe); Pays.collisions.forEach(obstacle); collisions.push(...Pays.collisions);
     yield;
     const ab = yield* construireArbres(arbres, terrain, d.o, liste);
     // index des troncs (collisions) : rayon au pied comme le tronc dessiné (0,2 m x (1 + h/15))

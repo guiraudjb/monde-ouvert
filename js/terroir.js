@@ -1,6 +1,7 @@
 // Terroir de chaque département : ce que disent les habitants (clichés affectueux, écrits à la main,
 // sans IA dans le jeu), ce qu'ils font goûter, comment ils sont coiffés, ce qui roule et navigue chez eux.
 // specialites : [nom avec article, ce qu'on en dit]. bateaux / routiers : types de vehicules.js, répétés pour peser plus.
+import { repandre } from "./vehicules_region.js";
 const TOUS = ["citadine", "citadine", "citadine", "fourgonnette", "deudeuche", "velo", "tracteur", "camion"];
 
 export const TERROIRS = {
@@ -1327,6 +1328,7 @@ export const CEDE = ["Prenez-la, mais ramenez-la avec le plein !", "Oh ! Bon, d'
 export const ECART = ["Oh là ! Doucement !", "Hé, il y a des gens, ici !", "Boudiou, quel chauffard !", "C'est une rue, pas un circuit !"];
 
 // L'ouest des Pyrénées-Atlantiques est le Pays basque (limite approchée : x < 388 km en Lambert 93, au sud de l'Adour)
+repandre(TERROIRS);
 export function terroirDe(dep, xLambert) {
   return TERROIRS[dep === "64" && xLambert < 388000 ? "64b" : dep] || null;
 }

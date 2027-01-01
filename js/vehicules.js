@@ -7,6 +7,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { matiere, mouiller } from "./rendu.js";
 import { construireHelico } from "./aeronefs.js";
 import { DETAILLES, habiller, rouler } from "./modeles3d.js";
+import { FICHES_REGION, FORMES, ROUES, formeRoue } from "./vehicules_region.js";
 
 // ------------------------------------------------------------------ modelage : une seule géométrie colorée par modèle
 export class Forme {
@@ -26,6 +27,12 @@ export class Forme {
   profil(pts, l, couleur, o = {}) {
     const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: l, bevelEnabled: false });
     g.rotateY(-Math.PI / 2); g.translate(l / 2, 0, 0);
+    return this.ajouter(g, couleur, o);
+  }
+  // profil aux arêtes adoucies de b mètres
+  doux(pts, l, couleur, b = 0.05, o = {}) {
+    const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), { depth: Math.max(0.001, l - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2 });
+    g.rotateY(-Math.PI / 2); g.translate(l / 2 - b, 0, 0);
     return this.ajouter(g, couleur, o);
   }
   roues(liste, r, l = 0.2) {
@@ -254,12 +261,13 @@ export const FICHES = {
   municipale: { nom: "la voiture de police municipale", milieu: "terre", v: 42, acc: 5.5, rayon: 5.3, l: 0.9, L: 2.15, oeil: [-0.38, 1.35, 0.05], recul: 6.4, haut: 2.6, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.35, 1.8, 0], sirene: [435, 580], masse: 1400 },
   fourgonpolice: { nom: "le fourgon de police", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3000 },
   crs: { nom: "le fourgon de CRS", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3200 },
+  ...FICHES_REGION,
 };
 for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, drone: 8, ulm: 450, monstertruck: 5000, formule1: 750, limousine: 2800, bus: 12000, quad: 320, kart: 170, moissonneuse: 14000, bulldozer: 20000, hotrod: 1100, grandechelle: 15000, soucoupe: 9000 })) FICHES[k].masse = m;
-MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
+Object.assign(MODELES, FORMES); MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
 // tenue de route conduite par le joueur : accélération de côté en virage (m/s²) et force des freins
-const TENUE = { formule1: 30, kart: 22, hotrod: 17, quad: 16, monstertruck: 15, bombinette: 15, police: 15, gendarmerie: 15, limousine: 12, blinde: 12, bus: 9, grandechelle: 9, moissonneuse: 9, camion: 9, tracteur: 9, velo: 8 };
-const FREINS = { formule1: 26, kart: 17, hotrod: 15, monstertruck: 14, quad: 14, bus: 10, grandechelle: 10, camion: 10, velo: 7 };
+const TENUE = { formule1: 30, kart: 22, hotrod: 17, quad: 16, monstertruck: 15, bombinette: 15, police: 15, gendarmerie: 15, limousine: 12, blinde: 12, bus: 9, grandechelle: 9, moissonneuse: 9, camion: 9, tracteur: 9, velo: 8, enjambeur: 7, betaillere: 8, grumier: 7, laitier: 8, campingcar: 10, chasseneige: 9, mobylette: 10 };
+const FREINS = { formule1: 26, kart: 17, hotrod: 15, monstertruck: 14, quad: 14, bus: 10, grandechelle: 10, camion: 10, velo: 7, betaillere: 10, grumier: 9, laitier: 10, chasseneige: 10, mobylette: 8 };
 const OUBLI = { terre: 330, eau: 330, air: 1900 };
 
 let MAT = null;
@@ -277,6 +285,14 @@ function maillage(type, couleur) {
   const m = new THREE.Mesh(geos.get(cle), MAT || (MAT = mouiller(optiques(matiere({ vertexColors: true, side: THREE.DoubleSide, rug: 0.5, metal: 0.1 })), 3)));
   m.castShadow = m.receiveShadow = true;
   return m;
+}
+// roues à part : une géométrie par taille, partagée
+function monterRoues(v) {
+  v.roues = []; v.rayonRoue = ROUES[v.type][0][2];
+  for (const [x, z, r, l, fine] of ROUES[v.type]) {
+    const cle = `roue${r}|${l}`; if (!geos.has(cle)) geos.set(cle, formeRoue(new Forme(), r, l, fine).geometrie());
+    const m = new THREE.Mesh(geos.get(cle), MAT); m.position.set(x, r, z); m.rotation.order = "YXZ"; m.castShadow = true; m.receiveShadow = true; m.userData.avant = z < 0; m.userData.echelle = v.rayonRoue / r; v.objet.add(m); v.roues.push(m);
+  }
 }
 const BLEU_GYRO = new THREE.MeshBasicMaterial({ color: 0x4aa0ff });
 let geoPilote = null;
@@ -336,7 +352,7 @@ export class Vehicule {
     this.couleur = couleur ?? this.f.couleurs[Math.floor(Math.random() * this.f.couleurs.length)];
     this.objet = new THREE.Group(); this.objet.rotation.order = "YXZ";
     if (type === "helicombat") { const M = construireHelico(); M.helico.position.y = 1.75; this.rotor = M.rotor; M.disque.material.opacity = 0.18; this.objet.add(M.helico); }
-    else { const m = maillage(type, this.couleur); this.objet.add(m); if (DETAILLES[type]) habiller(this, m); }
+    else { const m = maillage(type, this.couleur); this.objet.add(m); if (DETAILLES[type]) habiller(this, m); else if (ROUES[type]) monterRoues(this); }
     if (this.f.tourelle) {
       const T = this.f.tourelle, [corps, tube] = tourelle(type);
       this.tourelle = new THREE.Mesh(corps, MAT); this.tourelle.position.set(T.x || 0, T.y, T.z); this.canon = new THREE.Mesh(tube, MAT); this.canon.position.set(0, T.cy, T.cz); this.tourelle.add(this.canon);
@@ -601,7 +617,7 @@ export class Vehicule {
       this.z += (Math.max(zc, (za + zb) / 2) - this.z) * k;
       this.pente = Math.atan((za - zb) / (2 * e));
       this.assiette += (this.pente - this.assiette) * k;
-      const penche = this.type === "velo" ? (this.volant || 0) * Math.min(0.35, Math.abs(this.u) * 0.05) : -(this.volant || 0) * Math.min(0.05, Math.abs(this.u) * 0.003) * (F.molle || 1);
+      const penche = this.type === "velo" || this.type === "mobylette" ? (this.volant || 0) * Math.min(0.35, Math.abs(this.u) * 0.05) : -(this.volant || 0) * Math.min(0.05, Math.abs(this.u) * 0.003) * (F.molle || 1);
       this.roulis += (borne(Math.atan((zg - zd) / (2 * w)), -0.4, 0.4) + penche - this.roulis) * k;
     }
     this.appliquer();

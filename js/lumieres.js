@@ -191,7 +191,7 @@ export class Lumieres {
     // phares : le véhicule du joueur, puis les plus proches qui roulent
     const L = [], mien = J.mode === "voiture" ? J.voiture : J.mode === "vehicule" ? J.vehicule : null;
     if (mien && (!mien.f || mien.f.milieu === "terre")) L.push([-1, mien]);
-    for (const v of this.vie.vehicules) if (v !== mien && v.f.milieu === "terre" && v.occupe && v.type !== "velo") { const e = Math.hypot(v.x - x, v.y - y); if (e < 260) L.push([e, v]); }
+    for (const v of this.vie.vehicules) if (v !== mien && v.f.milieu === "terre" && v.occupe && v.type !== "velo" && v.type !== "mobylette") { const e = Math.hypot(v.x - x, v.y - y); if (e < 260) L.push([e, v]); }
     L.sort((a, b) => a[0] - b[0]); PHARES.fill(0);
     L.slice(0, 24).forEach(([e, v], i) => {
       const s = Math.sin(v.cap), co = Math.cos(v.cap), g = v.f ? v.f.L : 2.0, l = (v.f ? v.f.l : 0.8) * 0.68, zf = v.z + Math.min(1.1, v.f ? 0.62 + 0.12 * (v.f.L - 1.9) : 0.6);

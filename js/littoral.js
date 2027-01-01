@@ -235,7 +235,7 @@ export class Littoral {
     if (p < 3.5 || D < 260 || n.eau - libres >= [4, 6, 8][Q.rang]) return false;
     const loin = Math.hypot(x - vie.joueur.x, y - vie.joueur.y) > 60;
     if (!loin && !vie.premier) return false;
-    const type = hasard(bassin ? ["pinasse", "pinasse", "voilier", "catamaran", "jetski", "zodiac"] : p > 6 ? ["voilier", "voilier", "chalutier", "jetski", "zodiac", "windsurf", "horsbord"] : ["jetski", "windsurf", "zodiac", "catamaran"]);
+    const type = hasard(bassin ? [...(vie.terroir?.bassin || ["barque"]), "voilier", "catamaran", "jetski", "zodiac"] : p > 6 ? ["voilier", "voilier", "chalutier", "jetski", "zodiac", "windsurf", "horsbord"] : ["jetski", "windsurf", "zodiac", "catamaran"]);
     const v = vie.ajouterVehicule(type, x, y, Math.random() * 6.283); v.occupe = true; v.u = v.f.flane || 2; return true;
   }
 

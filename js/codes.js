@@ -10,6 +10,8 @@ const CODES = [
   ["BOLIDE", "ddhh", "Formule 1", "formule1"], ["HOTROD", "ddhb", "Hot rod", "hotrod"], ["LIMO", "ggdd", "Limousine", "limousine"], ["BUS", "gdgd", "Bus", "bus"],
   ["QUAD", "hhdd", "Quad", "quad"], ["KART", "bbdd", "Kart", "kart"], ["BULL", "bbhh", "Bulldozer", "bulldozer"], ["MOISSON", "bgbd", "Moissonneuse-batteuse", "moissonneuse"],
   ["ECHELLE", "hghd", "Grande échelle des pompiers", "grandechelle"], ["BLINDE", "hhgg", "Blindé de l'armée", "blinde"], ["OVNI", "hdbg", "Soucoupe volante", "soucoupe"], ["BALLON", "hgbd", "Montgolfière", "montgolfiere"], ["VOLER", "bhhb", "Voler comme un oiseau", "@vol"],
+  ["VIGNES", "dhgb", "Enjambeur des vignes", "enjambeur"], ["BETAIL", "dbgh", "Bétaillère", "betaillere"], ["GRUMES", "ghdb", "Grumier", "grumier"], ["LAIT", "gbdh", "Camion de ramassage du lait", "laitier"],
+  ["VACANCES", "dhdb", "Camping-car", "campingcar"], ["MOB", "gbgh", "Mobylette", "mobylette"], ["NEIGE", "bhdg", "Chasse-neige", "chasseneige"],
   ["ARSENAL", "gghh", "Munitions sans fin", "arsenal"], ["IMMORTEL", "bhbh", "Invincible", "immortel"], ["SANTE", "dgdg", "Vie et gilet au maximum", "sante"],
   ["CALME", "bbgg", "Plus de police", "calme"], ["CHAOS", "ddbb", "L'armée à vos trousses", "chaos"], ["TURBO", "dddd", "Véhicules deux fois plus rapides", "turbo"],
   ["LUNE", "hhhh", "Pesanteur lunaire", "lune"], ["FUSEE", "gggg", "Courir trois fois plus vite", "fusee"], ["FETE", "gdhb", "Tout le monde danse", "fete"], ["STOP", "bbbb", "Annuler tous les effets", "stop"],
