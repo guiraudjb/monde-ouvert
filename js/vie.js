@@ -347,7 +347,9 @@ export class Vie {
       if (n.eau >= MAX_EAU) continue;
       // assez d'eau autour pour le plus gros des bateaux d'ici qui passe
       const large = (R) => { for (let i = 0; i < 8; i++) if (Number.isNaN(this.monde.niveauEau(px + Math.cos(i * 0.785) * R, py + Math.sin(i * 0.785) * R))) return false; return true; };
-      const type = [hasard(T.bateaux), "barque", "canoe"].find((b) => large(FICHES[b].L + 1.5));
+      // un grand bateau ne va pas sur un étang : il lui faut 200 m d'eau d'affilée (rivière ou vrai lac)
+      const longue = () => { for (let i = 0; i < 24; i++) { const c = Math.cos(i * 0.1309), q = Math.sin(i * 0.1309); let t = 0; for (const e of [1, -1]) for (let d = 10; d <= 200 && !Number.isNaN(this.monde.niveauEau(px + c * d * e, py + q * d * e)); d += 10) t += 10; if (t >= 200) return true; } return false; };
+      const type = [hasard(T.bateaux), "barque", "canoe"].find((b) => large(FICHES[b].L + 1.5) && (FICHES[b].L < 3 || longue()));
       if (!type) continue;
       const v = this.ajouterVehicule(type, px, py, Math.random() * 6.283); v.occupe = !!n.eau; break;       // le premier attend, libre
     }

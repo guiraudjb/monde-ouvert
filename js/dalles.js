@@ -468,7 +468,8 @@ export class Dalles {
         d.mer = this.mer.creuser(d.h, d.o, N, PAS);
         amenagerSol(d.k, d.h, d.o, N, PAS);
       }
-      const niveau = d.voulu;
+      // rien d'affiché encore : d'abord le sol léger, sinon un trou reste ouvert jusqu'à ce que le détail soit prêt (sauf sous les pieds du joueur qui attend)
+      const niveau = d.niveau === -1 && !(this.patient && d.dist < 750) ? 1 : d.voulu;
       if (niveau === 1) {
         const tex = await this.loader.loadAsync(photoDalle(d.k, true));
         d.parTranches = false;
