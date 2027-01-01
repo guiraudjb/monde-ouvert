@@ -144,6 +144,48 @@ Ordre de fabrication d'un département : `atelier` → `dalles` → `maisons` �
   - `veh_quatrelle.bin` : [Mohamed Fsili](https://sketchfab.com/3d-models/renault-4l-cfb86acde13541a7a6e45b46183580c3), CC BY 4.0
   - `veh_van.bin` : [Vanya Dzhus](https://sketchfab.com/3d-models/volkswagen-t3-poly-77c72e749da24942b34cc2d2959d66bf), CC BY 4.0
   - `veh_vbl.bin` : [melamori](https://sketchfab.com/3d-models/004de070b2f649b69156fc0b3e00ec7a), CC BY 4.0
+  - `veh_affutee.bin` : [ahmedeyt](https://sketchfab.com/models/b30d0baf6c3d4ca4adf2f484a90fc861), CC BY 4.0
+  - `veh_aileron.bin` : [roh3d](https://sketchfab.com/3d-models/low-poly-car-bmw-e30-1985-white-9dea494b447e442fafbddfc7eccbf158), CC BY 4.0
+  - `veh_anguleuse.bin` : [DU1701](https://sketchfab.com/3d-models/low-poly-toyota-corolla-e80-sedan-6254cf268d9b46f79dd2a6511e153891), CC BY 4.0
+  - `veh_artisan.bin` : [solid3DDD](https://sketchfab.com/3d-models/mercedes-vito-utility-car-fe704a2aa87a4921990d4973a6eef36d), CC BY 4.0
+  - `veh_autocaravane.bin` : [madtrollstudio](https://poly.pizza/m/zrqfTP5xNh), CC BY 3.0
+  - `veh_avionappui.bin` : [Good-GGBood](https://github.com/Good-GGBood/Game-Model), CC BY 4.0
+  - `veh_avionbrousse.bin` : [Zuujis](https://github.com/zuujis-cc0/free-game-assets-aircraft), CC0
+  - `veh_avionligne.bin` : [amvlab](https://github.com/amvlab/aircraft-models), CC BY 4.0
+  - `veh_avionradar.bin` : [Good-GGBood](https://github.com/Good-GGBood/Game-Model), CC BY 4.0
+  - `veh_berline80.bin` : [ardmation](https://sketchfab.com/3d-models/classic-bmw-e21-f22f3e70fe6d4a1f80f1593b0f63039a), CC BY 4.0
+  - `veh_breakcourse.bin` : [yokatann](https://sketchfab.com/3d-models/low-poly-audi-rs-6-avant-7278278dc3664c42a640c316781f98e7), CC BY 4.0
+  - `veh_canotsauvetage.bin` : [Quaternius](https://opengameart.org/content/lowpoly-ship-pack), CC0
+  - `veh_chasseurancien.bin` : [Zuujis](https://github.com/zuujis-cc0/free-game-assets-aircraft), CC0
+  - `veh_compacte.bin` : [strelka](https://sketchfab.com/3d-models/low-poly-ford-focus-8c8be07c23c443cda84fb80381750b27), CC BY 4.0
+  - `veh_croiseur.bin` : [Johan Solve](https://github.com/johansolve/elan333-3d-model), CC BY 4.0
+  - `veh_croupe.bin` : [KidBi-Gaming](https://sketchfab.com/3d-models/renault-megane-low-poly-game-ready-3d-model-500adb9c72c84be18e3e13410ad80da0), CC BY 4.0
+  - `veh_cuirasse.bin` : [Thomas de Rivaz](https://poly.pizza/m/aYAmfkUYZjg), CC BY 3.0
+  - `veh_electrique.bin` : [Thcyrax](https://sketchfab.com/3d-models/vehicle-tesla-model-3-43512c27667f412297bced6b9857a735), CC BY 4.0
+  - `veh_elevateur.bin` : [KolosStudios](https://poly.pizza/m/DTQBuenKJY), CC BY 3.0
+  - `veh_familiale.bin` : [Skrekliam](https://sketchfab.com/3d-models/low-poly-kia-ceed-2013-sw-0845c8e6907f43d781fda96217823132), CC BY 4.0
+  - `veh_grandeberline.bin` : [DU1701](https://sketchfab.com/3d-models/low-poly-skoda-octavia-rs-2020-d567807ce57e415ba9a1ffdf07e0cf5b), CC BY 4.0
+  - `veh_helicoleger.bin` : [kazuma](https://poly.pizza/m/EQJ2MECUbx), CC0 1.0
+  - `veh_intercepteur.bin` : [Good-GGBood](https://github.com/Good-GGBood/Game-Model), CC BY 4.0
+  - `veh_meridionale.bin` : [ngon_3d](https://sketchfab.com/3d-models/1996-seat-ibiza-free-download-aca74285d9874785bff308c7c288f445), CC BY 4.0
+  - `veh_minibus.bin` : [Alvin.Woodly](https://sketchfab.com/3d-models/low-poly-2013-toyota-hiace-f83b4ed4d8534efb81def77b6c1b642d), CC BY 4.0
+  - `veh_motoancienne.bin` : [Zsky](https://poly.pizza/m/9SwnIlPjNv), CC BY 3.0
+  - `veh_paquebot.bin` : [Quaternius](https://opengameart.org/content/lowpoly-ship-pack), CC0
+  - `veh_petitecarree.bin` : [ardmation](https://sketchfab.com/3d-models/fiat-uno-1994-e81d01b9513947ac9e223fff1e669eff), CC BY 4.0
+  - `veh_pickup.bin` : [Muhammad Reyhan](https://poly.pizza/m/4qjS9tFhsJg), CC BY 3.0
+  - `veh_pickuptravail.bin` : [Muhammad Reyhan](https://poly.pizza/m/8-0nFArehjd), CC BY 3.0
+  - `veh_poidslourd.bin` : [J-Toastie](https://poly.pizza/m/Fy3WI3uXNQ), CC BY 3.0
+  - `veh_porteconteneurs.bin` : [Alex Safayan](https://poly.pizza/m/3AmDGcCu6Ll), CC BY 3.0
+  - `veh_puce.bin` : [tatsuteb](https://sketchfab.com/3d-models/low-poly-nissan-micra-k11-b174848b63704c9990c164c03eaac9f6), CC BY 4.0
+  - `veh_remorqueur.bin` : [Some “Random” Person](https://poly.pizza/m/0C28iix4FPm), CC BY 3.0
+  - `veh_rondelette.bin` : [JiggleSticks](https://sketchfab.com/3d-models/opel-corsa-b-low-poly-773b1c83b4a240f2ac415c351d3a65c6), CC BY 4.0
+  - `veh_scooter.bin` : [Jasmine Roberts](https://poly.pizza/m/blGLclvvdEM), CC BY 3.0
+  - `veh_sousmarin.bin` : [Poly by Google](https://poly.pizza/m/dfSQmeuuYt3), CC BY 3.0
+  - `veh_supersonique.bin` : [Zuujis](https://github.com/zuujis-cc0/free-game-assets-aircraft), CC0
+  - `veh_toutchemin.bin` : [solid3DDD](https://sketchfab.com/3d-models/dacia-duster-low-poly-ea275644cd634593b6a97eacf0ede405), CC BY 4.0
+  - `veh_tricorps.bin` : [ardmation](https://sketchfab.com/3d-models/renault-9-broadway-38c8effbb71a48c1b273b3d1c44a05c4), CC BY 4.0
+  - `veh_troismats.bin` : [Quaternius](https://opengameart.org/content/lowpoly-ship-pack), CC0
+  - `veh_yacht.bin` : [Alex Safayan](https://poly.pizza/m/9znU2c-dTSR), CC BY 3.0
 
 L'IA intervient à deux endroits : lecture du style des façades (Gemma 4, en local, `styles_facades.py`) et chansons de la radio (paroles originales, musique YuE2, `travail/radio/`). Aucune photo de rue n'est affichée dans le jeu.
 
