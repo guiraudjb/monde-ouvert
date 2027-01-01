@@ -81,6 +81,10 @@ Aucun programme ne les télécharge : **à remettre en place soi-même** pour to
 | `commerces/bpe.zip` (149 Mo) | <https://static.data.gouv.fr/resources/bpe-base-permanente-des-equipements/20261120-100402/base-permanente-des-equipements-geoptis.zip> | `commerces_bpe.py` → `bpe_region.csv`, puis `commerces.py` |
 | `ban/adresses-47.csv.gz` (7 Mo) | <https://adresse.data.gouv.fr/data/ban/adresses/latest/csv/adresses-47.csv.gz> | aucun : consulté une fois, absent du jeu |
 
+### Matières numérisées (murs, toits, sols)
+
+[Poly Haven](https://polyhaven.com), licence CC0 : rustic_stone_wall_02, white_plaster_rough_01, brick_wall_006, clay_roof_tiles_02, roof_slates_03, asphalt_04, gravel_floor_02, leafy_grass, withered_grass, grey_plaster_02. Assemblées par `outils/matieres/emballer.py` → `web/js/pbr_couleur.webp` et `pbr_relief.webp`.
+
 L'édition la plus récente de chaque fichier convient toujours.
 
 `merimee/mh_<dép>.json` et `merimee/a_venir/` sont des extraits de Mérimée par département.
