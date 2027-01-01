@@ -7,6 +7,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { matiere, mouiller } from "./rendu.js";
 import { construireHelico } from "./aeronefs.js";
 import { DETAILLES, habiller, rouler } from "./modeles3d.js";
+import { FICHES_MONDE, MODELES_MONDE } from "./vehicules_monde.js";
 import { FICHES_REGION, FORMES, ROUES, formeRoue } from "./vehicules_region.js";
 
 // ------------------------------------------------------------------ modelage : une seule géométrie colorée par modèle
@@ -262,9 +263,10 @@ export const FICHES = {
   fourgonpolice: { nom: "le fourgon de police", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3000 },
   crs: { nom: "le fourgon de CRS", milieu: "terre", v: 38, acc: 5, rayon: 6, l: 1.03, L: 2.49, oeil: [-0.4, 1.7, -1.1], recul: 8, haut: 3.2, couleurs: [0xeef0f2], ferme: true, service: true, gyro: [0.45, 2.4, -1], sirene: [435, 580], masse: 3200 },
   ...FICHES_REGION,
+  ...FICHES_MONDE,
 };
 for (const [k, m] of Object.entries({ citadine: 1100, deudeuche: 620, fourgonnette: 1400, van: 1600, camion: 7500, tracteur: 4500, velo: 90, police: 1400, gendarmerie: 1400, vsav: 3500, fourgon: 3200, blinde: 13000, char: 54000, drone: 8, ulm: 450, monstertruck: 5000, formule1: 750, limousine: 2800, bus: 12000, quad: 320, kart: 170, moissonneuse: 14000, bulldozer: 20000, hotrod: 1100, grandechelle: 15000, soucoupe: 9000 })) FICHES[k].masse = m;
-Object.assign(MODELES, FORMES); MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
+Object.assign(MODELES, FORMES, MODELES_MONDE); MODELES.jeep = MODELES.quatrelle = MODELES.vbl = (f, c) => MODELES.fourgonnette(f, c); MODELES.bombinette = MODELES.grandbreak = MODELES.muse = MODELES.carree = MODELES.minuscule = MODELES.oursonne = (f, c) => MODELES.citadine(f, c); MODELES.crs = MODELES.fourgonpolice = MODELES.fourgon; MODELES.municipale = MODELES.police;      // forme d'attente, le temps de lire le modèle détaillé
 // tenue de route conduite par le joueur : accélération de côté en virage (m/s²) et force des freins
 const TENUE = { formule1: 30, kart: 22, hotrod: 17, quad: 16, monstertruck: 15, bombinette: 15, police: 15, gendarmerie: 15, limousine: 12, blinde: 12, bus: 9, grandechelle: 9, moissonneuse: 9, camion: 9, tracteur: 9, velo: 8, enjambeur: 7, betaillere: 8, grumier: 7, laitier: 8, campingcar: 10, chasseneige: 9, mobylette: 10 };
 const FREINS = { formule1: 26, kart: 17, hotrod: 15, monstertruck: 14, quad: 14, bus: 10, grandechelle: 10, camion: 10, velo: 7, betaillere: 10, grumier: 9, laitier: 10, chasseneige: 10, mobylette: 8 };
@@ -337,7 +339,7 @@ function son(f, v) {
   if (v && SON.A.state === "suspended") SON.A.resume();
   SON.o.frequency.setTargetAtTime(f, SON.A.currentTime, 0.08); SON.g.gain.setTargetAtTime(v, SON.A.currentTime, 0.08);
 }
-const MUETS = new Set(["velo", "barque", "plate", "canoe", "gabare", "voilier", "montgolfiere", "surf", "windsurf", "catamaran"]);
+const MUETS = new Set(["velo", "barque", "plate", "canoe", "gabare", "voilier", "montgolfiere", "surf", "windsurf", "catamaran", "croiseur", "troismats"]);
 
 const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _va = new THREE.Vector3(), _vb = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0), _Y = new THREE.Vector3(0, 1, 0), _eu = new THREE.Euler();
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -425,18 +427,18 @@ export class Vehicule {
     const plus = T.has("ShiftLeft") || T.has("ShiftRight"), moins = T.has("Space");
     this.t += dt;
     if (this.tourelle && this.oeil_) { const [x, y, z] = this.oeil_, c = Math.cos(this.visEl), D = this.visDist; this.pointer(dt, [x + Math.sin(this.visAz) * c * D, y + Math.cos(this.visAz) * c * D, z + Math.sin(this.visEl) * D]); }
-    if (this.type === "ulm") this.majUlm(dt, (ar ? 1 : 0) - (av ? 1 : 0) || -(T.av || 0), lat, plus, moins);
-    else if (this.type === "soucoupe") this.majSoucoupe(dt, T.av || (av ? 1 : 0) - (ar ? 1 : 0), lat, plus, moins);
+    if (this.type === "ulm" || this.f.vol === "avion") this.majUlm(dt, (ar ? 1 : 0) - (av ? 1 : 0) || -(T.av || 0), lat, plus, moins);
+    else if (this.type === "soucoupe" || this.f.vol === "helico") this.majSoucoupe(dt, T.av || (av ? 1 : 0) - (ar ? 1 : 0), lat, plus, moins);
     else if (this.type === "montgolfiere") this.majBallon(dt, plus || av ? 1 : moins || ar ? -1 : 0, lat);
     else this.majSurface(dt, av, ar, lat, moins);
-    if (!MUETS.has(this.type)) son(this.type === "ulm" ? 55 + this.gaz * 60 : 38 + Math.abs(this.u) * (this.f.milieu === "eau" ? 6 : 3.4) % 60, this.type === "ulm" ? 0.03 + this.gaz * 0.05 : 0.05);
+    if (!MUETS.has(this.type)) son(this.f.vol === "helico" ? 48 : this.type === "ulm" || this.f.vol ? 55 + this.gaz * 60 : 38 + Math.abs(this.u) * (this.f.milieu === "eau" ? 6 : 3.4) % 60, this.type === "ulm" || this.f.vol ? 0.03 + this.gaz * 0.05 : 0.05);
   }
 
   // soucoupe : vol libre sans inertie de vent, elle flotte quand on lâche tout
   majSoucoupe(dt, avant, lat, plus, moins) {
     const F = this.f, s = this.monde.marche(this.x, this.y);
     this.u += (avant * F.v - this.u) * Math.min(1, dt * 0.9); this.cap += lat * 1.6 * dt; this.gaz = 1;
-    this.vz += (((plus ? 1 : 0) - (moins ? 1 : 0)) * 28 - this.vz) * Math.min(1, dt * 2.5);
+    this.vz += (((plus ? 1 : 0) - (moins ? 1 : 0)) * (F.vol ? 11 : 28) - this.vz) * Math.min(1, dt * 2.5);
     const h = this.u * dt, nx = this.x + Math.sin(this.cap) * h, ny = this.y + Math.cos(this.cap) * h;
     if (Number.isNaN(this.monde.marche(nx, ny)) || this.monde.dedansBatiment(nx, ny, this.z + 0.5)) this.u *= -0.3; else { this.x = nx; this.y = ny; }
     this.z = Math.min(this.z + this.vz * dt, 3000);
@@ -553,7 +555,7 @@ export class Vehicule {
   majUlm(dt, tangage, lat, plus, moins) {
     const F = this.f, s = this.monde.marche(this.x, this.y);
     this.gaz = borne(this.gaz + ((plus ? 0.6 : 0) - (moins ? 0.8 : 0)) * dt, 0, 1);
-    this.u += (this.gaz * 5.2 - 5.2 * (this.u / F.v) ** 2 - (this.auSol ? (moins ? 6 : 0.4) * Math.min(1, this.u) : 9.81 * Math.sin(this.assiette))) * dt;
+    const P = F.pousse || 5.2; this.u += (this.gaz * P - P * (this.u / F.v) ** 2 - (this.auSol ? (moins ? 6 : 0.4) * Math.min(1, this.u) : 9.81 * Math.sin(this.assiette))) * dt;
     this.u = Math.max(0, this.u);
     const porte = this.u > F.decollage;
     if (this.auSol) {
@@ -617,7 +619,7 @@ export class Vehicule {
       this.z += (Math.max(zc, (za + zb) / 2) - this.z) * k;
       this.pente = Math.atan((za - zb) / (2 * e));
       this.assiette += (this.pente - this.assiette) * k;
-      const penche = this.type === "velo" || this.type === "mobylette" ? (this.volant || 0) * Math.min(0.35, Math.abs(this.u) * 0.05) : -(this.volant || 0) * Math.min(0.05, Math.abs(this.u) * 0.003) * (F.molle || 1);
+      const penche = this.type === "velo" || this.type === "mobylette" || F.deuxRoues ? (this.volant || 0) * Math.min(0.35, Math.abs(this.u) * 0.05) : -(this.volant || 0) * Math.min(0.05, Math.abs(this.u) * 0.003) * (F.molle || 1);
       this.roulis += (borne(Math.atan((zg - zd) / (2 * w)), -0.4, 0.4) + penche - this.roulis) * k;
     }
     this.appliquer();
@@ -628,6 +630,7 @@ export class Vehicule {
     if (this.gyros) this.gyros.forEach((m, k) => { m.visible = !!this.urgence && Math.floor(performance.now() / 110) % 6 < 5 && Math.floor(performance.now() / 330) % 2 === k; });
     if (this.pilote) this.pilote.visible = this.occupe && !(this.actif && this.vue === 1);
     if (this.roues) rouler(this);
+    if (this.tournants && (this.occupe || this.actif) && !this.epave) for (const m of this.tournants) { if (m.userData.rotor) m.rotation.y += m.userData.rotor; else m.rotation.z += 0.9 + this.gaz * 1.3; }
     if (this.rotor && !this.epave) this.rotor.rotation.y += 0.7;
     if (this.helice) this.helice.rotation.z += this.occupe ? 0.9 + this.gaz * 2 : 0;
   }
@@ -747,9 +750,9 @@ export class Vehicule {
     const s = this.monde.marche(this.x, this.y);
     if (Number.isNaN(s)) return false;
     this.auSol = false;
-    if (this.type === "ulm") {
-      this.u = 26; this.gaz = 0.6; this.cap += this.tour * dt; this.roulis += (Math.atan(this.tour * 26 / 9.81) - this.roulis) * Math.min(1, dt);
-      this.x += Math.sin(this.cap) * 26 * dt; this.y += Math.cos(this.cap) * 26 * dt;
+    if (this.type === "ulm" || this.f.vol) {
+      const V = this.f.passe || 26; this.u = V; this.gaz = 0.6; this.cap += this.tour * dt; this.roulis += (Math.atan(this.tour * V / 9.81) - this.roulis) * Math.min(1, dt);
+      this.x += Math.sin(this.cap) * V * dt; this.y += Math.cos(this.cap) * V * dt; if (this.f.vol === "helico") this.assiette = -0.08;
     } else { const [vx, vy] = vent(this.z - s); this.x += vx * dt; this.y += vy * dt; this.u = Math.hypot(vx, vy); this.roulis = Math.sin(this.t * 0.6) * 0.012; }
     this.z += borne(s + this.altitude - this.z, -2.5, 2.5) * dt;
     this.appliquer();

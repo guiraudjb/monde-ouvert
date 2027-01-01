@@ -155,7 +155,7 @@ export class Armes {
       if (v === this.J.vehicule || v === sauf || Math.hypot(v.x - o[0], v.y - o[1]) > t + 12) continue;
       const s = Math.sin(v.cap), c = Math.cos(v.cap), ax = o[0] - v.x, ay = o[1] - v.y;
       const p = [ax * c - ay * s, ax * s + ay * c, o[2] - v.z], q = [d[0] * c - d[1] * s, d[0] * s + d[1] * c, d[2]];
-      const mi = [-v.f.l, -v.f.L, 0], ma = [v.f.l, v.f.L, HAUTEURS[v.type] || 1.5]; let a = 0, b = t;
+      const mi = [-v.f.l, -v.f.L, 0], ma = [v.f.l, v.f.L, HAUTEURS[v.type] || v.f.hauteur || 1.5]; let a = 0, b = t;
       for (let k = 0; k < 3 && a <= b; k++) {
         if (Math.abs(q[k]) < 1e-9) { if (p[k] < mi[k] || p[k] > ma[k]) a = Infinity; continue; }
         const u = (mi[k] - p[k]) / q[k], w = (ma[k] - p[k]) / q[k]; a = Math.max(a, Math.min(u, w)); b = Math.min(b, Math.max(u, w));

@@ -2,6 +2,7 @@
 // les habitants apparaissent à moins de PNJ_NAIT m et disparaissent au-delà de PNJ_MEURT ; idem pour les véhicules (OUBLI).
 //   T : parler à l'habitant proche (encore T : la suite) · Entrée : monter dans un véhicule proche / en descendre
 import { varier } from "./modeles3d.js";
+import { AU_LARGE } from "./vehicules_monde.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere, Q } from "./rendu.js";
 import { Habitants } from "./habitants.js";
@@ -350,9 +351,15 @@ export class Vie {
       if (!type) continue;
       const v = this.ajouterVehicule(type, px, py, Math.random() * 6.283); v.occupe = !!n.eau; break;       // le premier attend, libre
     }
+    // au large : un gros bateau de temps en temps, à plusieurs centaines de mètres, là où la mer est profonde
+    if (mer && Math.random() < 0.3 && !this.vehicules.some((v) => v.auLarge && v !== this.joueur.vehicule)) for (let k = 0; k < 6; k++) {
+      const a = Math.random() * 6.283, r = 350 + Math.random() * 850, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, type = hasard(AU_LARGE), L = FICHES[type].L;
+      if (!this.monde.dansMer(px, py) || !(this.littoral.prof(px, py) > 6) || this.dalles.mer.distance(px, py) < 250 + L) continue;
+      const v = this.ajouterVehicule(type, px, py, Math.random() * 6.283); v.auLarge = v.occupe = true; v.u = v.f.flane; break;
+    }
     const haut = this.infos.heure();
     if (haut > 7 && haut < 20.5 && n.air < MAX_AIR && Math.random() < 0.5) {
-      const type = Math.random() < 0.55 ? "ulm" : "montgolfiere", pose = n.pose < 1, a = Math.random() * 6.283, r = pose ? 50 + Math.random() * 130 : 350 + Math.random() * 700;
+      const pose = n.pose < 1, h_ = Math.random(), type = h_ < 0.34 ? "ulm" : h_ < 0.6 ? "montgolfiere" : h_ < 0.74 ? "avionbrousse" : h_ < 0.88 ? "helicoleger" : pose ? "ulm" : h_ < 0.97 ? "avionligne" : "chasseurancien", a = Math.random() * 6.283, ciel = FICHES[type].ciel, r = pose ? 50 + Math.random() * 130 : ciel ? 1700 : 350 + Math.random() * 700;
       const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, s = this.monde.marche(px, py);
       if (Number.isNaN(s)) return;
       if (pose) {       // garé dans un pré dégagé et presque plat
@@ -364,7 +371,7 @@ export class Vie {
         this.ajouterVehicule(type, px, py, a);
       } else {
         const v = this.ajouterVehicule(type, px, py, Math.random() * 6.283); v.occupe = true;
-        v.altitude = 130 + Math.random() * 170; v.tour = (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05); v.z = s + v.altitude;
+        v.altitude = (ciel || 130) + Math.random() * 170; v.tour = ciel ? 0 : (Math.random() < 0.5 ? -1 : 1) * (0.05 + Math.random() * 0.05); if (ciel) v.cap = Math.atan2(x - px, y - py) + (Math.random() - 0.5) * 0.5; v.z = s + v.altitude;
       }
     }
   }
@@ -457,7 +464,7 @@ export class Vie {
     this.casse.maj(dt); this.armes.maj(dt); this.soins.maj(dt); this.enseignes.maj(dt); this.littoral.maj(dt);
     this.vehicules = this.vehicules.filter((v) => {
       if (v === J.vehicule) return true;
-      const garde = !v.perdu && Math.hypot(v.x - J.x, v.y - J.y) < (v.mission ? 900 : v.milieu !== "air" && E && !E.auSol ? 800 : OUBLI[v.milieu]) && v.majSeul(dt, v.occupe && this.gene(v));
+      const garde = !v.perdu && Math.hypot(v.x - J.x, v.y - J.y) < (v.mission ? 900 : v.milieu !== "air" && E && !E.auSol ? 800 : v.auLarge ? 1500 : OUBLI[v.milieu]) && v.majSeul(dt, v.occupe && this.gene(v));
       if (!garde) v.retirer();
       return garde;
     });

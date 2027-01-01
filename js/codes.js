@@ -17,6 +17,16 @@ const CODES = [
   ["LUNE", "hhhh", "Pesanteur lunaire", "lune"], ["FUSEE", "gggg", "Courir trois fois plus vite", "fusee"], ["FETE", "gdhb", "Tout le monde danse", "fete"], ["STOP", "bbbb", "Annuler tous les effets", "stop"],
   ["CARNET", "bddb", "Remettre le carnet à zéro (à valider deux fois)", "carnet"],
 ];
+// véhicules ajoutés : nom à taper et type ; la séquence de la croix est prise parmi celles qui restent libres, toujours dans le même ordre
+const NEUFS = { "Sur terre": "SPRINT breakcourse,BAVAROIS berline80,AILERON aileron,BALADE toutchemin,CUBE petitecarree,COMPACT compacte,HAYON croupe,LAME affutee,FAMILLE familiale,ARTISAN artisan,PUCE puce,BILLE rondelette,PAPI tricorps,SOLEIL meridionale,CONFORT grandeberline,WATT electrique,ANGLE anguleuse,NAVETTE minibus,ROUTIER poidslourd,PICKUP pickup,CHANTIER pickuptravail,ROULOTTE autocaravane,SCOOT scooter,GUIDON motoancienne,PALETTE elevateur",
+  "Dans les airs": "LIGNE avionligne,BROUSSE avionbrousse,SONIQUE supersonique,ANCIEN chasseurancien,APPUI avionappui,RADAR avionradar,DELTA intercepteur,PALES helicoleger",
+  "Sur l'eau": "VOILE croiseur,REMORQUE remorqueur,YACHT yacht,CARGO porteconteneurs,MARINE cuirasse,PLONGEE sousmarin,CROISIERE paquebot,SECOURS canotsauvetage,CORSAIRE troismats" };
+const TITRES = new Map(), PRISES = new Set(CODES.map((c) => c[1]));
+{
+  const libres = []; for (let i = 0; i < 256; i++) { const s = [6, 4, 2, 0].map((k) => "hbgd"[(((i * 91 + 17) & 255) >> k) & 3]).join(""); if (!PRISES.has(s)) libres.push(s); }
+  let place = CODES.findIndex((c) => c[3] === "arsenal");
+  for (const [titre, l] of Object.entries(NEUFS)) { TITRES.set(place, titre); for (const e of l.split(",")) { const [code, type] = e.split(" "), n = FICHES[type].nom.replace(/^(le |la |les |l')/, ""); CODES.splice(place++, 0, [code, libres.shift(), n[0].toUpperCase() + n.slice(1), type]); } }
+}
 const ENGINS = CODES.findIndex((c) => c[3] === "arsenal");      // avant : les engins ; après : les effets
 const DUREES = new Set(["arsenal", "immortel", "calme", "turbo", "lune", "fusee", "fete"]);
 
@@ -48,6 +58,16 @@ export class Codes {
   // l'engin arrive sur la chaussée la plus proche, dans son axe : un bus ou un char ne tient pas dans une cour
   vehicule(type) {
     const J = this.joueur; if (J.mode !== "pied") J.changerMode("pied");
+    const F = FICHES[type];
+    if (F.milieu === "eau") return this.bateau(type);
+    if (F.vol === "avion" && type !== "ulm") {        // pas de place dans une rue : il arrive en vol, moteurs lancés
+      const v = this.vie.ajouterVehicule(type, J.x, J.y, J.cap); J.prendre(v); v.auSol = false; v.z += 260; v.u = F.v * 0.6; v.gaz = 0.6; v.appliquer();
+      return this.toast(`${F.nom[0].toUpperCase()}${F.nom.slice(1)} ! Maj plus de gaz, Espace moins, Z/S piquer et cabrer.`);
+    }
+    if (F.vol === "helico") {        // en vol aussi, au-dessus des toits
+      const v = this.vie.ajouterVehicule(type, J.x, J.y, J.cap); J.prendre(v); v.auSol = false; v.z += 35; v.appliquer();
+      return this.toast(`${F.nom[0].toUpperCase()}${F.nom.slice(1)} ! Maj monter, Espace descendre.`);
+    }
     let m = null, dm = 90;
     for (const [dx, dy] of [[0, 0], [90, 0], [-90, 0], [0, 90], [0, -90]]) for (const r of this.vie.dalles.ruesPres(J.x + dx, J.y + dy)) {
       if (!ROULABLE.has(r.nat)) continue;
@@ -61,6 +81,19 @@ export class Codes {
     for (const v of this.vie.vehicules) if (Math.hypot(v.x - x, v.y - y) < v.f.L + FICHES[type].L + 1) v.perdu = true;      // place nette
     J.prendre(this.vie.ajouterVehicule(type, x, y, cap));
     this.toast(`${FICHES[type].nom[0].toUpperCase()}${FICHES[type].nom.slice(1)} !`);
+  }
+
+  // un bateau : au plus près, là où l'eau est assez large et assez profonde pour lui
+  bateau(type) {
+    const J = this.joueur, F = FICHES[type], M = this.vie.monde, mer = this.vie.littoral, creux = (F.tirant || 0.3) + 0.4;
+    const bon = (x, y) => { for (const r of [0, F.L * 0.6, F.L + 2]) for (let i = 0; i < (r ? 10 : 1); i++) if (Number.isNaN(M.niveauEau(x + Math.cos(i * 0.6283) * r, y + Math.sin(i * 0.6283) * r))) return false; return !M.dansMer(x, y) ? F.L < 16 : mer.prof(x, y) > creux; };
+    for (let r = 0; r < 1500; r += Math.max(8, r * 0.05)) for (let i = 0; i < 24; i++) {
+      const a = J.cap + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.2618, x = J.x + Math.sin(a) * r, y = J.y + Math.cos(a) * r;
+      if (bon(x, y)) {
+        for (const o of this.vie.vehicules) if (Math.hypot(o.x - x, o.y - y) < o.f.L + F.L + 2) o.perdu = true;      // place nette
+        const v = this.vie.ajouterVehicule(type, x, y, a); J.prendre(v); return this.toast(`${F.nom[0].toUpperCase()}${F.nom.slice(1)} !`); }
+    }
+    this.toast(F.L < 16 ? "Pas d'eau assez large près d'ici : approchez-vous d'une rivière, d'un lac ou de la mer" : "Il lui faut la mer : approchez-vous de la côte");
   }
 
   maj(dt) {
@@ -87,7 +120,7 @@ export class Codes {
   afficher() {
     this.boite.style.display = this.ouvert ? "block" : "none";
     if (!this.ouvert) return;
-    this.boite.innerHTML = `<h3>Garage et codes <b class="code">${this.tape || "…"}</b></h3><h4>Engins</h4><div class="grille">${CODES.map(([c, s, n, q], k) => `${k === ENGINS ? "</div><h4>Effets</h4><div class=\"grille\">" : ""}<div class="choix${k === this.i ? " ici" : ""}${this.actifs.has(q) ? " actif" : ""}" data-k="${k}"><b>${c}</b> <i>${[...s].map((x) => F[x]).join("")}</i><br>${n}${this.actifs.has(q) ? " · actif" : ""}</div>`).join("")}</div>
+    this.boite.innerHTML = `<h3>Garage et codes <b class="code">${this.tape || "…"}</b></h3><h4>Engins</h4><div class="grille">${CODES.map(([c, s, n, q], k) => `${k === ENGINS || TITRES.has(k) ? `</div><h4>${TITRES.get(k) || "Effets"}</h4><div class="grille">` : ""}<div class="choix${k === this.i ? " ici" : ""}${this.actifs.has(q) ? " actif" : ""}" data-k="${k}"><b>${c}</b> <i>${[...s].map((x) => F[x]).join("")}</i><br>${n}${this.actifs.has(q) ? " · actif" : ""}</div>`).join("")}</div>
       <small>Choisissez à la souris ou avec les flèches et Entrée, ou tapez le nom · Entrée, en jeu : descendre · à la manette, en jeu : LB + RB maintenus, puis la séquence sur la croix</small>`;
     for (const e of this.boite.querySelectorAll(".choix")) e.onclick = () => { this.i = +e.dataset.k; this.commande("valider"); };
     const ici = this.boite.querySelector(".ici"); if (ici && ici.scrollIntoView) ici.scrollIntoView({ block: "nearest" });
