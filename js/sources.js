@@ -3,12 +3,14 @@
 //   Version publiée (outils/depots.py) : monde.json porte « depots » : { adresses: { "33": "../monde-ouvert-33/" }, secteurs: { "18_322": "33" } } ;
 //   chaque secteur de 20 km (dalles, socle, lieux, eau) est dans un dépôt, allégé : photos WebP, le reste d'une dalle dans un paquet gzip
 //   [longueur de l'entête, u32][entête JSON : nom -> [début, longueur, codage?]][contenus]. Codage « d » : altitudes en différences.
-let base = "", depots = null, cote = 20;
+let base = "", depots = null, cote = 20, suites = new Map();      // suites : dalle -> adresse, pour celles qui ne tiennent pas dans le dépôt de leur département
 const paquets = new Map(), GARDES = 80;
 
-export function preparerSources(b, monde) { base = b; depots = monde.depots || null; cote = monde.cote; }
+export function preparerSources(b, monde) { base = b; depots = monde.depots || null; cote = monde.cote; suites = new Map();
+  for (const { a, d } of (depots && depots.suites) || []) for (const [x, ...p] of d) for (let i = 0; i < p.length; i += 2) for (let y = p[i]; y <= p[i + 1]; y++) suites.set(`${x}_${y}`, a);
+}
 const secteurDe = (k) => { const [x, y] = k.split("_"); return `${Math.floor(x / cote)}_${Math.floor(y / cote)}`; };
-const racine = (s) => depots.adresses[depots.secteurs[s]];
+const racine = (s) => depots.adresses[depots.secteurs[s]], racineDalle = (k) => suites.get(k) || racine(secteurDe(k));
 const lire = async (url) => { const r = await fetch(url, depots ? {} : { cache: "no-cache" }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r; };
 const degonfler = async (url) => new Response((await lire(url)).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 
@@ -22,7 +24,7 @@ function redresser(t, w) {
 function paquet(k) {
   let p = paquets.get(k);
   if (p) return p;
-  p = degonfler(`${racine(secteurDe(k))}dalles/${k}.paquet`).then((t) => { const n = new DataView(t).getUint32(0, true); return { t, d: 4 + n, e: JSON.parse(new TextDecoder().decode(new Uint8Array(t, 4, n))) }; });
+  p = degonfler(`${racineDalle(k)}dalles/${k}.paquet`).then((t) => { const n = new DataView(t).getUint32(0, true); return { t, d: 4 + n, e: JSON.parse(new TextDecoder().decode(new Uint8Array(t, 4, n))) }; });
   paquets.set(k, p); p.catch(() => paquets.delete(k));
   if (paquets.size > GARDES) paquets.delete(paquets.keys().next().value);
   return p;
@@ -36,7 +38,7 @@ export async function lireDalle(k, nom) {
   return f[2] === "d" ? redresser(c, f[3]) : c;
 }
 export const jsonDalle = async (k, nom) => { const t = await lireDalle(k, nom); return t && JSON.parse(new TextDecoder().decode(t)); };
-export const photoDalle = (k, bas = false) => (depots ? `${racine(secteurDe(k))}dalles/${k}${bas ? "_bas" : ""}.webp` : `${base}dalles/${k}/ortho${bas ? "_bas" : ""}.jpg`);
+export const photoDalle = (k, bas = false) => (depots ? `${racineDalle(k)}dalles/${k}${bas ? "_bas" : ""}.webp` : `${base}dalles/${k}/ortho${bas ? "_bas" : ""}.jpg`);
 
 // secteurs : « 18_322 » (lieux) ou « 18_322_eau »
 export async function lireSecteur(nom) {
