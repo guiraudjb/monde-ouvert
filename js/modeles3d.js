@@ -11,6 +11,7 @@ export const DETAILLES = { jeep: "jeep", deudeuche: "deudeuche", quatrelle: "qua
 // dans la circulation, une partie des véhicules ordinaires laisse la place aux modèles détaillés : [type, part]
 const PLACE = { tracteur: [["jeep", 0.2]], fourgonnette: [["quatrelle", 0.6]], citadine: [["bombinette", 0.18], ["grandbreak", 0.12], ["muse", 0.2], ["carree", 0.18], ["oursonne", 0.12], ["minuscule", 0.08], ["municipale", 0.03]], camion: [["vbl", 0.08]] };
 for (const k of Object.keys(FICHES_MONDE)) DETAILLES[k] = k;
+DETAILLES.jeeparmee = "jeep";
 for (const [t, l] of Object.entries(PLACE_MONDE)) PLACE[t] = [...(PLACE[t] || []).map(([k, p]) => [k, p * (t === "citadine" ? 0.29 : 0.55)]), ...l];
 export const varier = (type) => { let h = Math.random(); for (const [t, p] of PLACE[type] || []) if ((h -= p) < 0) return t; return type; };
 

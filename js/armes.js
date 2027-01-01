@@ -42,12 +42,55 @@ const BORD = {
     { nom: "Canon de 25 mm", chargeur: 60, cadence: 0.13, recharge: 3.5, disp: 0.003, degats: 38, perce: true, portee: 700, recul: 0, auto: true, vise: 24, son: { f: 1100, d: 0.2, v: 0.75, grave: 70, clic: 1500 } },
     { nom: "Missiles antichars", chargeur: 2, cadence: 1.2, recharge: 9, recul: 0, vise: 24, fusee: { vit: 110, R: 9, F: 1.8, perce: 340, virage: 1.8, guide: 900, cone: 0.16 }, son: { f: 500, d: 0.8, v: 0.8, grave: 50, clic: 900 } },
   ],
+  jeeparmee: [
+    { nom: "Mitrailleuse lourde", chargeur: 150, cadence: 0.085, recharge: 3.5, disp: 0.005, degats: 24, portee: 600, recul: 0, auto: true, vise: 32, son: { f: 1300, d: 0.16, v: 0.65, grave: 85, clic: 2000 } },
+    { nom: "Lance-grenades", chargeur: 24, cadence: 0.28, recharge: 5, disp: 0.008, recul: 0, auto: true, vise: 32, fusee: { vit: 120, R: 6, F: 0.9 }, son: { f: 700, d: 0.25, v: 0.6, grave: 80, clic: 1400 } },
+  ],
+  vbl: [
+    { nom: "Mitrailleuse lourde", chargeur: 200, cadence: 0.08, recharge: 3.5, disp: 0.004, degats: 26, portee: 650, recul: 0, auto: true, vise: 28, son: { f: 1300, d: 0.16, v: 0.65, grave: 85, clic: 2000 } },
+    { nom: "Missile antichar", chargeur: 1, cadence: 1, recharge: 6, recul: 0, vise: 24, fusee: { vit: 110, R: 9, F: 1.8, perce: 340, virage: 1.8, guide: 1200, cone: 0.16 }, son: { f: 500, d: 0.8, v: 0.8, grave: 50, clic: 900 } },
+  ],
+  cuirasse: [
+    { nom: "Artillerie lourde", chargeur: 2, cadence: 0.7, recharge: 4, disp: 0.002, recul: 0, vise: 14, fusee: { vit: 300, R: 16, F: 2.6, perce: 420 }, son: { f: 300, d: 1.2, v: 1, grave: 28, clic: 500 } },
+    { nom: "Missiles guidés", chargeur: 8, cadence: 1, recharge: 9, recul: 0, vise: 20, fusee: { vit: 230, R: 14, F: 2.4, perce: 360, virage: 1.8, guide: 3000, cone: 0.35 }, son: { f: 450, d: 0.9, v: 0.8, grave: 45, clic: 800 } },
+    { nom: "Canon antiaérien", chargeur: 200, cadence: 0.06, recharge: 4, disp: 0.005, degats: 30, perce: true, portee: 1200, recul: 0, auto: true, vise: 24, son: { f: 1000, d: 0.14, v: 0.6, grave: 90, clic: 1800 } },
+    { nom: "Torpilles", chargeur: 4, cadence: 1.2, recharge: 9, recul: 0, vise: 24, fusee: { torpille: true, vit: 34, R: 12, F: 2.6, perce: 900, virage: 0.5, guide: 1200, cone: 0.5, vie: 40 }, son: { f: 350, d: 0.7, v: 0.6, grave: 60, clic: 500 } },
+  ],
+  sousmarin: [
+    { nom: "Torpilles", chargeur: 6, cadence: 1, recharge: 8, recul: 0, vise: 20, fusee: { torpille: true, vit: 38, R: 12, F: 2.6, perce: 900, virage: 0.6, guide: 1500, cone: 0.5, vie: 40 }, son: { f: 350, d: 0.7, v: 0.6, grave: 60, clic: 500 } },
+    { nom: "Missiles guidés", chargeur: 4, cadence: 1.2, recharge: 10, recul: 0, vise: 20, fusee: { vit: 230, R: 16, F: 2.8, perce: 420, virage: 1.8, guide: 3000, cone: 0.4 }, son: { f: 420, d: 1, v: 0.8, grave: 42, clic: 700 } },
+    { nom: "Canon de pont", chargeur: 12, cadence: 0.5, recharge: 4, disp: 0.003, recul: 0, vise: 24, fusee: { vit: 260, R: 7, F: 1.2, perce: 120 }, son: { f: 600, d: 0.5, v: 0.8, grave: 55, clic: 1000 } },
+  ],
+  chasseurancien: [
+    { nom: "Canons d'aile", chargeur: 240, cadence: 0.05, recharge: 4, disp: 0.006, degats: 26, portee: 900, recul: 0, auto: true, cone: 0.06, son: [1000, 0.12, 0.6] },
+    { nom: "Roquettes", chargeur: 8, cadence: 0.25, recharge: 7, disp: 0.01, recul: 0, auto: true, fusee: { vit: 260, R: 8 }, son: [600, 0.4, 0.5] },
+    { nom: "Bombes", chargeur: 2, cadence: 0.5, recharge: 9, recul: 0, fusee: { chute: true, R: 16, F: 2.8, perce: 400, vie: 40 }, son: [300, 0.2, 0.3] },
+  ],
+  avionappui: [
+    { nom: "Canon rotatif", chargeur: 300, cadence: 0.035, recharge: 5, disp: 0.006, degats: 42, perce: true, portee: 1300, recul: 0, auto: true, cone: 0.06, son: [500, 0.14, 0.8] },
+    { nom: "Missiles air-sol", chargeur: 6, cadence: 0.9, recharge: 8, recul: 0, fusee: { vit: 200, R: 12, F: 2.4, perce: 340, virage: 1.8, guide: 2500, cone: 0.4 }, son: [450, 0.9, 0.7] },
+    { nom: "Bombes", chargeur: 8, cadence: 0.22, recharge: 10, recul: 0, auto: true, fusee: { chute: true, R: 15, F: 2.6, perce: 400, vie: 40 }, son: [300, 0.2, 0.3] },
+  ],
+  avionradar: [
+    { nom: "Missiles guidés", chargeur: 6, cadence: 0.9, recharge: 8, recul: 0, fusee: { vit: 260, R: 13, F: 2.4, perce: 300, virage: 2.4, guide: 5000, cone: 0.8 }, son: [450, 0.9, 0.7] },
+    { nom: "Mitrailleuses", chargeur: 200, cadence: 0.07, recharge: 4, disp: 0.008, degats: 16, portee: 700, recul: 0, auto: true, cone: 0.12, son: [1500, 0.1, 0.5] },
+  ],
+  intercepteur: [
+    { nom: "Canon de 30 mm", chargeur: 160, cadence: 0.045, recharge: 4, disp: 0.004, degats: 38, portee: 1400, recul: 0, auto: true, cone: 0.06, son: [700, 0.12, 0.6] },
+    { nom: "Missiles guidés", chargeur: 8, cadence: 0.7, recharge: 8, recul: 0, fusee: { vit: 340, R: 14, F: 2.4, perce: 300, virage: 2, guide: 4000, cone: 0.4 }, son: [450, 0.9, 0.7] },
+    { nom: "Roquettes", chargeur: 24, cadence: 0.12, recharge: 7, disp: 0.012, recul: 0, auto: true, fusee: { vit: 300, R: 8 }, son: [600, 0.4, 0.5] },
+  ],
+  drone: [
+    { nom: "Charges largables", chargeur: 6, cadence: 0.5, recharge: 5, recul: 0, fusee: { chute: true, R: 8, F: 1.6, perce: 220, vie: 20 }, son: [900, 0.12, 0.3] },
+    { nom: "Mitrailleuse légère", chargeur: 120, cadence: 0.08, recharge: 3, disp: 0.008, degats: 12, portee: 250, recul: 0, auto: true, cone: 0.2, son: [1900, 0.09, 0.4] },
+  ],
 };
+BORD.helicombat = BORD.helico.map((a) => ({ ...a }));
 for (const a of [...ARMES, ...Object.values(BORD).flat()]) a.reste = a.chargeur;
 const TOUCHES = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus"];
 const PISTOLET = ARMES[2], FUSIL = ARMES[5];
-const HAUTEURS = { camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, crs: 2.4, fourgonpolice: 2.4, quatrelle: 1.8, vbl: 2, blinde: 2.9, char: 2.4, drone: 0.4, helicombat: 4, monstertruck: 3.3, bus: 3.2, moissonneuse: 3.6, bulldozer: 3, grandechelle: 3.3, soucoupe: 2.7, formule1: 1.1, kart: 1 };
-const PV = { velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, crs: 170, fourgonpolice: 170, municipale: 110, vbl: 260, blinde: 420, char: 800, helicombat: 260, drone: 22 };
+const HAUTEURS = { jeeparmee: 1.8, camion: 3, vsav: 2.65, van: 2.05, fourgonnette: 1.95, tracteur: 2.6, velo: 1.7, montgolfiere: 18, gabare: 2.5, fourgon: 2.4, crs: 2.4, fourgonpolice: 2.4, quatrelle: 1.8, vbl: 2, blinde: 2.9, char: 2.4, drone: 0.4, helicombat: 4, monstertruck: 3.3, bus: 3.2, moissonneuse: 3.6, bulldozer: 3, grandechelle: 3.3, soucoupe: 2.7, formule1: 1.1, kart: 1 };
+const PV = { jeeparmee: 170, cuirasse: 3200, sousmarin: 1800, paquebot: 2600, porteconteneurs: 2600, yacht: 320, remorqueur: 600, troismats: 500, chalutier: 260, chasseurancien: 190, avionappui: 460, avionradar: 260, intercepteur: 260, avionligne: 420, supersonique: 420, velo: 25, camion: 170, tracteur: 150, vsav: 140, police: 110, gendarmerie: 110, fourgon: 170, crs: 170, fourgonpolice: 170, municipale: 110, vbl: 260, blinde: 420, char: 800, helicombat: 260, drone: 22 };
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 const _w = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, -1), _v = new THREE.Vector3();
 const BRULE = new THREE.MeshLambertMaterial({ color: 0x17140f });
@@ -81,7 +124,7 @@ export class Armes {
     addEventListener("keydown", (e) => { const n = TOUCHES.indexOf(e.code); if (n >= 0 && !e.repeat && libre()) this.choisir(n); });
     addEventListener("keydown", (e) => { if (e.code === "KeyR" && !e.repeat && libre() && this.J.mode === "pied") this.recharger(this.arme); });
     addEventListener("keydown", (e) => { if (e.code === "KeyC" && !e.repeat && libre()) this.contre(); });
-    addEventListener("wheel", (e) => { const B = this.tourelle && this.bord; if (B && libre() && document.pointerLockElement === document.body) this.choisir((this.j + 1) % B.length); }, { passive: true });
+    addEventListener("wheel", (e) => { const B = this.J.mode === "vehicule" && this.bord; if (B && libre() && document.pointerLockElement === document.body) this.choisir((this.j + 1) % B.length); }, { passive: true });
     addEventListener("mousedown", (e) => { if (e.button === 2 && document.pointerLockElement === document.body) this.zoom = true;
       if (e.button === 0 && document.pointerLockElement === document.body) { this.tenu = true; this.tirer(); } });
     addEventListener("mouseup", (e) => { if (e.button === 2) this.zoom = false; else this.tenu = false; });
@@ -95,6 +138,13 @@ export class Armes {
   get bord() { const J = this.J; return J.attente ? null : J.mode === "avion" ? (J.avion.crash ? null : BORD.avion) : J.mode === "helico" ? (J.helico.crash ? null : BORD.helico) : J.mode === "vehicule" ? BORD[J.vehicule.type] || null : null; }
   // engin à tourelle conduit par le joueur
   get tourelle() { const J = this.J; return J.mode === "vehicule" && J.vehicule.tourelle && !J.attente ? J.vehicule : null; }
+  // appareil armé pris au garage (chasseur, avion d'appui, hélicoptère de combat, drone…)
+  get aile() { const J = this.J; return J.mode === "vehicule" && J.vehicule.f.vol && !J.attente && BORD[J.vehicule.type] ? J.vehicule : null; }
+  // axe de tir : le nez de l'avion ; un hélicoptère tire où l'on regarde
+  axe(V) {
+    if (V.f.vol === "helico") { const J = this.J, c = V.cap + (J.regard || 0), t = (J.tangage || 0) - 0.06; return [Math.sin(c) * Math.cos(t), Math.cos(c) * Math.cos(t), Math.sin(t)]; }
+    _d.set(0, 0, -1).applyEuler(V.objet.rotation); return [_d.x, -_d.z, _d.y];
+  }
   // arme utilisable ici : à pied, par la fenêtre d'un véhicule (armes légères), ou celle de l'appareil
   get arme() {
     if (this.bord) return this.bord[this.j % this.bord.length];
@@ -121,7 +171,7 @@ export class Armes {
   contre() {
     const J = this.J, V = this.tourelle; if (!this.bord || (this.contres ?? 3) < 1 || this.tContre > 0) return;
     this.contres = (this.contres ?? 3) - 1; this.tContre = 0.8; this.son("culasse");
-    if (V) { for (const e of [-0.75, -0.25, 0.25, 0.75, Math.PI]) { const a = V.visAz + e, r = e === Math.PI ? 1 : 11; this.nuage(J.x + Math.sin(a) * r, J.y + Math.cos(a) * r, J.z + 1.5, 7.5); } }
+    if (V) { for (const e of [-0.75, -0.25, 0.25, 0.75, Math.PI]) { const a = V.visAz + e, r = e === Math.PI ? 1 : Math.max(11, V.f.L + 5); this.nuage(J.x + Math.sin(a) * r, J.y + Math.cos(a) * r, J.z + 1.5, 7.5); } }
     else { for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, E = J.engin().v; this.fumee.emettre(J.x, J.z - 1, -J.y, E.x * 0.6 + Math.cos(a) * 9, -4 - Math.random() * 6, E.z * 0.6 + Math.sin(a) * 9, [1, 0.8, 0.4]); } }
     for (const f of this.fusees) if (!f.moi && f.cible === J && Math.random() < 0.9) f.cible = V ? null : { x: J.x + (Math.random() - 0.5) * 30, y: J.y + (Math.random() - 0.5) * 30, z: J.z - 45 };
   }
@@ -133,6 +183,8 @@ export class Armes {
   }
   // blindage : ce qui passe selon la face touchée (avant épais, arrière mince) ; les balles ordinaires ricochent
   blindage(v, x, y, leger = false) {
+    if (v && (v.type === "cuirasse" || v.type === "sousmarin")) return leger ? 0.12 : 1;
+    if (v && v.type === "vbl") return leger ? 0.55 : 1;
     const c = v && v.type === "char", b = v && v.type === "blinde"; if (!c && !b) return 1;
     const a = Math.abs(Math.atan2(Math.sin(Math.atan2(x - v.x, y - v.y) - v.cap), Math.cos(Math.atan2(x - v.x, y - v.y) - v.cap)));
     return (a < 0.7 ? (c ? 0.45 : 0.7) : a > 2.35 ? 1.45 : c ? 0.85 : 1) * (leger ? (c ? 0.07 : 0.35) : 1);
@@ -178,10 +230,11 @@ export class Armes {
   }
 
   // cible la plus proche de l'axe de tir, dans un cône
-  viser(o, d, cone, portee) {
+  viser(o, d, cone, portee, flotte = false) {
     let m = cone, c = null;
     for (const v of [...this.vie.gens.filter((g) => (g.service || g.combat) && !g.sol && !g.moi), ...this.vie.vehicules.filter((v) => v !== this.J.vehicule && !v.epave), ...(this.combat ? this.combat.cibles() : [])]) {
-      const x = v.x - o[0], y = v.y - o[1], z = v.z + 1 - o[2], L = Math.hypot(x, y, z); if (L < 3 || L > portee) continue;
+      if (flotte && (!v.f || v.f.milieu !== "eau")) continue;
+      const x = v.x - o[0], y = v.y - o[1], z = (flotte ? o[2] : v.z + 1) - o[2], L = Math.hypot(x, y, z); if (L < 3 || L > portee) continue;
       let e = Math.acos(Math.min(1, (x * d[0] + y * d[1] + z * d[2]) / L)); if (v.f && v.f.service) e *= 0.6;
       if (e < m) { m = e; c = { v, d: [x / L, y / L, z / L] }; }
     }
@@ -193,7 +246,11 @@ export class Armes {
       const b = V.bouche(), q = V.direction(), L = V.f.tourelle.long, r0 = [b[0] - q[0] * L, b[1] - q[1] * L, b[2] - q[2] * L], r = this.ligne(r0, q, L, V), k = r.quoi === "decor" ? Math.max(0, r.t - 0.4) : L;
       return [r0.map((e, i) => e + q[i] * k), this.disperser(q, a.disp)];
     }          // le coup part où le canon pointe vraiment
-    if (J.mode === "avion" || J.mode === "helico") {
+    const W = this.aile;
+    if (W) {
+      d = this.axe(W); const L = W.f.L + 1; o = [W.x + d[0] * L, W.y + d[1] * L, W.z + Math.max(0.3, (W.f.hauteur || W.f.haut * 0.5) * 0.3) + d[2] * L];
+      const q = a.cone && this.viser(o, d, a.cone, a.portee || 900); if (q) d = q.d;
+    } else if (J.mode === "avion" || J.mode === "helico") {
       const E = J.engin(), v = E.axes().av; d = [v.x, -v.z, v.y]; o = [E.x + d[0] * 7, E.y + d[1] * 7, E.z + d[2] * 7 - 0.6];
       const q = a.cone && this.viser(o, d, a.cone, a.portee || 900); if (q) d = q.d;
     } else {
@@ -216,6 +273,7 @@ export class Armes {
   tirer() {
     if (this.combat && this.combat.mort) return false;
     const a = this.arme, J = this.J, pied = J.mode === "pied" && !this.bord, M = this.mains;
+    if (a && a.fusee && a.fusee.chute && J.vehicule.auSol) { if (!(this.attente > 0)) this.vie.infos.toast("Bombes : décollez d'abord"); this.attente = 0.5; return false; }
     if (a && a.parCartouche && this.rech > 0 && a.reste > 0) { this.rech = 0; this.finRech = 0; this.attente = Math.max(this.attente, 0.12); return false; }      // on interrompt le remplissage
     if (!a || this.attente > 0 || this.rech > 0 || (pied && (M.i !== this.i || M.leve < 0.75))) return false;
     if (a.rotor && M.vTour < 24) return false;                       // les canons doivent d'abord prendre leur élan
@@ -236,17 +294,24 @@ export class Armes {
     }
     if (pied) M.bouche(this.camera, _v); else _v.set(o[0] + d[0] * 1.2, o[2], -(o[1] + d[1] * 1.2));
     const b = _v.clone(), de = [b.x, -b.z, b.y];
-    this.dernierTir = performance.now(); if (!pied) { this.eclair.position.copy(b); this.eclair.visible = true; this.tEclair = 0.05; const V = this.tourelle; if (V) { V.reculer(a.fusee ? 1 : a.perce ? 0.12 : 0.02); this.eclat(o, a.fusee ? 1.8 : 0.5); } else this.eclair.scale.setScalar(1); }
+    this.dernierTir = performance.now(); if (!pied) { this.eclair.position.copy(b); this.eclair.visible = true; this.tEclair = 0.05; const V = this.tourelle; if (V && !(a.fusee && a.fusee.torpille)) { V.reculer(a.fusee ? 1 : a.perce ? 0.12 : 0.02); this.eclat(o, a.fusee ? 1.8 : 0.5); } else { this.eclair.scale.setScalar(1); if (a.fusee && (a.fusee.torpille || a.fusee.chute)) this.eclair.visible = false; } }
     if (a.son.f) this.son("coup", a.son); else this.bruit(a.son, 0);
     // recul : le motif est le même à chaque rafale, il s'apprend et se compense
     const m = a.motif ? a.motif[Math.min(this.rafale, 99) % a.motif.length] : 0, k = pied ? 1 - 0.3 * M.vise : 1, rv = a.recul * k * (this.rafale === 0 ? 1.25 : 1), rl = a.recul * 0.55 * m * k;
     J.tangage = Math.min(1.45, J.tangage + rv); if (pied) { J.cap += rl; this.reste[0] += rv * 0.75; this.reste[1] += rl * 0.75; this.rafale++; this.floraison = Math.min((a.fleur || 0) * 6, this.floraison + (a.fleur || 0)); }
     if (a.fusee) {
-      const g = a.fusee.guide && this.viser(o, d, a.fusee.cone, a.fusee.guide);
+      const V = J.mode === "vehicule" ? J.vehicule : null, T = a.fusee.torpille, W = this.aile; let vit = a.fusee.vit, dir = d;
+      if (T) {                          // la torpille part de l'étrave, dans la direction visée, et file à la surface
+        const n = Math.hypot(d[0], d[1]) || 1, r = V.f.L + 3; dir = [d[0] / n, d[1] / n, 0]; de[0] = V.x + dir[0] * r; de[1] = V.y + dir[1] * r; de[2] = this.vie.monde.niveauEau(de[0], de[1]) + 0.35;
+        if (Number.isNaN(de[2])) { a.reste++; this.vie.infos.toast("Pas assez d'eau devant pour une torpille"); return false; }
+      } else if (a.fusee.chute) {       // la bombe garde l'élan de l'appareil
+        const v = [V.v.x, -V.v.z, V.v.y], n = Math.hypot(...v); vit = Math.max(0.5, n); dir = n > 0.5 ? v.map((q) => q / n) : [0, 0, -1]; de[0] = V.x; de[1] = V.y; de[2] = V.z - 0.8;
+      } else if (W) vit += Math.max(0, W.u);
+      const g = a.fusee.guide && this.viser(T ? de : o, dir, a.fusee.cone, a.fusee.guide, !!T);
       if (this.combat) this.combat.tir(this.bord ? 20 + this.j : this.i, de, de.map((q, k) => q + d[k] * 4));
-      this.lancer(de, d, { ...a.fusee, cible: g && g.v, moi: true });
+      this.lancer(de, dir, { ...a.fusee, vit, cible: g && g.v, moi: true });
       if (pied) for (let n = 0; n < 14; n++) this.fumee.emettre(b.x - d[0], b.y - d[2], b.z + d[1], -d[0] * 5 + Math.random() - 0.5, Math.random(), d[1] * 5 + Math.random() - 0.5, [0.7, 0.68, 0.65]);
-      if (a.fusee.guide) this.vie.infos.toast(g ? `Missile verrouillé : ${g.v.f ? g.v.f.nom : g.v.metier || g.v.nom}` : "Missile tiré sans cible");
+      if (a.fusee.guide) this.vie.infos.toast(g ? `${T ? "Torpille verrouillée" : "Missile verrouillé"} : ${g.v.f ? g.v.f.nom : g.v.metier || g.v.nom}` : T ? "Torpille lancée tout droit" : "Missile tiré sans cible");
     } else {
       let touche = 0;
       for (let n = a.plombs || 1; n--;) {
@@ -260,7 +325,7 @@ export class Armes {
       }
       if (touche) this.marquer(touche === 2);
     }
-    this.alerter(J.x, J.y, J.mode === "avion" ? 250 : 70);
+    this.alerter(J.x, J.y, J.mode === "avion" || this.aile ? 250 : 70);
     return true;
   }
   marquer(fin) { this.tMarque = fin ? 0.32 : 0.16; this.marque.style.stroke = fin ? "#ff4a36" : "#fff"; this.marque.style.transform = `translate(-50%, -50%) scale(${fin ? 1.35 : 1})`; this.son(fin ? "touche2" : "touche"); }
@@ -375,7 +440,7 @@ export class Armes {
   }
   // o : { vit, R rayon, F force, virage (rad/s), cible, moi, source }
   lancer(p, d, o) {
-    const m = new THREE.Mesh(this.geoFusee, this.matFusee); this.scene.add(m); if (o.guide || o.virage) m.scale.setScalar(2.4);
+    const m = new THREE.Mesh(this.geoFusee, this.matFusee); this.scene.add(m); if (o.guide || o.virage || o.chute) m.scale.setScalar(o.torpille ? 4 : o.chute ? 3 : 2.4);
     this.fusees.push({ m, p: [...p], d: [...d], t: 0, ...o });
   }
   majFusee(f, dt) {
@@ -385,17 +450,21 @@ export class Armes {
       const w = [C.x - f.p[0], C.y - f.p[1], C.z + (C === J && J.mode !== "pied" ? 0 : 0.8) - f.p[2]], L = Math.hypot(...w) || 1, a = Math.acos(Math.max(-1, Math.min(1, (w[0] * f.d[0] + w[1] * f.d[1] + w[2] * f.d[2]) / L)));
       const k = a > 1e-3 ? Math.min(1, (f.virage * dt) / a) : 1; f.d = f.d.map((q, i) => q * (1 - k) + (w[i] / L) * k); const n = Math.hypot(...f.d); f.d = f.d.map((q) => q / n);
     }
+    if (f.chute) { const v = [f.d[0] * f.vit, f.d[1] * f.vit, f.d[2] * f.vit - 9.81 * dt]; f.vit = Math.hypot(...v); f.d = v.map((q) => q / f.vit); }
+    let rive = false;
+    if (f.torpille) { const n = this.vie.monde.niveauEau(f.p[0], f.p[1]), k = Math.hypot(f.d[0], f.d[1]) || 1; rive = Number.isNaN(n); if (!rive) f.p[2] = n + 1.1; f.d = [f.d[0] / k, f.d[1] / k, 0]; }
     const pas = f.vit * dt, r = this.ligne(f.p, f.d, pas, f.source || null);
-    let fin = r.quoi;
+    let fin = rive ? "decor" : r.quoi;
     if (!f.moi && J.mode !== "vol") {             // tir ennemi : passe-t-il au ras du joueur ?
       const w = [J.x - f.p[0], J.y - f.p[1], J.z + 0.9 - f.p[2]], k = Math.max(0, Math.min(r.t, w[0] * f.d[0] + w[1] * f.d[1] + w[2] * f.d[2]));
       if (Math.hypot(w[0] - f.d[0] * k, w[1] - f.d[1] * k, w[2] - f.d[2] * k) < (J.mode === "pied" ? 1 : 4)) { fin = "joueur"; r.p = f.p.map((q, i) => q + f.d[i] * k); }
     }
-    f.p = r.p; f.m.position.set(f.p[0], f.p[2], -f.p[1]); f.m.quaternion.setFromUnitVectors(_z, _v.set(f.d[0], f.d[2], -f.d[1]));
-    for (let k = 0; k < (f.vit > 100 ? 2 : 1); k++) this.fumee.emettre(f.p[0] - f.d[0] * pas * k * 0.5, f.p[2] - f.d[2] * pas * k * 0.5, -(f.p[1] - f.d[1] * pas * k * 0.5), 0, 0.2, 0, [0.78, 0.77, 0.75]);
-    if (!fin && f.t < 9 && !Number.isNaN(this.vie.monde.marche(f.p[0], f.p[1]))) return true;
+    f.p = r.p; f.m.position.set(f.p[0], f.p[2] - (f.torpille ? 1 : 0), -f.p[1]); f.m.quaternion.setFromUnitVectors(_z, _v.set(f.d[0], f.d[2], -f.d[1]));
+    for (let k = 0; k < (f.vit > 100 ? 2 : 1); k++) this.fumee.emettre(f.p[0] - f.d[0] * pas * k * 0.5, f.p[2] - f.d[2] * pas * k * 0.5, -(f.p[1] - f.d[1] * pas * k * 0.5), 0, 0.2, 0, f.torpille ? [0.95, 0.98, 1] : [0.78, 0.77, 0.75]);
+    if (!fin && f.t < (f.vie || 9) && !Number.isNaN(this.vie.monde.marche(f.p[0], f.p[1]))) return true;
     this.scene.remove(f.m); const ox = f.p[0] - f.d[0] * 20, oy = f.p[1] - f.d[1] * 20;
-    if (f.perce && r.quoi === "vehicule" && fin !== "joueur") { const v = r.cible, mort = v.epave; this.abimer(v, f.perce * this.blindage(v, ox, oy), f.moi); if (f.moi) this.marquer(v.epave && !mort); }
+    const perce = f.perce || (r.quoi === "vehicule" && r.cible.f.L > 8 ? 120 * (f.F || 1) : 0);      // grand navire : son centre est trop loin du souffle
+    if (perce && r.quoi === "vehicule" && fin !== "joueur") { const v = r.cible, mort = v.epave; this.abimer(v, perce * this.blindage(v, ox, oy), f.moi); if (f.moi) this.marquer(v.epave && !mort); }
     if (f.perce && fin === "joueur" && this.tourelle) { this.abimer(this.tourelle, f.perce * this.blindage(this.tourelle, ox, oy), false); this.vie.incidents.armee.signaler("touche", { x: ox, y: oy }, "", 0.8); }
     this.explosion(f.p, !!f.moi, null, f.R, f.F);
     return false;
@@ -476,7 +545,7 @@ export class Armes {
     this.repit = performance.now() + 220;            // même face à dix tireurs, on garde le temps de réagir
     if (this.vie.incidents.armee) this.vie.incidents.armee.signaler("touche", g, "", 0.45, false);
     if (J.mode !== "pied") this.abimerEngin(7, g);
-    if (J.mode === "avion" || J.mode === "helico" || this.tourelle) return;
+    if (J.mode === "avion" || J.mode === "helico" || this.tourelle || this.aile) return;
     this.blesser(J.mode === "pied" ? 9 : 4);
   }
 
@@ -596,9 +665,11 @@ export class Armes {
     poser("viseur", TV ? "canon" : lun ? "lunette" : pied ? (a && !a.poing ? "cache" : "") : a ? "arme" : "", (c) => { U.viseur.className = c; });
     let px = 50, py = 50;
     if (J.mode === "avion" || J.mode === "helico") { const E = J.engin(); _v.copy(E.p).addScaledVector(E.axes().av, 500).project(this.camera); if (_v.z < 1) { px = 50 + _v.x * 50; py = 50 - _v.y * 50; } }
+    const W = this.aile; if (W) { const d = this.axe(W); _v.set(W.x + d[0] * 500, W.z + 1 + d[2] * 500, -(W.y + d[1] * 500)).project(this.camera); if (_v.z < 1) { px = 50 + _v.x * 50; py = 50 - _v.y * 50; } }
+    if (B !== this.bordVu) { this.bordVu = B; J.arme = !!B; if (B && J.mode === "vehicule") { this.j = 0; this.rech = 0; this.vie.infos.toast(`${B.map((q, k) => `${k + 1} ${q.nom}`).join(" · ")} · clic gauche tirer`); } }
     if (TV) {              // croix : ce que l'on regarde ; cercle : là où le canon pointe en ce moment
       const F = TV.f.recul, o = TV.oeil_ || [J.x, J.y, J.z + 3], c = Math.cos(TV.visEl), d = [Math.sin(TV.visAz) * c, Math.cos(TV.visAz) * c, Math.sin(TV.visEl)], av = this.zoom || TV.vue === 1 ? 3 : F + 2;
-      if ((this.tRayon = (this.tRayon || 0) - dt) < 0) { this.tRayon = 0.13; const r = this.ligne([o[0] + d[0] * av, o[1] + d[1] * av, o[2] + d[2] * av], d, 450); this.visDist = av + r.t; this.metres.textContent = r.quoi ? `${Math.round(Math.max(0, r.t + av - F))} m` : "—"; this.metres.style.color = r.quoi === "vehicule" || r.quoi === "pnj" ? "#ff5a40" : "#fff"; }
+      if ((this.tRayon = (this.tRayon || 0) - dt) < 0) { this.tRayon = 0.13; const r = this.ligne([o[0] + d[0] * av, o[1] + d[1] * av, o[2] + d[2] * av], d, TV.f.tourelle.portee || 450); this.visDist = av + r.t; this.metres.textContent = r.quoi ? `${Math.round(Math.max(0, r.t + av - F))} m` : "—"; this.metres.style.color = r.quoi === "vehicule" || r.quoi === "pnj" ? "#ff5a40" : "#fff"; }
       TV.visDist += (this.visDist - TV.visDist) * Math.min(1, dt * 9); const b = TV.bouche(), q = TV.direction(), D = Math.max(8, TV.visDist - av * 0.5); _v.set(b[0] + q[0] * D, b[2] + q[2] * D, -(b[1] + q[1] * D)).project(this.camera); if (_v.z < 1) { px = 50 + _v.x * 50; py = 50 - _v.y * 50; }
       st.setProperty("--o", "0.85"); if (this.gap !== 13) { this.gap = 13; st.setProperty("--g", "13px"); } this.reticule.className = "tourelle";
     }

@@ -13,7 +13,7 @@ export class Radio {
     this.son.addEventListener("ended", () => this.regler());
     fetch("radio/stations.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : [])).then((s) => { this.stations = s; if (this.auVolant) this.regler(true); }).catch(() => {});
     addEventListener("keydown", (e) => { if (e.code === "KeyU" && !e.repeat) this.changer(1); });
-    addEventListener("wheel", (e) => { if (joueur.mode !== "avion" && document.pointerLockElement === document.body && performance.now() > (this.pause || 0)) { this.pause = performance.now() + 350; this.changer(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
+    addEventListener("wheel", (e) => { if (joueur.mode !== "avion" && !(joueur.mode === "vehicule" && joueur.arme) && document.pointerLockElement === document.body && performance.now() > (this.pause || 0)) { this.pause = performance.now() + 350; this.changer(e.deltaY > 0 ? 1 : -1); } }, { passive: true });
   }
   get equipe() { const J = this.joueur; return !J.attente && (J.mode === "voiture" || J.mode === "helico" || (J.mode === "vehicule" && !SANS.has(J.vehicule.type))); }
   changer(sens) {

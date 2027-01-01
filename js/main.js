@@ -226,7 +226,7 @@ joueur.voiture = new Voiture(scene, joueur.mondeVoiture());
 joueur.avion = new Avion(scene, joueur.mondeVoiture());
 joueur.helico = new Helico(scene, joueur.mondeVoiture());
 joueur.onInfo = (t) => toast(t);
-const AIDES = { char: "Z/S avancer, reculer · Q/D pivoter · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", blinde: "Z/S avancer, reculer · Q/D tourner · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", terre: "Z/S avancer, reculer · Q/D tourner · Espace freiner · X vue", surf: "Z ramer, Q/D diriger · dos à la vague, elle vous emporte · X vue", eau: "Z/S avancer, reculer · Q/D barre · X vue", ulm: "Maj gaz, Espace moins · S cabrer, Z piquer · Q/D virer · X vue", montgolfiere: "Maj chauffer, Espace descendre · le vent tourne avec l'altitude · X vue" };
+const AIDES = { avion: "Maj plus de gaz, Espace moins · S cabrer, Z piquer · Q/D virer", helico: "Z/S avancer, reculer · Q/D tourner · Maj monter, Espace descendre", tir: " · clic tirer · molette arme · C leurres", navire: "Z/S avancer, reculer · Q/D barre · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", char: "Z/S avancer, reculer · Q/D pivoter · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", blinde: "Z/S avancer, reculer · Q/D tourner · souris viser · clic tirer · clic droit lunette · molette arme · C fumigènes · X vue", terre: "Z/S avancer, reculer · Q/D tourner · Espace freiner · X vue", surf: "Z ramer, Q/D diriger · dos à la vague, elle vous emporte · X vue", eau: "Z/S avancer, reculer · Q/D barre · X vue", ulm: "Maj gaz, Espace moins · S cabrer, Z piquer · Q/D virer · X vue", montgolfiere: "Maj chauffer, Espace descendre · le vent tourne avec l'altitude · X vue" };
 joueur.onMode = (m) => toast(m === "vehicule" ? `Vous prenez ${MODES.vehicule.nom}` : m.startsWith("en_chute:") ? m.slice(9) : m === "en_bateau" ? "À l'eau : bateau de course !" : m === "en_moto" ? "Hors piste : moto de cross !" : m === "en_voiture" ? "Sur la route : voiture"
   : m === "boite_auto" ? "Boîte automatique" : m === "boite_manuelle" ? "Boîte manuelle"
   : `Mode : ${MODES[m].nom}${m === "voiture" ? (joueur.voiture.auto ? " (boîte auto, B)" : " (boîte manuelle, B)")
@@ -386,7 +386,7 @@ function boucle() {
   if (cinema.actif) manetteCinema(); else { boutonA = true; manette.maj(dt); }
   codes.maj(dt);
   dalles.aAltitude(joueur.z, () => joueur.maj(dt));
-  if (joueur.vehicule) joueur.vehicule.aide = AIDES[joueur.vehicule.type] || AIDES[joueur.vehicule.milieu];
+  if (joueur.vehicule) joueur.vehicule.aide = ((V) => AIDES[V.type] || (V.tourelle ? (V.f.milieu === "eau" ? AIDES.navire : AIDES.blinde) : V.f.vol ? AIDES[V.f.vol] + (joueur.arme ? AIDES.tir : "") + " · X vue" : AIDES[V.milieu]))(joueur.vehicule);
   dalles.aAltitude(joueur.z + 3, () => enLigne.maj(dt));
   dalles.aAltitude(joueur.z, () => vie.maj(dt));
   radio.maj(dt);

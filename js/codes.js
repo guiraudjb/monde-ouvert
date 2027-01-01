@@ -20,7 +20,8 @@ const CODES = [
 // véhicules ajoutés : nom à taper et type ; la séquence de la croix est prise parmi celles qui restent libres, toujours dans le même ordre
 const NEUFS = { "Sur terre": "SPRINT breakcourse,BAVAROIS berline80,AILERON aileron,BALADE toutchemin,CUBE petitecarree,COMPACT compacte,HAYON croupe,LAME affutee,FAMILLE familiale,ARTISAN artisan,PUCE puce,BILLE rondelette,PAPI tricorps,SOLEIL meridionale,CONFORT grandeberline,WATT electrique,ANGLE anguleuse,NAVETTE minibus,ROUTIER poidslourd,PICKUP pickup,CHANTIER pickuptravail,ROULOTTE autocaravane,SCOOT scooter,GUIDON motoancienne,PALETTE elevateur",
   "Dans les airs": "LIGNE avionligne,BROUSSE avionbrousse,SONIQUE supersonique,ANCIEN chasseurancien,APPUI avionappui,RADAR avionradar,DELTA intercepteur,PALES helicoleger",
-  "Sur l'eau": "VOILE croiseur,REMORQUE remorqueur,YACHT yacht,CARGO porteconteneurs,MARINE cuirasse,PLONGEE sousmarin,CROISIERE paquebot,SECOURS canotsauvetage,CORSAIRE troismats" };
+  "Sur l'eau": "VOILE croiseur,REMORQUE remorqueur,YACHT yacht,CARGO porteconteneurs,MARINE cuirasse,PLONGEE sousmarin,CROISIERE paquebot,SECOURS canotsauvetage,CORSAIRE troismats",
+  "Véhicules de guerre": "MITRAILLE jeeparmee,ECLAIREUR vbl,ASSAUT helicombat,BOURDON drone" };
 const TITRES = new Map(), PRISES = new Set(CODES.map((c) => c[1]));
 {
   const libres = []; for (let i = 0; i < 256; i++) { const s = [6, 4, 2, 0].map((k) => "hbgd"[(((i * 91 + 17) & 255) >> k) & 3]).join(""); if (!PRISES.has(s)) libres.push(s); }
