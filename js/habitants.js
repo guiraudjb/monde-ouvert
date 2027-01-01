@@ -89,12 +89,12 @@ export class Habitants {
     if (g.loisir) { role = PLAGE[g.jeu]; if (!role) return (g.modele = null); }       // gens de plage (littoral.js) ; enfants : ancien corps
     else if (T.maillot !== undefined) return (g.modele = null);
     // gens du pays : ailleurs on ne les voit jamais, chez eux ils font la moitié des rencontres
-    const du = (p) => !p.deps || p.deps.includes(this.pays), tous = this.liste.filter((p) => p.roles.includes(role) && du(p)), vus = new Set((this.gens || []).filter((o) => o !== g).map((o) => o.modele)), ici = tous.filter((p) => p.deps && p.sexe === (g.f ? "f" : "h") && !vus.has(p.nom)), l = ici.length && Math.random() < (role === "agriculteur" ? 0.85 : 0.5) ? ici : tous, s = l.filter((p) => p.sexe === (g.f ? "f" : "h")), c = s.length ? s : l;
+    const du = (p) => !p.deps || p.deps.includes(this.pays), tous = this.liste.filter((p) => p.roles.includes(role) && du(p)), vus = new Set((this.gens || []).filter((o) => o !== g).map((o) => o.modele)), ici = tous.filter((p) => p.deps && p.sexe === (g.f ? "f" : "h") && !vus.has(p.nom)), l = ici.length && Math.random() < (role === "agriculteur" ? 0.85 : 0.5) ? ici : tous, s = l.filter((p) => p.sexe === (g.f ? "f" : "h")), c_ = s.length ? s : l, seuls = c_.filter((p) => !p.prenom || !(this.gens || []).some((o) => o !== g && o.modele === p.nom)), c = seuls.length ? seuls : c_;      // un personnage nommé n'est jamais là deux fois
     if (!c.length) return (g.modele = null);
     // de préférence un personnage qu'on ne voit pas déjà
     const pris = new Map(); for (const o of this.gens || []) if (o !== g && o.modele) pris.set(o.modele, (pris.get(o.modele) || 0) + 1);
     const min = Math.min(...c.map((p) => pris.get(p.nom) || 0)), k = c.filter((p) => (pris.get(p.nom) || 0) === min);
-    const nommer = (q) => { const G = GENS[q.nom]; if (G && !g.service && !g.loisir) { g.metier = G[0]; g.cliches = [...G.slice(1)].sort(() => Math.random() - 0.5); } return (g.modele = q.nom); };
+    const nommer = (q) => { const G = q.dit ? [q.metier, ...q.dit] : GENS[q.nom]; if (G && !g.service && !g.loisir) { if (q.prenom) g.nom = q.prenom; g.metier = G[0]; g.cliches = [...G.slice(1)].sort(() => Math.random() - 0.5); } return (g.modele = q.nom); };
     const pret = k.filter((p) => this.table.get(p.nom)), q = pret.length && Math.random() < 0.5 ? pret : k; return nommer(q[Math.floor(Math.random() * q.length)]);
   }
   charger(nom) {

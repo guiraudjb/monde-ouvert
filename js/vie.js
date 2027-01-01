@@ -18,7 +18,7 @@ import { Naturisme } from "./naturisme.js";
 import { terroirDe, cleTerroir, PRENOMS, METIERS, CEDE, ECART, NB_SPECIALITES } from "./terroir.js";
 
 const PNJ_NAIT = 85, PNJ_MEURT = 115, PNJ_CALME = 160;    // PNJ_CALME : au-dessus de cette hauteur, plus personne en bas
-const MAX_PNJ = [14, 24, 36][Q.rang], MAX_TERRE = [6, 10, 14][Q.rang], MAX_EAU = [2, 4, 5][Q.rang], MAX_AIR = [2, 3, 3][Q.rang];
+const MAX_PNJ = [20, 34, 48][Q.rang], MAX_TERRE = [6, 10, 14][Q.rang], MAX_EAU = [2, 4, 5][Q.rang], MAX_AIR = [2, 3, 3][Q.rang];
 const CLE = "monde-specialites-v1";
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 const VOL = ["Au voleur ! Ma voiture ! J'appelle les gendarmes !", "Hé ! Descendez de là ! Au voleur !"];
@@ -148,7 +148,7 @@ export class Vie {
   creerPnj(x, y, role, options = {}) {
     const z = this.monde.marche(x, y);
     if (Number.isNaN(z) || !this.terroir) return null;
-    const T = this.terroir, f = options.f ?? (Math.random() < 0.5 ? 1 : 0), noms = T.prenoms && Math.random() < 0.7 ? T.prenoms : PRENOMS;
+    const T = this.terroir, f = options.f ?? (Math.random() < (role === "promeneur" || role === "causeur" ? 0.62 : 0.5) ? 1 : 0), noms = T.prenoms && Math.random() < 0.7 ? T.prenoms : PRENOMS;
     const g = {
       x, y, z, cap: Math.random() * 6.283, u: 0, phase: Math.random() * 6, t: Math.random() * 9, saut: 0, vs: 0, geste: 0, f, role, terroir: T, taille: (f ? 0.94 : 1) * (0.94 + Math.random() * 0.12),
       nom: hasard(noms[f]), metier: role === "marchand" ? (f ? "productrice au marché" : "producteur au marché") : hasard(METIERS)[f], allure: 1 + Math.random() * 0.5, dit: 0,
@@ -165,7 +165,7 @@ export class Vie {
     const vues = new Set();
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const b of this.dalles.batimentsPres(x + i * 25, y + j * 25)) vues.add(b);
     const pop = this.commune ? Math.min(1.6, 0.7 + Math.log10(Math.max(50, this.commune.population)) * 0.18) : 1;
-    this.voulus = Math.min(MAX_PNJ, Math.round((1 + vues.size * 0.35) * pop * (nuit ? 0.35 : 1)));
+    this.voulus = Math.min(MAX_PNJ, Math.round((2 + vues.size * 0.5) * pop * (nuit ? 0.4 : 1)));
     const ici = this.gens.length - this.littoral.l.length;
     if (ici >= this.voulus) return;
     const loin = this.premier ? 12 : 30, P = Parcours.hasard(this.dalles, x, y, loin, PNJ_NAIT, PIETON);
