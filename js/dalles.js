@@ -8,6 +8,7 @@ import { ajouterDetail, masqueRoutes, masqueEau, construireBatiments, construire
 import { commanderMaisons, construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
 import { construireTrottoirs } from "./bourg.js";
+import { comblerVoies, nettoyerVoies } from "./voies.js";
 import { construireRoutes, reliefChaussee, defautsChaussee, creuxChaussee } from "./routes.js";
 import { amenagerSol, degager, degagerPonts, pontsDePiste, construirePiste } from "./piste.js";
 import { construireSignalisation } from "./signalisation.js";
@@ -129,12 +130,13 @@ export class Dalles {
     const l = this.chaussees.get(Math.floor(x / CASE) + "," + Math.floor(y / CASE));
     if (!l) return NaN;
     let z = NaN, zp = NaN, mp = Infinity;
-    for (const [ax, ay, az, bx, by, bz, demi, , type, s0, lg, LT, m, D] of l) {
+    for (const [ax, ay, az, bx, by, bz, demi, , type, s0, lg, LT, m, D, V] of l) {
       const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2));
       const lat = Math.hypot(x - ax - t * dx, y - ay - t * dy);
       if (lat > demi) continue;
       let zr = az + t * (bz - az);
+      if (V) zr += (((y - ay) * dx - (x - ax) * dy) / Math.sqrt(L2)) * (V[0] + t * (V[1] - V[0]));      // bande entre deux voies de hauteurs différentes
       if (type === "piste") { if (lat < mp) { mp = lat; zp = zr; } continue; }      // piste : le tronçon le plus proche de l'axe, pas le plus haut
       if (type === "goudron") { const s = s0 + t * lg; zr += reliefChaussee(x, y, lat / demi, demi, Math.min(s, LT - s), m); if (D) zr -= creuxChaussee(D, x, y); }
       if (!(zr <= z)) { z = zr; this.revetement = type; }
@@ -149,8 +151,8 @@ export class Dalles {
     for (let r = 0, n = Math.ceil(R / CASE); r <= n && !(m && m[4] < (r - 1) * CASE); r++)
       for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
         if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
-        for (const [ax, ay, az, bx, by, bz, demi, , type] of this.chaussees.get((Math.floor(x / CASE) + i) + "," + (Math.floor(y / CASE) + j)) || []) {
-          if (demi < 1.4 || (type !== "goudron" && type !== "gravier" && type !== "piste")) continue;
+        for (const [ax, ay, az, bx, by, bz, demi, , type, , , , , , V] of this.chaussees.get((Math.floor(x / CASE) + i) + "," + (Math.floor(y / CASE) + j)) || []) {
+          if (V || demi < 1.4 || (type !== "goudron" && type !== "gravier" && type !== "piste")) continue;
           const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L2)), px = ax + t * dx, py = ay + t * dy, d = Math.hypot(x - px, y - py);
           if (d < R && (!m || d < m[4])) m = [px, py, Math.atan2(dx, dy), az + t * (bz - az), d];
         }
@@ -607,10 +609,13 @@ export class Dalles {
     groupe.position.set(d.o[0], 0, -d.o[1]);
     ({ arbres, routes } = degager({ k: d.k, json, routes, arbres, campagne, signal, remarq }));
     const terrain = { hauteur: (x, y) => { const z = this.hauteur(x, y); return Number.isNaN(z) ? 0 : z; }, zmin: 0 };
+    const bandes = yield* comblerVoies(routes, json.rues, json.bat, terrain.hauteur);      // voies séparées par de l'herbe : réunies et marquées
+    if (bandes.length) { arbres = nettoyerVoies(bandes, { arbres, signal, campagne }); routes = routes.concat(bandes); }
+    yield;
     const commande = maisons && (yield* commanderMaisons(json.bat, maisons, terrain, d.o, json.rues, new Set((remarq && remarq.ha) || [])));      // calculées sur un second fil pendant ce qui suit
     yield;
     // sol + routes peintes
-    const masque = masqueRoutes(json.rues, d.o, 1024);
+    const masque = masqueRoutes(json.rues.concat(bandes.map((r) => ({ nat: "Route à 1 chaussée", l: r.w, p: r.p }))), d.o, 1024);
     yield;
     const hydro = this.hydro && this.hydro.get(d.k);
     const eau = masqueEau(hydro, d.o, 512);
@@ -727,13 +732,15 @@ export class Dalles {
       let nr = 0;
       for (const r of routes) {
         if (++nr % 25 === 0) yield;
-        const demi = r.w / 2, dz = 0.03 + (r.r || 0) * 0.01;
+        let demi = r.w / 2; const dz = 0.03 + (r.r || 0) * 0.01;
         let LT = 0, s0 = 0; for (let k = 1; k < r.p.length; k++) LT += Math.hypot(r.p[k][0] - r.p[k - 1][0], r.p[k][1] - r.p[k - 1][1]);
+        if (r.rempli) LT = 0;            // bande entre deux voies : plane, sans bombé ni défaut
         const trous = defautsChaussee(r).filter((q) => q[3]);
         for (let k = 0; k < r.p.length - 1; k++) {
+          if (r.rempli) demi = Math.max(r.p[k][3], r.p[k + 1][3]);
           const [ax, ay, az] = r.p[k], [bx, by, bz] = r.p[k + 1], lg = Math.hypot(bx - ax, by - ay);
           const D = trous.filter((q) => { const t = Math.max(0, Math.min(1, ((q[0] - ax) * (bx - ax) + (q[1] - ay) * (by - ay)) / (lg * lg || 1))); return Math.hypot(q[0] - ax - t * (bx - ax), q[1] - ay - t * (by - ay)) < demi + 0.5; });
-          const seg = [ax, ay, az + dz, bx, by, bz + dz, demi, d.k, r.t === "chemin" ? "gravier" : r.t, s0, lg, LT, r.m, D.length ? D : null];
+          const seg = [ax, ay, az + dz, bx, by, bz + dz, demi, d.k, r.t === "chemin" ? "gravier" : r.t, s0, lg, LT, r.m, D.length ? D : null, r.rempli ? [r.p[k][5] / demi, r.p[k + 1][5] / demi] : null];
           s0 += lg;
           for (let i = Math.floor((Math.min(ax, bx) - demi) / CASE); i <= Math.floor((Math.max(ax, bx) + demi) / CASE); i++)
             for (let j = Math.floor((Math.min(ay, by) - demi) / CASE); j <= Math.floor((Math.max(ay, by) + demi) / CASE); j++) {

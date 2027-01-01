@@ -4,6 +4,7 @@
 //   territoriale officielle, outils/secteurs.py). Niveau de recherche 1 à 6 : la violence accumulée fait venir
 //   des renforts, puis la gendarmerie mobile (4 et 5), puis l'armée (6 : blindés, char, hélicoptère) ; on s'en défait en semant tout le monde.
 // Les secours et les patrouilles viennent par les routes (Reseau) et ne connaissent que les dalles chargées.
+import { corpsDe, contacts } from "./chocs.js";
 import { Trajet, Reseau, Parcours, Vehicule, ROULABLE } from "./vehicules.js";
 import { Q } from "./rendu.js";
 import { Armee } from "./armee.js";
@@ -74,9 +75,15 @@ export class Incidents {
     return a;
   }
   envoyer(type, x, y, d0, d1) {
-    const v0 = this.vie, P = new Reseau(v0.dalles, x, y).depart(this.J.x, this.J.y, d0, d1);
-    if (!P) return null;
-    const T = new Trajet(P), [px, py, cap] = T.point(1.2), v = new Vehicule(v0.scene, v0.monde, type);
+    this.vie.foule.habitants.prevoir(type === "vsav" ? "pompier" : POLICE.has(type) ? "police" : type === "blinde" ? "soldat" : "gendarme");
+    const v0 = this.vie, R = new Reseau(v0.dalles, x, y); let T, px, py, cap;
+    for (let k = 0; ; k++) {
+      const P = R.depart(this.J.x, this.J.y, d0, d1); if (!P) return null;
+      T = new Trajet(P); [px, py, cap] = T.point(1.2);
+      if (!v0.vehicules.some((o) => Math.hypot(o.x - px, o.y - py) < o.f.L + 6)) break;
+      if (k > 5) return null;
+    }
+    const v = new Vehicule(v0.scene, v0.monde, type);
     v.placer(px, py, cap); v.occupe = true; v.urgence = true; v.mission = true; v.route = T; v.vCroisiere = type === "vsav" ? 17 : 21; v.u = 8;
     v0.vehicules.push(v);
     return v;
@@ -90,7 +97,7 @@ export class Incidents {
   majAccident(a, dt) {
     const vie = this.vie, J = this.J, d = Math.hypot(J.x - a.x, J.y - a.y);
     a.t += dt;
-    if (a.fuite && d > FUITE) { a.fuite = false; this.crime("délit de fuite", 2); }
+    if (a.fuite && d > FUITE) { a.fuite = false; this.crime("délit de fuite", 1); }
     if (a.etat === "appel" && a.t > 4) {
       a.v = this.envoyer("vsav", a.x, a.y, 220, 520);
       a.etat = "route"; a.t = 0;
@@ -202,7 +209,7 @@ export class Incidents {
     }
     const vol = J.mode === "avion" || J.mode === "helico";
     if (arme && lent && d < 30 && Math.abs(v.u) >= 6) { v.majSurface(dt, false, true, 0, true); return true; }
-    if (((d < (arme ? 27 : 13) && lent) || (vol && arme && d < 90 && J.z - v.z < 160)) && Math.abs(v.u) < 6) {
+    if (((d < (arme ? 27 : 13) && lent) || (d < 38 && lent && this.collegue(v, 2.5)) || (vol && arme && d < 90 && J.z - v.z < 160)) && Math.abs(v.u) < 6) {
       const S = this.service(), police = POLICE.has(v.type), tenue = { haut: police ? 0x1a2036 : 0x5f86b5, bas: 0x1a2036, coiffe: "casquette", couvre: 0x14182a }, soldat = v.type === "blinde";
       if (soldat) Object.assign(tenue, { haut: 0x5b6142, bas: 0x4a5036, couvre: 0x4a5036 });
       p.agents = (soldat || ["fourgon", "crs", "fourgonpolice"].includes(v.type) ? [[-1, 0], [1, 0], [-1, 1.6], [1, 1.6]] : [[-1, 0], [1, 0]]).map(([c, r]) => this.equipier(v, c, tenue, soldat ? ["soldat", "soldate"] : S.agent, r)).filter(Boolean);
@@ -219,17 +226,25 @@ export class Incidents {
     if (!r) { r = { x, y, n, R: new Reseau(this.vie.dalles, x, y) }; R.push(r); if (R.length > 6) R.shift(); }
     return r.R;
   }
+  // un collègue juste devant ? (chaque voiture garde sa place au lieu d'entrer dans la précédente)
+  collegue(v, marge) {
+    const sx = Math.sin(v.cap), sy = Math.cos(v.cap);
+    return this.vie.vehicules.some((o) => { if (o === v || !o.f.service || o.milieu !== "terre") return false; const dx = o.x - v.x, dy = o.y - v.y, a = dx * sx + dy * sy, L = v.f.L + Math.max(o.f.L * Math.abs(Math.cos(o.cap - v.cap)), o.f.l); return a > 0 && a < L + marge && Math.abs(dx * sy - dy * sx) < v.f.l + o.f.l + 0.5; });
+  }
   // par les routes, puis droit sur la cible (le joueur, ou l'endroit où on le cherche)
   rouler(p, dt, J) {
     const v = p.v, d = Math.hypot(v.x - J.x, v.y - J.y);
     if ((p.plan += dt) > 2.5) { p.plan = 0; const c = d > 45 && this.reseauVers(J.x, J.y).depuis(v.x, v.y); v.route = c ? new Trajet(c) : null; }
     if (d > 45 && v.route && !v.route.fini) { v.vCroisiere = Math.min(24, v.f.v); return v.suivreRoute(dt, this.vie.gene(v)); }
     // à vue : on vise le joueur ; bloqué, on recule en braquant
-    const e = Math.atan2(Math.sin(Math.atan2(J.x - v.x, J.y - v.y) - v.cap), Math.cos(Math.atan2(J.x - v.x, J.y - v.y) - v.cap));
+    // chaque patrouille vise son propre point autour de la cible : elles l'encadrent
+    const k = Math.max(0, this.patrouilles.indexOf(p)), az = Math.atan2(v.x - J.x, v.y - J.y) + [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, 2.8][k % 8] * Math.min(1, 14 / Math.max(d, 1)), rc = d < 40 ? 6.5 : 0;
+    const qx = J.x + Math.sin(az) * rc, qy = J.y + Math.cos(az) * rc, b = Math.atan2(qx - v.x, qy - v.y) - v.cap, e = Math.atan2(Math.sin(b), Math.cos(b));
+    if (v.u > 0.5 && this.collegue(v, 1.5 + v.u * 0.7)) { p.bute = 0; v.majSurface(dt, false, v.u > 2, Math.max(-1, Math.min(1, e * 2.5 + (k % 2 ? 0.5 : -0.5))), false); return true; }
     p.bute = Math.abs(v.u) < 0.6 ? p.bute + dt : Math.max(0, p.bute - dt);
     if (p.bute > 1.2) p.recule = 1.3;
     if (p.recule > 0) { p.recule -= dt; p.bute = 0; v.majSurface(dt, false, true, -Math.sign(e), false); return true; }
-    const vmax = d < 18 ? Math.max(4, Math.abs(J.vitesse || 0) + 2) : 26 / (1 + Math.abs(e) * 2);
+    const vmax = d < 18 ? Math.max(3, Math.abs(J.vitesse || 0) + (d - 9) * 0.5) : 26 / (1 + Math.abs(e) * 2);
     v.majSurface(dt, v.u < vmax, v.u > vmax + 3, Math.max(-1, Math.min(1, e * 2.5)), false);
     return !Number.isNaN(this.vie.monde.marche(v.x, v.y));
   }
@@ -290,54 +305,53 @@ export class Incidents {
     }
     // à pied, renversé par un véhicule
     if (J_pied(this.J) && t > (this.heurte || 0)) for (const c of roulants) if (Math.abs(c.u) > 3 && Math.abs(c.z - this.J.z) < 1.5 && c.V.repousser(this.J.x, this.J.y, 0.4)) { this.heurte = t + 1200; vie.armes.blesser(Math.abs(c.u) * 4, true); break; }
-    if (!moi) return;
-    const ms = Math.sin(moi.cap), mc = Math.cos(moi.cap);
-    for (const v of vie.vehicules) {
-      if (v === this.J.vehicule || v.aplati || v.milieu === "eau" || Math.abs(v.z - moi.z) > 1.6 || Math.hypot(v.x - moi.x, v.y - moi.y) > moi.L + v.f.L + 1.5) continue;
-      let q = null, px = 0, py = 0;
-      for (const [a, b] of [[moi.L, 0], [moi.L, moi.l], [moi.L, -moi.l], [-moi.L, 0], [-moi.L, moi.l], [-moi.L, -moi.l], [0, moi.l], [0, -moi.l]]) {
-        px = moi.x + ms * a + mc * b; py = moi.y + mc * a - ms * b;
-        if ((q = v.repousser(px, py, 0))) break;
-      }
-      if (!q) continue;
+    this.contacts(moi, t);
+  }
+  // tous les véhicules se heurtent pour de bon (chocs.js) ; ici, seulement les conséquences pour le jeu
+  contacts(moi, t) {
+    const vie = this.vie, J = this.J, C = [], mien = moi && moi.V;
+    if (moi) C.push(corpsDe(moi.V, true));
+    for (const v of vie.vehicules) if (v !== mien && !v.aplati && !v.actif && (v.milieu === "terre" || (v.milieu === "air" && v.u < 1)) && Math.abs(v.x - J.x) < 260 && Math.abs(v.y - J.y) < 260) C.push(corpsDe(v));
+    const P = J.voiture; if (P && P !== mien && !P.bateau && P.objet && (P.objet.visible || (P.objetMoto && P.objetMoto.visible))) { const c = corpsDe(P); c.im = c.ii = 0; c.vx = c.vy = c.w = 0; C.push(c); }        // la vôtre, garée
+    contacts(C, (a, b, rel, q) => {
+      if (a.joueur || b.joueur) this.accrochage(a.joueur ? a : b, a.joueur ? b : a, rel, a.joueur ? 1 : -1, q, t);
+      else if (rel > 9) for (const o of [a, b]) if (o.V.f && o.im) vie.armes.abimer(o.V, (rel - 8) * 1.5, false);
+    }, (a, b) => {
+      const m = a.joueur ? a : b.joueur ? b : null, o = m === a ? b : a, v = o.V;
       // monster truck, char, bulldozer : la voiture finit en crêpe
-      if (moi.V.f && moi.V.f.ecrase >= (v.f.masse || 400) && !moi.V.bond && Math.abs(moi.u) > 1.5 && v.milieu === "terre") {
-        const service = v.f.service; Object.assign(v, { aplati: true, epave: true, u: 0, route: null, commande: null, glisse: null, urgence: false });
-        if (v.occupe) { v.occupe = false; const [x, y] = v.sortie(), g = vie.creerPnj(x, y, "promeneur", { pause: 10, cap: v.cap }); if (g && vie.dire) vie.dire(g, "Ma voiture !"); }
-        v.objet.scale.set(1.12, 0.3, 1.06); this.crime("véhicule écrasé", service ? 3 : 1); moi.V.u *= 0.9; continue;
-      }
-      const rx = ms * moi.u - Math.sin(v.cap) * v.u, ry = mc * moi.u - Math.cos(v.cap) * v.u, rel = Math.hypot(rx, ry), M = v.f.masse || 400, part = moi.masse / (moi.masse + M);
-      // on se dégage de l'autre, chacun selon sa masse
-      const ex = q[0] - px, ey = q[1] - py;
-      if (moi.V.placer) { moi.V.x += ex * (1 - part) * 1.05; moi.V.y += ey * (1 - part) * 1.05; }
-      v.x -= ex * part; v.y -= ey * part;
-      if (rel < 1.2 || (this.chocs.get(v) || 0) > t - 700) continue;
-      this.chocs.set(v, t);
-      const fautif = Math.abs(moi.u) > 2.5;         // à l'arrêt, on n'est pas responsable
-      if (rel > 4) { this.vie.armes.abimer(v, (rel - 3) * 3.2 * (1.3 - part), fautif && v.f.service); if (v.epave) continue; }
-      moi.V.u *= Math.max(-0.2, part * 1.1 - 0.35); if (moi.V.choc !== undefined || moi.V === this.J.voiture) moi.V.choc = Math.min(1, rel / 14);
-      if (rel > 2.5 && !v.glisse) v.glisse = { x: rx * part * 0.9, y: ry * part * 0.9, w: (Math.random() - 0.5) * rel * 0.18 };
-      if (v.f.service && rel > 2.5 && fautif) this.crime("collision avec un véhicule de service", 2);
-      if (rel > 6 && v.milieu === "terre" && v.occupe && !v.f.service) {
-        // accident : le conducteur descend, sonné si le choc est fort
-        v.occupe = false; v.route = null;
-        const [x, y] = v.sortie(), g = vie.creerPnj(x, y, "promeneur", { pause: 40, garde: true, cap: v.cap });
-        const a = this.accident(v.x, v.y);
-        if (g) { if (rel > 13) { g.sol = { vx: 0, vy: 0, vz: 0, h: 0, t: 0 }; g.couche = 0.05; g.compte = true; g.grave = rel > 20; a.victimes.push(g); } else vie.dire(g, hasard(["Ma voiture ! Elle sortait du garage !", "Vous avez eu le permis dans une pochette-surprise ?", "On fait un constat ? Vous avez un stylo ?"])); }
-        a.fuite = fautif;
-        vie.infos.toast("Accident ! Restez sur place, les secours arrivent.");
-      }
-      if (rel > 13) this.choc = rel * 3.6;                 // cinématique, une fois les dégâts comptés (sortieDeRoute)
-    }
+      if (!m || !m.V.f || !(m.V.f.ecrase >= (o.V.f ? o.m : 1e9)) || m.V.bond || Math.abs(m.u) < 1.5 || v.milieu !== "terre") return false;
+      const service = v.f.service; Object.assign(v, { aplati: true, epave: true, u: 0, route: null, commande: null, glisse: null, urgence: false });
+      if (v.occupe) { v.occupe = false; const [x, y] = v.sortie(), g = vie.creerPnj(x, y, "promeneur", { pause: 10, cap: v.cap }); if (g && vie.dire) vie.dire(g, "Ma voiture !"); }
+      v.objet.scale.set(1.12, 0.3, 1.06); this.crime("véhicule écrasé", service ? 3 : 1); m.V.u *= 0.9; return true;
+    });
+  }
+  accrochage(m, o, rel, sens, q, t) {
+    const vie = this.vie, v = o.V; if (!v.f || rel < 1.2 || (this.chocs.get(v) || 0) > t - 700) return;
+    this.chocs.set(v, t);
+    // en tort : celui des deux qui avançait le plus vers l'autre
+    const n = (c, k) => (Math.sin(c.cap) * q.nx + Math.cos(c.cap) * q.ny) * c.u * k, fautif = Math.abs(m.u) > 2.5 && n(m, sens) >= n(o, -sens);
+    if (m.voiture) m.V.choc = Math.min(1, rel / 14);
+    if (rel > 7) { vie.armes.abimer(v, (rel - 6) * 1.6 * Math.min(1.3, (2 * m.m) / (m.m + o.m)), false); if (v.epave) return; }
+    if (v.f.service) { if (fautif && rel > 6 && !this.niveau) this.crime("accrochage avec un véhicule de service", rel > 15 ? 2 : 1); return; }
+    if (rel <= 7 || v.milieu !== "terre" || !v.occupe) { if (rel > 2.5 && v.occupe && v.milieu === "terre") vie.infos.toast(fautif ? "Tôle froissée. Rien de grave." : "On vous est rentré dedans !"); return; }
+    // accident : le conducteur descend, sonné si le choc est fort
+    v.occupe = false; v.route = null;
+    const [x, y] = v.sortie(), g = vie.creerPnj(x, y, "promeneur", { pause: 40, garde: true, cap: v.cap }), blesse = rel > 18;
+    if (g && blesse) { const a = this.accident(v.x, v.y); g.sol = { vx: 0, vy: 0, vz: 0, h: 0, t: 0 }; g.couche = 0.05; g.compte = true; g.grave = rel > 28; a.victimes.push(g); a.fuite = fautif; vie.infos.toast("Accident ! Restez sur place, les secours arrivent."); }
+    else if (g) vie.dire(g, hasard(["Ma voiture ! Elle sortait du garage !", "Vous avez eu le permis dans une pochette-surprise ?", "On fait un constat ? Vous avez un stylo ?"]));
   }
   // choc violent du joueur seul (mur, gros arbre, atterrissage manqué)
   sortieDeRoute() {
     const J = this.J, E = J.engin(), moi = this.corps(), u = moi ? Math.abs(moi.u) : 0, crash = !!(E && E.crash);
     // le conducteur et la voiture encaissent selon la vitesse perdue d'un coup
     const perdu = this.passe && moi && this.passe.V === moi.V ? this.passe.u - u : 0;
-    if (perdu > 4) { const nu = moi.V.f && moi.V.f.glisseMur ? 0.15 : moi.masse < 300 ? 2.2 : 1; this.vie.armes.blesser((perdu - 3.5) * 2.8 * nu, true); this.vie.armes.abimerEngin((perdu - 3) * 5 * Math.min(1, nu)); }
-    if (this.passe && moi && this.passe.V === moi.V && this.passe.u - u > 10 && !this.chocs.size) { this.accident(J.x, J.y); this.vie.infos.toast("Choc violent ! Un témoin appelle les secours."); }
-    if (perdu > 13) this.choc = Math.max(this.choc || 0, this.passe.u * 3.6);
+    // ceinture et carrosserie absorbent jusqu'à 30 km/h ; un choc seul laisse toujours de quoi repartir, sauf au-delà de 140 km/h
+    if (perdu > 7) {
+      const nu = moi.V.f && moi.V.f.glisseMur ? 0.15 : moi.masse < 300 ? 1.7 : 1, A = this.vie.armes, n = Math.min(40, (perdu - 8.5) * 1.3 * nu);
+      A.blesser(perdu > 39 ? n : Math.min(n, A.sante - 10), true); A.abimerEngin(Math.min(40, (perdu - 7) * 2 * Math.min(1, nu)));
+    }
+    if (perdu > 16 && !this.chocs.size) { this.accident(J.x, J.y); this.vie.infos.toast("Choc violent ! Un témoin appelle les secours."); }
+    if (perdu > 25) this.choc = Math.max(this.choc || 0, this.passe.u * 3.6);
     if (crash && !this.crash) { this.accident(J.x, J.y); this.vie.armes.blesser(65, true); this.choc = 1; }
     if (this.choc) { const c = this.proche("casernes", J.x, J.y); if (this.vie.cinema) this.vie.cinema.accident(this.choc, c && c[0]); this.choc = 0; }
     this.crash = crash; this.passe = moi ? { u, V: moi.V } : null;

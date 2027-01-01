@@ -9,7 +9,7 @@ import { EAUX } from "./pluie.js";
 import { eclairerFeux } from "./modeles3d.js";
 
 const NL = Q.rang === 2 ? 12 : Q.rang === 1 ? 8 : 5, NP = Q.rang === 2 ? 5 : Q.rang === 1 ? 3 : 2;       // lampadaires, faisceaux
-const LAMPES = new Float32Array(NL * 4), PHARES = new Float32Array(NP * 8), NUIT = new Float32Array(8);
+export const LAMPES = new Float32Array(NL * 4); const PHARES = new Float32Array(NP * 8), NUIT = new Float32Array(8);
 for (const s of ["lambert", "phong", "standard", "physical"]) Object.assign(THREE.ShaderLib[s].uniforms, { uLampes: { value: LAMPES }, uPhares: { value: PHARES }, uNuit: { value: NUIT } });
 
 const C = THREE.ShaderChunk;

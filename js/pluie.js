@@ -13,6 +13,7 @@ uniform vec4 uEau[4];
 #ifndef MOUILLE
   #define MOUILLE 0
 #endif
+#define SEC ${Q.pbr ? "0.0" : "0.55"}
 #if MOUILLE > 0
 uniform sampler2D tachesEau;
 #ifdef MIROIR
@@ -54,7 +55,11 @@ vec3 trainees(vec3 P, vec3 N, vec3 V, float k) {
 #endif`;
 C.lights_fragment_begin = `
 float partEau = 0.0; vec3 refletEau = vec3(0.0);
+#if MOUILLE == 3
+if (uEau[0].x > 0.01 || SEC > 0.0) {
+#else
 if (uEau[0].x > 0.01) {
+#endif
   vec3 hautV = uNuit[0].yzw;
 #if MOUILLE == 0
   material.diffuseColor *= 1.0 - uEau[0].x * (0.10 + 0.22 * smoothstep(0.2, 0.9, dot(normal, hautV)));
@@ -62,7 +67,7 @@ if (uEau[0].x > 0.01) {
   mat3 versMonde = transpose(mat3(viewMatrix)); vec3 V = normalize(vViewPosition), Vw = versMonde * V;
   float flaque = 0.0, film;
   #if MOUILLE == 3
-    vec3 Nw = versMonde * normal; film = 0.45 * uEau[0].x;
+    vec3 Nw = versMonde * normal; film = max(SEC, 0.45 * uEau[0].x);
   #else
     vec3 nG = versMonde * nonPerturbedNormal; if (nG.y < 0.0) nG = -nG;
     vec3 pM = versMonde * (-vViewPosition) + cameraPosition; float loin = length(vViewPosition);

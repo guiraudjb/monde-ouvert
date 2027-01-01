@@ -50,6 +50,19 @@ function enrobe(marque) {
     if (marque >= 2) { g.fillRect(l * 0.05, 0, 4, h); g.fillRect(l * 0.95 - 4, 0, 4, h); } // rives continues
   };
 }
+// entre deux voies réunies (voies.js) : double ligne continue, ou bande hachurée quand l'espace est large
+function entreVoies(zebra) {
+  return (g, l, h) => {
+    g.fillStyle = "#636364"; g.fillRect(0, 0, l, h);
+    grain(g, l, h, 26000, ["#5c5c5e", "#6b6b6c", "#606062", "#727170", "#575759", "#7b7975"], [0.6, 1.4]);
+    const blanc = "rgba(222,221,212,0.86)"; g.fillStyle = blanc;
+    if (!zebra) { g.fillRect(l * 0.37, 0, l * 0.09, h); g.fillRect(l * 0.54, 0, l * 0.09, h); return; }
+    g.fillRect(l * 0.15, 0, l * 0.045, h); g.fillRect(l * 0.805, 0, l * 0.045, h);
+    g.save(); g.beginPath(); g.rect(l * 0.17, 0, l * 0.66, h); g.clip();
+    for (let k = -1; k <= 4; k++) { const y = k * h / 4; g.beginPath(); g.moveTo(l * 0.17, y); g.lineTo(l * 0.83, y + h * 0.17); g.lineTo(l * 0.83, y + h * 0.17 + 20); g.lineTo(l * 0.17, y + 20); g.closePath(); g.fill(); }
+    g.restore();
+  };
+}
 // cailloux blancs (calcaire) : 256 px = toute la largeur, 256 px = 4 m
 function cailloux(g, l, h, x0 = 0, x1 = l) {
   g.fillStyle = "#cfc8b8"; g.fillRect(x0, 0, x1 - x0, h);
@@ -94,14 +107,15 @@ function bordsDoux(g, l, h, f) {
 let MATS = null;
 function materiaux() {
   if (MATS) return MATS;
-  const m = (tex, transparent, rang) => matiere({
+  const m = (tex, transparent, rang, scan = ["asphalte", null, 0.85]) => matiere({ scan,
     map: tex, rug: rang === 3 ? 0.88 : 0.97, relief: rang === 3 ? 0.003 : 0.02, derive: true, patine: 0.45, eau: rang === 3 ? 2 : 1, transparent, depthWrite: !transparent, polygonOffset: true, polygonOffsetFactor: -1 - rang, polygonOffsetUnits: -2 - rang * 2,
   });
   MATS = {
     goudron0: m(toile(256, 512, enrobe(0)), false, 3), goudron1: m(toile(256, 512, enrobe(1)), false, 3),
     goudron2: m(toile(256, 512, enrobe(2)), false, 3),
-    gravier: m(toile(256, 256, gravier, true), true, 2), chemin: m(toile(256, 256, chemin, true), true, 1),
-    terre: m(toile(256, 256, terre, true), true, 0), bas: matiere({ color: 0x6e6552, patine: 0.5 }),
+    goudronaxe: m(toile(256, 512, entreVoies(false)), false, 2), goudronzebra: m(toile(256, 512, entreVoies(true)), false, 2),
+    gravier: m(toile(256, 256, gravier, true), true, 2, ["gravier", null, 0.8]), chemin: m(toile(256, 256, chemin, true), true, 1, ["gravier", null, 0.7]),
+    terre: m(toile(256, 256, terre, true), true, 0, ["terre", null, 0.9]), bas: matiere({ color: 0x6e6552, patine: 0.5 }),
   };
   return MATS;
 }
@@ -213,9 +227,9 @@ export function* construireRoutes(routes, o = [0, 0]) {
       const x = b[0] - o[0], y = b[1] - o[1], z = b[2] + dz;
       let zg = z, zd = z;
       if (gou) {                                       // cinq points en travers : bombé et rives tassées, bord un peu irrégulier
-        const bout = Math.min(dist, LT - dist), f = doux(0, 9, bout);
+        const bout = r.rempli ? 0 : Math.min(dist, LT - dist), f = doux(0, 9, bout);
         TRAVERS.forEach((u, q) => {
-          const E = u > 0 ? e : e2, j = Math.abs(u) === 1 ? f * 0.16 * (bruit(b[0] / 2.3 + u * 40, b[1] / 2.3) - 0.5) : 0, l = u * (E + j), zz = z + reliefChaussee(b[0] + nx * u * E, b[1] + ny * u * E, Math.abs(u), E, bout, r.m);
+          const E = u > 0 ? e : e2, j = Math.abs(u) === 1 ? f * 0.16 * (bruit(b[0] / 2.3 + u * 40, b[1] / 2.3) - 0.5) : 0, l = u * (E + j), zz = z + (r.rempli ? u * b[5] : 0) + reliefChaussee(b[0] + nx * u * E, b[1] + ny * u * E, Math.abs(u), E, bout, r.m);
           S.p.push(x + nx * l, zz, -(y + ny * l)); S.uv.push((1 - u) / 2, v);
           if (q === 0) zg = zz; if (q === 4) zd = zz;
         });

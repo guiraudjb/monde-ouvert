@@ -683,10 +683,13 @@ export class Vehicule {
   }
   // véhicule heurté : il part en glissade puis s'arrête
   glisser(dt) {
-    const g = this.glisse, nx = this.x + g.x * dt, ny = this.y + g.y * dt, k = Math.exp(-dt * 2.2);
-    if (this.bloque(nx, ny)) { g.x *= -0.2; g.y *= -0.2; } else { this.x = nx; this.y = ny; }
-    this.cap += g.w * dt; g.x *= k; g.y *= k; g.w *= k; this.u = 0;
-    if (Math.hypot(g.x, g.y) < 0.2) this.glisse = null;
+    // pneus en travers : freinent fort de côté, peu dans l'axe ; la caisse tourne sans entrer dans un mur
+    const g = this.glisse, nx = this.x + g.x * dt, ny = this.y + g.y * dt, s = Math.sin(this.cap), c = Math.cos(this.cap);
+    if (this.bloque(nx + Math.sign(g.x) * this.f.l * 0.8, ny + Math.sign(g.y) * this.f.l * 0.8) || this.bloque(nx, ny)) { g.x *= -0.2; g.y *= -0.2; g.w *= 0.5; } else { this.x = nx; this.y = ny; }
+    const cap = this.cap; this.cap += g.w * dt; if (g.w && this.coince(this.x, this.y) ) { this.cap = cap; g.w = 0; }
+    const frein = (v, a) => Math.sign(v) * Math.max(0, Math.abs(v) - a * dt), u = frein(g.x * s + g.y * c, 3.5), t = frein(g.x * c - g.y * s, 7);
+    g.x = u * s + t * c; g.y = u * c - t * s; g.w = frein(g.w * Math.exp(-dt * 1.5), 1.2); this.u = 0;
+    if (Math.hypot(g.x, g.y) < 0.2 && Math.abs(g.w) < 0.1) this.glisse = null;
     this.poser(dt);
     return true;
   }

@@ -6,7 +6,7 @@ import * as THREE from "../vendor/three.module.min.js";
 const DOUX = (k) => k * k * (3 - 2 * k), borne = (v, a, b) => Math.max(a, Math.min(b, v));
 const MOI = { peau: 0xe3b592, haut: 0x2c6e8f, bas: 0x2f3a4d, poil: 0x5a3c22, jupe: false, coiffe: "aucune" };
 const POMPIER = { haut: 0x1c2438, bas: 0x1c2438, coiffe: "casquette", couvre: 0xc9ced2, jupe: false };
-const REPOS = 20000;           // ms entre deux cinématiques d'accident
+const REPOS = 90000;           // ms entre deux cinématiques d'accident
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _o = new THREE.Vector3(), _H = new THREE.Vector3(0, 1, 0);
 
 export class Cinema {
@@ -205,7 +205,7 @@ export class Cinema {
     if (this.actif || this.J.enCourse || performance.now() - this.dernier < REPOS) return false;
     this.dernier = performance.now(); const J = this.J, pied = J.mode === "pied"; let a = 0, moi = null;
     const c = () => [J.x, J.y, J.z + 0.9], r = J.mode === "avion" || J.mode === "helico" ? 24 : pied ? 5 : 8.5, h = r * 0.32;
-    this.lancer("accident", [{ d: 3.2, v: 0.22, debut: () => {
+    this.lancer("accident", [{ d: 2.2, v: 0.22, debut: () => {
       this.titre("ACCIDENT", [kmh > 5 ? `Choc à ${Math.round(kmh)} km/h` : "", caserne ? `secours prévenus : ${caserne}` : ""].filter(Boolean).join(" · "), "#ffbe3c"); this.son(90, 28, 1.4, 0.5); this.vie.armes.bruit([900, 0.5, 0.8], 0);
       if (pied && !this.vie.monde.dansEau(J.x, J.y)) { moi = this.acteur(J.x, J.y, MOI, { cap: J.cap }); if (moi) { moi.sol = { vx: 0, vy: 0, vz: 2.5, h: 0.3, t: 0 }; moi.couche = 0.3; } }
       a = this.azimut(c(), r, h, 1.2, J.cap + 0.8);

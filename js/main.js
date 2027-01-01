@@ -3,7 +3,8 @@ import { preparerSources } from "./sources.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { etiquette, TEMPS } from "./monde.js";
 import { EAU, SimEau } from "./eau.js";
-import { Q, cleQualite, qualiteSuivante, Ciel, Effets, Cadence, majDetail, TELE } from "./rendu.js";
+import { Effets } from "./effets.js";
+import { Q, cleQualite, qualiteSuivante, Ciel, Cadence, majDetail, TELE } from "./rendu.js";
 import { Lumieres } from "./lumieres.js";
 import { Pluie } from "./pluie.js";
 import { Herbe } from "./herbe.js";
@@ -102,7 +103,7 @@ function regleHeure() {
   // nuit : clair de lune bleuté, et l'œil s'habitue (exposition plus forte)
   hemi.color.lerp(new THREE.Color(0x7088bb), 1 - jour); hemi.intensity += 0.95 * (1 - jour);
   renderer.toneMappingExposure = 0.95 + 0.75 * (1 - jour);
-  ciel.environnement();
+  ciel.environnement(); if (effets) effets.regler(heure, jour, chaud, pluie ? pluie.couvert : 0);
   if (lumieres) lumieres.regler(heure, jour); else heureJour = jour;
   EAU.soleilDir.value.copy(soleil.userData.dir); EAU.soleilCouleur.value.copy(soleil.color).multiplyScalar(jour);
   EAU.cielHaut.value.copy(h1); EAU.cielBas.value.copy(b1);
@@ -424,7 +425,7 @@ function boucle() {
   pluie.maj(dt, TEMPS.value, ciel.u.haut.value, ciel.u.bas.value); scene.fog.density = BRUME * (1 + 2.2 * pluie.couvert);
   lumieres.maj(dt);
   if (performance.now() > toastFin) $("toast").classList.remove("vu");
-  if (effets) effets.rendre(scene, camera); else renderer.render(scene, camera);
+  if (effets) effets.rendre(scene, camera, soleil); else renderer.render(scene, camera);
   vie.armes.jour = ciel.u.jour.value;
   vie.armes.mains.cacher = !!window.__vue || !!cinema.actif; vie.armes.mains.dessiner(renderer, renderer.getSize(tailleVue));
   cadence.image(!joueur.attente && document.visibilityState === "visible" && !dalles.file.length);

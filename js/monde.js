@@ -1,6 +1,7 @@
 // Construction du monde de Duras à partir des données IGN préparées (web/data).
 // Repère : x = est, y = nord, z = altitude (m). Three.js : X = x, Y = z - zmin, Z = -y.
 import * as THREE from "../vendor/three.module.min.js";
+import { PBR, SCANS, ENTETE, couche } from "./pbr.js";
 import { Q, BLOC, TACHES, matiere, micro } from "./rendu.js";
 
 export const TAILLE_TRONCON = 250; // m, découpage en tronçons pour le tri par la caméra
@@ -142,6 +143,10 @@ export function ajouterDetail(mat, masque, eau = null, fosses = null) {
         // fossés : le sol est percé, l'auge (campagne.js) est dessous
         vec2 mf = texture2D(masqueFosses, vMapUv).rg; if ((mf.r > 0.5 || mf.g > 0.5) && mq.r < 0.3 && mq.g < 0.3) discard;
         float n1 = texture2D(detail, vMonde.xz / 1.3).r, n2 = texture2D(detail, vMonde.xz / 23.0).r;
+        #ifdef SCAN
+        float quoi = mq.r > 0.5 ? ${couche("asphalte")}.0 : mq.g > 0.5 ? ${couche("gravier")}.0 : mq.b > 0.5 ? ${couche("terre")}.0 : diffuseColor.g * 1.03 - max(diffuseColor.r, diffuseColor.b) > 0.004 ? ${couche("herbe")}.0 : ${couche("terre")}.0;
+        vec2 qs = vLs.xz * vec2(0.5, -0.5); vec3 scan = pbrCouleur(qs, quoi); float proche = 1.0 - smoothstep(60.0, 160.0, dCam);
+        #endif
         vec3 goudron = vec3(0.122, 0.121, 0.120) * (0.7 + 0.6 * n1) * (0.8 + 0.4 * n2);
         vec3 gravier = vec3(0.52, 0.48, 0.41) * (0.7 + 0.6 * n1);
         vec3 terre = vec3(0.42, 0.34, 0.24) * (0.75 + 0.5 * n1);
@@ -176,11 +181,20 @@ export function ajouterDetail(mat, masque, eau = null, fosses = null) {
         }
         float dt = texture2D(detail, vMonde.xz / 3.0).r * texture2D(detail, vMonde.xz / 17.0).r * 1.9;
         diffuseColor.rgb *= mix(dt, 1.0, max(smoothstep(20.0, 160.0, dCam), max(smoothstep(0.42, 0.62, mq.r), ombreePhoto * 0.85)));   // ni le goudron ni le sol ombré : ils ont déjà leur grain
+        #ifdef SCAN
+        diffuseColor.rgb *= mix(vec3(1.0), scan, 0.85 * proche * (1.0 - pv)); diffuseColor.rgb *= 1.0 + 0.55 * verte * (1.0 - pv);
+        #endif
         // taches larges (terre, mousse, herbe sèche) : casse l'uniformité de la photo vue de près
         vec3 tk = texture2D(taches, vMonde.xz / 41.0).rgb - 0.5;
         float nat = 1.0 - max(smoothstep(0.42, 0.62, mq.r), pv);
         diffuseColor.rgb *= 1.0 + nat * vec3(0.30, 0.18, 0.10) * tk.r + 0.22 * tk.g;`);
-    if (Q.relief) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `
+    if (PBR) {
+      Object.assign(sh.uniforms, SCANS);
+      sh.vertexShader = sh.vertexShader.replace("varying vec3 vMonde;", "varying vec3 vMonde, vLs, vNs;").replace("vMonde = (", "vLs = position; vNs = normal; vMonde = (");
+      sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vMonde;", "varying vec3 vMonde;\n#define SCAN\n" + ENTETE)
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, max(0.35, texture(pbrR, vec3(qs, quoi)).b * 1.1), 0.7);")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n  if (dCam < 60.0) { vec2 ns = (texture(pbrR, vec3(qs, quoi)).rg - 0.502) * 1.6 * (1.0 - smoothstep(25.0, 60.0, dCam)) * (1.0 - rive); normal = normalize(normal + mat3(viewMatrix) * vec3(ns.x, 0.0, -ns.y)); }");
+    } else if (Q.relief) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `
         { // micro-relief du sol, effacé avec la distance
           float fr = 1.0 - smoothstep(8.0, 45.0, dCam);
           if (fr > 0.0) {

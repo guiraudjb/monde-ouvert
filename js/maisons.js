@@ -4,6 +4,7 @@
 // cheminée ; matériaux m (murs) / tm (toit), teinte du toit c (sRGB, tirée de la photo).
 import * as THREE from "../vendor/three.module.min.js";
 import { Q, matiere } from "./rendu.js";
+import { PBR } from "./pbr.js";
 import { calculerMaisons, solsMaisons, MODULE, ETAGE } from "./maisons_calcul.js";
 
 const VUE_DETAIL = 230;       // m : au-delà, ni rives, ni débords, ni faîtières
@@ -201,17 +202,20 @@ function textures() {
   const t = {};
   const poser = (nom, l, h, f) => Object.defineProperty(t, nom, { configurable: true, enumerable: true,
     get() { const x = toile(l, h, f); Object.defineProperty(t, nom, { value: x, enumerable: true }); return x; } });
-  const fonds = { pierre: moellons, enduit, brique: briques, taille, bardage, bois, verre };
-  for (const [nom, f] of Object.entries(fonds)) poser(nom, 256, 192, f);
+  const rien = () => {}, F = (f) => (PBR ? rien : f), dessins = { pierre: moellons, enduit, brique: briques, taille, bardage, bois, verre };
+  const fonds = Object.fromEntries(Object.entries(dessins).map(([n, f]) => [n, SCAN[n] ? F(f) : f]));
+  for (const [nom, f] of Object.entries(fonds)) poser(nom, f === rien ? 8 : 256, f === rien ? 8 : 192, f);
   for (const nom of ["pierre", "enduit", "brique"])
     VOLETS.forEach((v, k) => {
       poser(`${nom}_f${k}`, 256, 192, fenetre(fonds[nom], v));
       poser(`${nom}_p${k}`, 256, 192, porte(fonds[nom], v));
       poser(`${nom}_v${k}`, 256, 192, vitrine(fonds[nom], v));
     });
-  for (const [nom, f] of [["tuile", tuiles], ["ardoise", ardoises], ["tole", tole], ["beton", beton], ["toit_verre", verre]]) poser(nom, 256, 256, f);
+  for (const [nom, f] of [["tuile", tuiles], ["ardoise", ardoises], ["tole", tole], ["beton", beton], ["toit_verre", verre]]) { const v = PBR && SCAN[nom]; poser(nom, v ? 8 : 256, v ? 8 : 256, v ? rien : f); }
   return (TEX = t);
 }
+// matière numérisée et teinte moyenne du fond (multipliée par la couleur de chaque maison)
+const SCAN = { pierre: ["pierre", "#d0c8b8"], enduit: ["enduit", "#f1ece3"], brique: ["brique", "#cc8a72"], tuile: ["tuile", "#b4b4b4"], ardoise: ["ardoise", "#bdbdc2"], beton: ["beton", "#e2e0da"] };
 const MATS = new Map();
 // rugosité, relief (m), salissures, métal
 const FINITIONS = {
@@ -222,7 +226,7 @@ const MURS = new Set(["pierre", "enduit", "brique", "taille", "bardage", "bois"]
 function materiau(nom) {
   if (!MATS.has(nom)) {
     const f = nom.split("_")[0], [rug, relief, patine, metal] = FINITIONS[nom] || FINITIONS[f] || [0.9, 0.01, 0.4, 0];
-    MATS.set(nom, matiere({ map: textures()[nom], vertexColors: true, side: THREE.DoubleSide, rug, relief, patine, metal, derive: true, mur: MURS.has(f) ? (/_([fpv])\d/.exec(nom) || [, "m"])[1] : "" }));
+    MATS.set(nom, matiere({ map: textures()[nom], vertexColors: true, side: THREE.DoubleSide, rug, relief: PBR && SCAN[nom] ? 0 : relief, patine, metal, derive: true, scan: SCAN[f] || null, mur: MURS.has(f) ? (/_([fpv])\d/.exec(nom) || [, "m"])[1] : "" }));
   }
   return MATS.get(nom);
 }

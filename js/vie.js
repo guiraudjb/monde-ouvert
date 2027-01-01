@@ -4,6 +4,7 @@
 import { varier } from "./modeles3d.js";
 import * as THREE from "../vendor/three.module.min.js";
 import { matiere, Q } from "./rendu.js";
+import { Habitants } from "./habitants.js";
 import { Forme, FICHES, Vehicule, Parcours, ROULABLE, OUBLI } from "./vehicules.js";
 import { Casse } from "./casse.js";
 import { Incidents } from "./incidents.js";
@@ -48,7 +49,7 @@ const _m = new THREE.Matrix4(), _b = new THREE.Matrix4(), _p = new THREE.Vector3
 class Foule {
   constructor(scene) {
     // les matrices des instances sont relatives à ce groupe, recalé près du joueur : pas de perte de précision au loin
-    this.groupe = new THREE.Group(); scene.add(this.groupe);
+    this.groupe = new THREE.Group(); scene.add(this.groupe); this.habitants = new Habitants(this.groupe);
     const mat = matiere({ vertexColors: true, rug: 0.85 });
     this.pieces = {};
     for (const [k, f] of Object.entries(PIECES)) {
@@ -58,8 +59,8 @@ class Foule {
       this.groupe.add(m); this.pieces[k] = m;
     }
   }
-  dessiner(gens, ax, ay) {
-    this.groupe.position.set(ax, 0, -ay);
+  dessiner(gens, ax, ay, jx = ax, jy = ay) {
+    this.groupe.position.set(ax, 0, -ay); this.habitants.debut(gens);
     for (const m of Object.values(this.pieces)) m.count = 0;
     const mettre = (k, coul, x, y, z, rx, rz = 0) => {
       const m = this.pieces[k];
@@ -72,6 +73,11 @@ class Foule {
       _q.setFromEuler(_e.set(0, -g.cap, 0));
       if (g.couche) _q.multiply(_q2.setFromEuler(_e.set(g.couche, 0, 0)));
       _m.compose(_p.set(g.x - ax, g.z + Math.abs(Math.cos(g.phase)) * 0.025 * Math.min(1, g.u) + g.saut, -(g.y - ay)), _q, _s.setScalar(g.taille));
+      if (this.habitants.poser(g, _m, Math.hypot(g.x - jx, g.y - jy), (main) => {
+        const f = g.outil === "fusil";
+        if (g.vise) mettre("arme", 0xffffff, main.x, main.y + 0.7, main.z - 0.04, 0);
+        if (g.outil && !g.sol) { if (g.joue) mettre(g.outil, 0xffffff, main.x - 0.02, main.y + 0.05, main.z - 0.1, 0); else if (f) mettre("fusil", 0xffffff, main.x - 0.05, main.y + 0.03, main.z, 0.9, 0.3); else mettre("fourche", 0xffffff, main.x, main.y, main.z, 1.5); }
+      })) continue;
       mettre("tronc", T.haut, 0, 0, 0, 0); mettre("tete", T.peau, 0, 0, 0, 0);
       if (T.maillot !== undefined) mettre("maillot", T.maillot, 0, 0, 0, 0);
       if (T.jupe) mettre("jupe", T.bas, 0, 0, 0, 0);
@@ -93,6 +99,7 @@ class Foule {
       else if (T.coiffe === "paille") mettre("paille", 0xd9bf7c, 0, 0, 0, 0);
       else if (T.coiffe === "casquette" || T.coiffe === "marin") mettre("casquette", T.couvre ?? (T.coiffe === "marin" ? 0x1f2f4a : T.bas), 0, 0, 0, 0);
     }
+    this.habitants.fin();
     for (const m of Object.values(this.pieces)) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
 }
@@ -361,6 +368,19 @@ export class Vie {
       }
     }
   }
+  // chacun occupe sa place : ni deux personnes l'une dans l'autre, ni quelqu'un dans le joueur
+  ecarter() {
+    const l = this.gens.filter((g) => !g.sol && !g.assis && !g.loisir && !g.moi && Math.abs(g.x - this.joueur.x) + Math.abs(g.y - this.joueur.y) < 90), J = this.joueur, D = 0.62;
+    const pousser = (g, x, y) => { if (!J.dedans(g.x + x, g.y + y, 0.25)) { g.x += x; g.y += y; } };
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i];
+      for (let k = i + 1; k < l.length; k++) {
+        const b = l[k]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= D || Math.abs(a.z - b.z) > 1.5) continue;
+        if (d < 0.01) { dx = Math.cos(i * 2.4); dy = Math.sin(i * 2.4); d = 1; } const e = (D - Math.min(d, D)) * 0.3 + 0.004; pousser(a, (-dx / d) * e, (-dy / d) * e); pousser(b, (dx / d) * e, (dy / d) * e);
+      }
+      if (J.mode === "pied" && Math.abs(a.z - J.z) < 1.5) { const dx = a.x - J.x, dy = a.y - J.y, d = Math.hypot(dx, dy); if (d > 0.01 && d < 0.75) { const e = (0.75 - d) * 0.5; pousser(a, (dx / d) * e, (dy / d) * e); } }
+    }
+  }
   // quelqu'un devant ? (joueur à pied ou en véhicule, habitant, autre véhicule dans le même sens)
   gene(v) {
     if (v.milieu === "air") return false;
@@ -433,7 +453,7 @@ export class Vie {
     const E = J.engin();
     if ((J.mode === "voiture" || (E && E.auSol)) && Math.abs(J.vitesse) > 3) { this.menaces.push([J.x, J.y, Math.sin(J.cap) * J.vitesse, Math.cos(J.cap) * J.vitesse, J]); }
     for (const v of this.vehicules) if (v !== J.vehicule && v.milieu === "terre" && v.u > 4) this.menaces.push([v.x, v.y, Math.sin(v.cap) * v.u, Math.cos(v.cap) * v.u, v]);
-    this.incidents.maj(dt);
+    this.incidents.maj(dt); this.ecarter();
     this.casse.maj(dt); this.armes.maj(dt); this.soins.maj(dt); this.enseignes.maj(dt); this.littoral.maj(dt);
     this.vehicules = this.vehicules.filter((v) => {
       if (v === J.vehicule) return true;
@@ -444,7 +464,7 @@ export class Vie {
     if (J.mode === "pied") for (const v of this.vehicules) { const q = v.milieu !== "eau" && Math.abs(v.z - J.z) < 1.4 && v.repousser(J.x, J.y, 0.35); if (q && !J.dedans(q[0], q[1], 0.1)) [J.x, J.y] = q; }
     this.gens = enBas ? this.gens.filter((g) => this.majPnj(g, dt)) : [];
     if (!enBas && this.etal) { this.scene.remove(this.etal.objet); this.etal = null; }
-    const autres = this.enLigne ? this.enLigne.gens : []; this.foule.dessiner(autres.length ? this.gens.concat(autres) : this.gens, Math.round(J.x / 50) * 50, Math.round(J.y / 50) * 50);
+    const autres = this.enLigne ? this.enLigne.gens : []; this.foule.dessiner(autres.length ? this.gens.concat(autres) : this.gens, Math.round(J.x / 50) * 50, Math.round(J.y / 50) * 50, J.x, J.y);
     const L = this.locuteur;
     if (L && (performance.now() > this.finDialogue || Math.hypot(L.x - J.x, L.y - J.y) > 30)) { this.ui.dialogue.classList.remove("vu"); this.locuteur = null; }
   }
