@@ -7,10 +7,22 @@ export const ANNEAUX = [2, 2, 3][Q.rang] || 2, ARBRES = [700, 1300, 2200][Q.rang
 const VOIE = { goudron: [0.2, 0.2, 0.21], gravier: [0.5, 0.45, 0.37], chemin: [0.42, 0.36, 0.27] };
 const TOIT = { tuile: [0.52, 0.27, 0.17], ardoise: [0.2, 0.22, 0.26], tole: [0.45, 0.46, 0.47] }, MUR = { pierre: [0.55, 0.48, 0.37], bardage: [0.47, 0.47, 0.45], brique: [0.5, 0.27, 0.19] };
 let mats = null, boule = null;
+// la nuit, quelques fenêtres allumées sur les murs des volumes simples (comme « habiter » de rendu.js, en plus sommaire)
+function fenetres(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vPl, vNl;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvPl = position; vNl = normal;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vPl, vNl;").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+      if (uNuit[0].x > 0.02 && abs(vNl.y) < 0.2) {
+        vec2 q = vec2(dot(vPl.xz, normalize(vec2(-vNl.z, vNl.x))) / 3.4, vPl.y / 2.9), f = fract(q); float a = fract(sin(dot(floor(q), vec2(12.9898, 78.233))) * 43758.5453);
+        totalEmissiveRadiance += mix(vec3(1.0, 0.46, 0.13), vec3(1.0, 0.66, 0.32), fract(a * 91.7)) * 0.5 * step(0.35, f.x) * step(f.x, 0.65) * step(0.3, f.y) * step(f.y, 0.75) * step(a, uNuit[1].x) * uNuit[0].x;
+      }`);
+  };
+  m.customProgramCacheKey = () => "volume-nuit"; return m;
+}
 
 // Z(x, y) : altitude du sol tel qu'il est dessiné au loin ; rend un groupe au coin de la dalle
 export function* construireLointain({ json, maisons, routes, arbres, Z, o }) {
-  mats = mats || { volume: matiere({ vertexColors: true, rug: 0.95, side: THREE.DoubleSide }), voie: matiere({ vertexColors: true, rug: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), arbre: matiere({ rug: 1 }) };
+  mats = mats || { volume: fenetres(matiere({ vertexColors: true, rug: 0.95, side: THREE.DoubleSide })), voie: matiere({ vertexColors: true, rug: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), arbre: matiere({ rug: 1 }) };
   const groupe = new THREE.Group(), pos = [], col = [], idx = [];
   const maille = (mat) => {
     if (!idx.length) return;

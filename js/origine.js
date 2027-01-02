@@ -13,6 +13,14 @@ export function preparerOrigine(scene, camera) {
   camera.lookAt = (x, y, z) => { m.lookAt(camera.position, x.isVector3 ? x : new THREE.Vector3(x, y, z), camera.up); camera.quaternion.setFromRotationMatrix(m); };
 }
 // vrai si l'origine vient de changer ; figes : groupes dont les matrices ne sont calculées qu'une fois
+// Objets qui ne bougent jamais : three recalcule sinon la position de chacun à chaque image (plus de 2 000 par ville).
+// Le parcours n'a lieu que lorsque le groupe le permet (matrixWorldAutoUpdate), c'est-à-dire ici et à l'ajout.
+export function figer(g) {
+  const maj = g.updateMatrixWorld; g.updateMatrixWorld = function (force) { if (this.matrixWorldAutoUpdate) maj.call(this, force); };
+  g.matrixWorldAutoUpdate = true; g.updateMatrixWorld(true); g.matrixWorldAutoUpdate = false;
+  // surfaces plates transparentes à double face : un seul passage au lieu de deux (three redemande sinon le programme à chaque dessin)
+  g.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; });
+}
 export function majOrigine(scene, camera, figes) {
   const { x, z } = camera.position;
   if (Math.abs(x - ORIGINE.x) < SEUIL && Math.abs(z - ORIGINE.z) < SEUIL) return false;

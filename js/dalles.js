@@ -3,7 +3,8 @@
 //   niveau 1 (jusqu'à RAYON_LOIN dalles)     : sol 16 m, photo 256 px
 // Repère du jeu : x = est, y = nord (m, origine = origine_lambert93 de monde.json) ; Three : (x, altitude, -y).
 import * as THREE from "../vendor/three.module.min.js";
-import { BLOC, Q, matiere, suivre, oublier, ombresPieds } from "./rendu.js";
+import { figer } from "./origine.js";
+import { ALLEGE, BLOC, Q, matiere, suivre, oublier, ombresPieds } from "./rendu.js";
 import { ajouterDetail, masqueRoutes, masqueEau, construireBatiments, construireArbres, construirePonts } from "./monde.js";
 import { commanderMaisons, construireMaisons } from "./maisons.js";
 import { construireRemarquables } from "./remarquables.js";
@@ -73,7 +74,7 @@ export class Dalles {
     this.file = [];             // constructions en attente (une par image)
     this.enVol = 0;             // téléchargements en cours
     this.loader = new THREE.TextureLoader();
-    this.aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    this.aniso = Math.min(Q.rang ? 8 : 4, renderer.capabilities.getMaxAnisotropy());
     this.centre = null;
     this.stats = { niveau0: 0, niveau1: 0 };
     this.signalisation = new Set(); // dalles avec panneaux, glissières ou barrières (signalisation.json)
@@ -539,6 +540,7 @@ export class Dalles {
         liste.push({ o: m, x: d.o[0] + cx, y: zm, z: -d.o[1] + cz, min, max });
       }
     }
+    return A;
   }
   indexBloc(bi, bj, pas, M, bH, bV) {      // les mêmes pour toutes les dalles
     const cle = `${bi},${bj},${pas}`;
@@ -559,6 +561,15 @@ export class Dalles {
     const r = new THREE.BufferAttribute(new Uint32Array(idx), 1);
     this.index.set(cle, r);
     return r;
+  }
+  indexEntier(pas) {      // tout le sol d'une dalle en un seul objet, pour les dalles proches vues de loin
+    const M = 50, nb = (N - 1) / M, bH = N * N, bV = bH + (nb + 1) * N, cle = "tout" + pas;
+    if (!this.index || !this.index.has(cle)) {
+      const L = []; for (let j = 0; j < nb; j++) for (let i = 0; i < nb; i++) L.push(this.indexBloc(i, j, pas, M, bH, bV).array);
+      const t = new Uint32Array(L.reduce((n, a) => n + a.length, 0)); let o = 0; for (const a of L) { t.set(a, o); o += a.length; }
+      this.index.set(cle, new THREE.BufferAttribute(t, 1));
+    }
+    return this.index.get(cle);
   }
 
   // maillage du sol : pas = 1 (4 m) ou 4 (16 m), avec une jupe sur le pourtour (pas de fissures entre niveaux)
@@ -626,7 +637,7 @@ export class Dalles {
     m.position.set(d.o[0], 0, -d.o[1]);
     m.receiveShadow = false;
     d.mesh1 = m;
-    this.scene.add(m); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false;
+    this.scene.add(m); figer(m);
     this.vider0(d);
     d.niveau = niveau;
   }
@@ -656,21 +667,23 @@ export class Dalles {
     const fosses = masqueFosses(campagne, d.o, 1024, remarq && remarq.pl);
     ajouterDetail(matSol, masque, eau, fosses);
     yield;
-    this.solBlocs(d, matSol, groupe, liste);
+    // « pres » : tout ce qui ne se voit que de près ; au-delà de ALLEGE mètres, « loin » le remplace (plus bas)
+    const pres = ALLEGE ? new THREE.Group() : groupe; if (ALLEGE) groupe.add(pres);
+    const A = this.solBlocs(d, matSol, pres, liste);
     // bâtiments
     yield;
     const { groupe: bats, collisions } = maisons
       ? yield* construireMaisons(commande)
       : construireBatiments(json.bat, terrain, ortho, toits, d.o, json.zt);
     if (!maisons) bats.traverse((o) => { if (o.material) o.material.userData.dalle = true; });
-    groupe.add(bats);
+    pres.add(bats);
     // lieux remarquables : monuments, croix, cimetières, mégalithes
     if (remarq) {
       const Rq = construireRemarquables(remarq, terrain, d.o, json.rues);
       groupe.add(Rq.groupe);
       collisions.push(...Rq.collisions);
     }
-    if (bourg) { groupe.add(construireTrottoirs(bourg, d.o)); d.trottoirs = bourg.t; }
+    if (bourg) { pres.add(construireTrottoirs(bourg, d.o)); d.trottoirs = bourg.t; }
     // index de collision
     d.grille = new Map();
     const obstacle = (b) => {
@@ -743,7 +756,7 @@ export class Dalles {
       d.arbresGrille.get(c).push(q);
     }
     ab.traverse((o) => { if (o.geometry) o.geometry.userData.partage = true; });
-    groupe.add(ab);
+    (ab.userData.horizon ? pres : groupe).add(ab);
     yield;
     // eau : lacs, rivières, ruisseaux (nappe animée)
     const E = construireEauDalle(d, hydro, eau, masque, N, PAS, this.mer);
@@ -751,12 +764,12 @@ export class Dalles {
     d.masques = { eau: eau.image.getContext("2d"), routes: masque.image.getContext("2d"), T: eau.image.width, TR: masque.image.width, fosses: fosses.image };
     yield;
     // campagne : cultures, vignes, bottes, fossés
-    groupe.add(yield* construireCampagne(campagne, terrain, d.o, liste));
+    pres.add(yield* construireCampagne(campagne, terrain, d.o, liste));
     yield;
     // voies : rubans lisses (matériaux partagés)
     if (routes) {
-      groupe.add(yield* construireRoutes(routes, d.o));
-      const Pi = construirePiste(d.k, d.o); if (Pi.segs.length) groupe.add(Pi.groupe);
+      pres.add(yield* construireRoutes(routes, d.o));
+      const Pi = construirePiste(d.k, d.o); if (Pi.segs.length) pres.add(Pi.groupe);
       // index des rubans : on roule sur la chaussée dessinée, pas sur la grille du sol
       d.cellsChaussee = new Set();
       yield;
@@ -787,7 +800,7 @@ export class Dalles {
       }
     }
     yield;
-    groupe.add(yield* ombresPieds(collisions, (x, y) => { const c = this.chaussee(x, y), z = terrain.hauteur(x, y); return c > z && c < z + 1.5 ? c : z; }, d.o, liste));
+    pres.add(yield* ombresPieds(collisions, (x, y) => { const c = this.chaussee(x, y), z = terrain.hauteur(x, y); return c > z && c < z + 1.5 ? c : z; }, d.o, liste));
     yield;
     // panneaux, marques au sol, glissières, barrières
     let texSignal = null;
@@ -798,7 +811,7 @@ export class Dalles {
         return c;
       });
       const Sg = construireSignalisation(signal, d.o, { sol: terrain.hauteur, chaussee: (x, y) => this.chaussee(x, y), bati: dansBati }, liste);
-      groupe.add(Sg.groupe);
+      pres.add(Sg.groupe);
       Sg.collisions.forEach(obstacle);
       for (const p of Sg.poteaux) {
         const c = Math.floor(p[0] / CASE) + "," + Math.floor(p[1] / CASE);
@@ -811,6 +824,22 @@ export class Dalles {
     if (hydro && hydro.pontsConstruits.length) {
       const pts = yield* construirePonts(hydro.pontsConstruits, d.o, { vieux: [...this.vieux.values()].flat(), sol: (x, y) => this.hauteur(x, y), chaussee: (x, y) => this.chaussee(x, y) });
       groupe.add(pts);
+    }
+    // la même dalle vue de loin : sol d'un seul tenant, maisons en volumes, rubans de route, arbres en un seul lot
+    if (ALLEGE) {
+      yield;
+      const h = d.h, c = 5, L = (v) => Math.min(Math.max(v / PAS, 0), N - 1.001) / c, H = (i, j) => h[j * c * N + i * c];
+      const Z = (x, y) => { const u = L(x - d.o[0]), v = L(1000 - y + d.o[1]), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j; return a + b < 1 ? H(i, j) + (H(i + 1, j) - H(i, j)) * a + (H(i, j + 1) - H(i, j)) * b : H(i + 1, j + 1) + (H(i, j + 1) - H(i + 1, j + 1)) * (1 - a) + (H(i + 1, j) - H(i + 1, j + 1)) * (1 - b); };
+      const loin = yield* construireLointain({ json, maisons, routes: (routes || []).filter((r) => !r.rempli), arbres: [], Z, o: d.o });
+      const g = new THREE.BufferGeometry(); for (const q in A) g.setAttribute(q, A[q]);
+      g.setIndex(this.indexEntier(c)); g.addEventListener("dispose", () => { g.index = null; });
+      let z0 = Infinity, z1 = -Infinity; for (let k = 0; k < h.length; k += 7) { z0 = Math.min(z0, h[k]); z1 = Math.max(z1, h[k]); }
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(500, (z0 + z1) / 2, -500), Math.hypot(708, (z1 - z0) / 2 + 8));
+      const mat = matiere({ map: ortho, rug: 1, color: SOL }); mat.userData.dalle = true; loin.add(new THREE.Mesh(g, mat));
+      if (ab.userData.horizon) { ab.userData.horizon.geometry.userData.partage = true; loin.add(ab.userData.horizon); }
+      pres.visible = loin.visible = false; groupe.add(loin); const m = ALLEGE / Q.facteur;
+      for (const [o, min, max] of [[pres, 0, m], [loin, m, Infinity]]) liste.push({ o, x: d.o[0] + 500, y: (z0 + z1) / 2, z: -d.o[1] - 500, demi: 500, min, max });
+      yield;
     }
     // textures envoyées une à une, matériaux compilés en arrière-plan : la dalle n'apparaît qu'une fois prête, sans à-coup
     const textures = [ortho, masque, eau, fosses, ...E.textures]; if (texSignal) textures.push(texSignal);
@@ -833,7 +862,7 @@ export class Dalles {
     d.json = json;
     d.nbBat = json.bat.length;
     this.scene.add(groupe);
-    groupe.updateMatrixWorld(true); groupe.matrixWorldAutoUpdate = false;   // rien n'y bouge : positions calculées une fois pour toutes
+    figer(groupe);   // rien n'y bouge : positions calculées une fois pour toutes
     this.vider1(d);
     d.niveau = 0;
   }

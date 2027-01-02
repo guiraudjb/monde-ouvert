@@ -13,6 +13,7 @@ function couches() {
   t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   return { value: t };
 }
+export const REGLAGE = { relief: true };      // rendu.js l'enlève aux petites cartes
 export const SCANS = PBR ? { pbrC: couches(), pbrR: couches() } : {};
 async function lire(nom, u) {
   const r = await fetch(new URL(nom, import.meta.url)); if (!r.ok) throw new Error(r.status + " " + nom);
@@ -34,15 +35,15 @@ export function scanner(m, nom, couleur = null, part = 1) {
   const avant = m.onBeforeCompile, cle0 = m.customProgramCacheKey ? m.customProgramCacheKey() : "", k = couche(nom).toFixed(1), L = (1 / COTE[nom]).toFixed(4), c = couleur && new THREE.Color(couleur), v = (x) => x.toFixed(4);
   m.onBeforeCompile = (sh, r) => {
     avant.call(m, sh, r); Object.assign(sh.uniforms, SCANS); sh.vertexShader = SOMMET(sh.vertexShader);
+    if (REGLAGE.relief || m.isMeshStandardMaterial) sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+  { vec2 ns = (${m.isMeshStandardMaterial ? "rs" : `texture(pbrR, vec3(qs, ${k}))`}.rg - 0.502) * ${v(2 * FORCE[nom])} * ps; normal = normalize(normal + mat3(viewMatrix) * (Ts * ns.x + Bs * ns.y) * faceDirection); }`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + ENTETE)
       .replace("#include <color_fragment>", `
   vec3 Ns = normalize(vNs), Ts = abs(Ns.y) > 0.94 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(Ns.z, 0.0, -Ns.x)), Bs = cross(Ns, Ts); vec2 qs = vec2(dot(vLs, Ts), dot(vLs, Bs)) * ${L};
   vec3 cs = pbrCouleur(qs, ${k}); float ps = ${couleur ? "1.0 - diffuseColor.a" : v(part)};
   ${couleur ? `diffuseColor.rgb += diffuse * vec3(${v(c.r)}, ${v(c.g)}, ${v(c.b)}) * cs * ps; diffuseColor.a = opacity;` : `diffuseColor.rgb *= mix(vec3(1.0), cs, ps);`}
   #include <color_fragment>`)
-      .replace("#include <roughnessmap_fragment>", `vec4 rs = texture(pbrR, vec3(qs, ${k}));\n  #include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, clamp(rs.b * 1.05, 0.05, 1.0), ps);`)
-      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-  { vec2 ns = (${m.isMeshStandardMaterial ? "rs" : `texture(pbrR, vec3(qs, ${k}))`}.rg - 0.502) * ${v(2 * FORCE[nom])} * ps; normal = normalize(normal + mat3(viewMatrix) * (Ts * ns.x + Bs * ns.y) * faceDirection); }`);
+      .replace("#include <roughnessmap_fragment>", `vec4 rs = texture(pbrR, vec3(qs, ${k}));\n  #include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, clamp(rs.b * 1.05, 0.05, 1.0), ps);`);
   };
   m.customProgramCacheKey = () => `${cle0}scan${nom}${couleur || part}`;
   return m;

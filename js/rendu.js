@@ -1,13 +1,13 @@
 // Rendu réaliste : niveaux de qualité, matériaux physiques et micro-relief procédural, ciel, éclairage par
 // l'environnement (IBL calculée sur le ciel du jeu), brouillard exponentiel, blocs à détail variable, effets d'image.
 import * as THREE from "../vendor/three.module.min.js";
-import { scanner } from "./pbr.js";
+import { scanner, SCANS, REGLAGE } from "./pbr.js";
 
 // ------------------------------------------------------------------ qualité
 // ?qualite=econome|equilibre|haute (ou touche K) ; sinon d'après la carte graphique
 export const NIVEAUX = {
   tele:      { rang: 0, nom: "télé",       pbr: false, relief: false, post: false, ombres: 1024, demiOmbre: 45, ombresToutes: 4, couches: 0.4, herbe: 300, prMin: 0.4, prMax: 1, hauteurMax: 720, feuillu: 25, facteur: 0.5, loin: 3, prDebut: 0.55, photo: 1024, sansAA: true },
-  econome:   { rang: 0, nom: "économe",    pbr: false, relief: false, post: { leger: true, ech: 4, rais: 7, div: 4, halo: 4 }, ombres: 1024, demiOmbre: 55, ombresToutes: 3, couches: 0.55, herbe: 1200, prMin: 0.5, prMax: 1, feuillu: 45, facteur: 0.7 },
+  econome:   { rang: 0, nom: "économe",    pbr: false, relief: false, post: { leger: true, ech: 2, rais: 7, div: 4, halo: 4 }, ombres: 1024, demiOmbre: 55, ombresToutes: 3, couches: 0.55, herbe: 1200, prMin: 0.5, prMax: 1, feuillu: 45, facteur: 0.7 },
   equilibre: { rang: 1, nom: "équilibrée", pbr: true,  relief: true,  post: { ech: 4, rais: 12, div: 3, halo: 5 }, ombres: 2048, demiOmbre: 70, ombresToutes: 2, couches: 0.8,  herbe: 3000, prMin: 0.5, prMax: 1.25, feuillu: 70, facteur: 1 },
   haute:     { rang: 2, nom: "haute",      pbr: true,  relief: true,  post: { ech: 4, ao: true, miroir: true, rais: 20, div: 2, halo: 6 },  ombres: 4096, demiOmbre: 90, ombresToutes: 1, couches: 1,    herbe: 7000, prMin: 0.8, prMax: 2, feuillu: 120, facteur: 1.6 },
 };
@@ -34,11 +34,25 @@ function choisir() {
 }
 export const cleQualite = choisir();
 export const Q = NIVEAUX[cleQualite];
+// au-delà de cette distance (m), une dalle proche passe entière en version simple (lointain.js, reduire) ; ?allege=<m> pour comparer, 0 : jamais
+export const ALLEGE = ((v) => (v === null ? [300, 450, 0][Q.rang] : Number(v)))(new URLSearchParams(location.search).get("allege"));
 if (new URLSearchParams(location.search).has("sanseffets")) Q.post = false;
 export function qualiteSuivante() {
   const l = Object.keys(NIVEAUX), k = l[(l.indexOf(cleQualite) + 1) % l.length];
   localStorage.setItem(CLE_Q, k);
   return k;
+}
+
+// Petites cartes graphiques : ombres portées lues en 4 points fondus (17 d'origine), matières sans relief, textures obliques moins fines
+if (!Q.rang) {
+  const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, a = s.indexOf("#if defined( SHADOWMAP_TYPE_PCF )"), b = s.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )");
+  if (a > 0 && b > a) C.shadowmap_pars_fragment = s.slice(0, a) + `#if defined( SHADOWMAP_TYPE_PCF )
+    vec2 pq = shadowCoord.xy * shadowMapSize + 0.5, pf = fract(pq), p0 = (floor(pq) - 0.5) / shadowMapSize, pd = vec2(1.0) / shadowMapSize;
+    shadow = mix(mix(texture2DCompare(shadowMap, p0, shadowCoord.z), texture2DCompare(shadowMap, p0 + vec2(pd.x, 0.0), shadowCoord.z), pf.x),
+      mix(texture2DCompare(shadowMap, p0 + vec2(0.0, pd.y), shadowCoord.z), texture2DCompare(shadowMap, p0 + pd, shadowCoord.z), pf.x), pf.y);
+  ` + s.slice(b);
+  REGLAGE.relief = false; for (const t of Object.values(SCANS)) t.value.anisotropy = 2;
+  document.documentElement.classList.add("leger");
 }
 
 // Brouillard mêlé AVANT la conversion des tons (three le fait après) : l'horizon du sol et celui du ciel se rejoignent
@@ -251,7 +265,7 @@ export function oublier(s) { suivis.delete(s); }
 export function majDetail(cam) {
   const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, demi = BLOC / 2;
   for (const s of suivis) for (const b of s.liste) {
-    const dx = Math.max(Math.abs(b.x - cx) - demi, 0), dz = Math.max(Math.abs(b.z - cz) - demi, 0), dy = Math.max(Math.abs(b.y - cy) - 30, 0);
+    const D = b.demi || demi, dx = Math.max(Math.abs(b.x - cx) - D, 0), dz = Math.max(Math.abs(b.z - cz) - D, 0), dy = Math.max(Math.abs(b.y - cy) - 30, 0);
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) / Q.facteur;
     b.o.visible = d >= b.min && d < b.max;
   }

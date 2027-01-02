@@ -2,7 +2,7 @@
 // Repère : x = est, y = nord, z = altitude (m). Three.js : X = x, Y = z - zmin, Z = -y.
 import * as THREE from "../vendor/three.module.min.js";
 import { PBR, SCANS, ENTETE, couche } from "./pbr.js";
-import { Q, BLOC, TACHES, matiere, micro } from "./rendu.js";
+import { ALLEGE, Q, BLOC, TACHES, matiere, micro } from "./rendu.js";
 
 export const TAILLE_TRONCON = 250; // m, découpage en tronçons pour le tri par la caméra
 
@@ -141,7 +141,7 @@ export function ajouterDetail(mat, masque, eau = null, fosses = null) {
         float dCam = length(vMonde - cameraPosition);
         vec3 mq = texture2D(masque, vMapUv).rgb;
         // fossés : le sol est percé, l'auge (campagne.js) est dessous
-        vec2 mf = texture2D(masqueFosses, vMapUv).rg; if ((mf.r > 0.5 || mf.g > 0.5) && mq.r < 0.3 && mq.g < 0.3) discard;
+        vec3 mf = texture2D(masqueFosses, vMapUv).rgb; if ((mf.r > 0.5 || mf.g > 0.5) && mq.r < 0.3 && mq.g < 0.3) discard;
         float n1 = texture2D(detail, vMonde.xz / 1.3).r, n2 = texture2D(detail, vMonde.xz / 23.0).r;
         #ifdef SCAN
         float quoi = mq.r > 0.5 ? ${couche("asphalte")}.0 : mq.g > 0.5 ? ${couche("gravier")}.0 : mq.b > 0.5 ? ${couche("terre")}.0 : diffuseColor.g * 1.03 - max(diffuseColor.r, diffuseColor.b) > 0.004 ? ${couche("herbe")}.0 : ${couche("terre")}.0;
@@ -169,7 +169,7 @@ export function ajouterDetail(mat, masque, eau = null, fosses = null) {
         diffuseColor.rgb = mix(diffuseColor.rgb, gravier, smoothstep(bord, 0.8, mq.g) * 0.9);
         diffuseColor.rgb = mix(diffuseColor.rgb, goudron, smoothstep(0.42, 0.62, mq.r));
         // places : dallage calcaire (joints en quinconce) sur la teinte de la photo, éclaircie
-        float pv = smoothstep(0.3, 0.7, texture2D(masqueFosses, vMapUv).b) * (1.0 - smoothstep(0.42, 0.62, mq.r));
+        float pv = smoothstep(0.3, 0.7, mf.b) * (1.0 - smoothstep(0.42, 0.62, mq.r));
         if (pv > 0.0) {
           vec2 q = vMonde.xz / vec2(0.62, 0.42);
           q.x += 0.5 * mod(floor(q.y), 2.0);
@@ -609,7 +609,7 @@ function modeleArbre() {
   const ec = new THREE.CanvasTexture(c); ec.wrapS = ec.wrapT = THREE.RepeatWrapping; ec.colorSpace = THREE.SRGBColorSpace; ec.repeat.set(2, 3);
   const partage = (x) => { x.userData.partage = true; return x; };
   ARBRE = {
-    mat, tronc: matiere({ map: ec, rug: 0.95, relief: 0.03, derive: true }),
+    mat, matLoin: Object.assign(mat.clone(), { onBeforeCompile: mat.onBeforeCompile }), tronc: matiere({ map: ec, rug: 0.95, relief: 0.03, derive: true }),
     pres: partage(houppierFeuillu([46, 90, 170][Q.rang])),
     moyen: partage(masses(Q.rang ? 1 : 0, Q.rang ? 6 : 4, 0.10)), loin: partage(masses(0, 3, 0.06, 1.08)), horizon: partage(bossuer(new THREE.IcosahedronGeometry(0.92, 0), 0)),
     fut: partage(new THREE.CylinderGeometry(0.11, 0.21, 1, 8, 1, true).translate(0, 0.5, 0)),
@@ -648,7 +648,7 @@ export function* construireArbres(arbres, terrain, o = [0, 0], liste = []) {
       p.set(x - o[0], sol - 0.2, o[1] - y); s.set(1 + h / 15, h - hh + 0.5, 1 + h / 15);
       fut.setMatrixAt(r, m4.compose(p, q, s)); place.set(k, [pres, fut, r]);
     });
-    const autre = (geo) => { const m = new THREE.InstancedMesh(geo, M.mat, ks.length); m.instanceMatrix = pres.instanceMatrix; m.instanceColor = pres.instanceColor; return m; };
+    const autre = (geo) => { const m = new THREE.InstancedMesh(geo, M.matLoin, ks.length); m.instanceMatrix = pres.instanceMatrix; m.instanceColor = pres.instanceColor; return m; };
     const moyen = autre(M.moyen), loin = autre(M.loin), horizon = autre(M.horizon);
     pres.castShadow = moyen.castShadow = fut.castShadow = true;
     pres.receiveShadow = fut.receiveShadow = true;
@@ -658,6 +658,13 @@ export function* construireArbres(arbres, terrain, o = [0, 0], liste = []) {
       m.visible = false; m.boundingSphere = boule; groupe.add(m);
       liste.push({ o: m, x: X, y: zs, z: Zc, min, max });
     }
+  }
+  // tous les arbres de la dalle en un seul lot, pour les dalles vues de loin (une grande forêt garde ses blocs, triés par le regard)
+  if (ALLEGE && n <= 9000) {
+    yield;
+    const t = new THREE.InstancedMesh(M.horizon, M.matLoin, n), C = new Float32Array(n * 3); let r = 0;
+    for (const m of groupe.children) if (m.geometry === M.pres) { t.instanceMatrix.array.set(m.instanceMatrix.array, r * 16); C.set(m.instanceColor.array, r * 3); r += m.count; }
+    t.instanceColor = new THREE.InstancedBufferAttribute(C, 3); t.computeBoundingSphere(); groupe.userData.horizon = t;
   }
   return groupe;
 }
